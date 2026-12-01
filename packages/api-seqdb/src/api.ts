@@ -898,7 +898,7 @@ export interface SeqDbIdentityProvider {
 
 
 /**
- * Represents a request to create and return a SeqDbUserInvitation for a new user.  The invitation records a particular user key claim (e.g. email address), organization and initial role(s).  A random unique token is added to the invitation, and to be provided to the new user for consuming the invitation.
+ * Represents a request to create and return a SeqDbUserInvitation for a new user.      The invitation records a particular user key claim (e.g. email address),     organization and initial role(s). #     A random unique token is added to the invitation, and to be provided to the     new user for consuming the invitation.
  */
 export interface SeqDbInviteUserRequestBody {
     'key'?: string | null;
@@ -7688,7 +7688,7 @@ const SeqDbOrganizationApiAxiosParamCreator = function (configuration?: Configur
             };
         },
         /**
-         * Represents a request to create and return a SeqDbUserInvitation for a new user.  The invitation records a particular user key claim (e.g. email address), organization and initial role(s).  A random unique token is added to the invitation, and to be provided to the new user for consuming the invitation.
+         * Represents a request to create and return a SeqDbUserInvitation for a new user.      The invitation records a particular user key claim (e.g. email address),     organization and initial role(s). #     A random unique token is added to the invitation, and to be provided to the     new user for consuming the invitation.
          * @summary Invite A SeqDbUser
          * @param {SeqDbInviteUserRequestBody} inviteUserRequestBody 
          * @param {*} [options] Override http request option.
@@ -12624,7 +12624,7 @@ const SeqDbOrganizationApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Represents a request to create and return a SeqDbUserInvitation for a new user.  The invitation records a particular user key claim (e.g. email address), organization and initial role(s).  A random unique token is added to the invitation, and to be provided to the new user for consuming the invitation.
+         * Represents a request to create and return a SeqDbUserInvitation for a new user.      The invitation records a particular user key claim (e.g. email address),     organization and initial role(s). #     A random unique token is added to the invitation, and to be provided to the     new user for consuming the invitation.
          * @summary Invite A SeqDbUser
          * @param {SeqDbInviteUserRequestBody} inviteUserRequestBody 
          * @param {*} [options] Override http request option.
@@ -14895,7 +14895,7 @@ export class SeqDbOrganizationApi extends SeqDbBaseAPI {
     }
 
     /**
-     * Represents a request to create and return a SeqDbUserInvitation for a new user.  The invitation records a particular user key claim (e.g. email address), organization and initial role(s).  A random unique token is added to the invitation, and to be provided to the new user for consuming the invitation.
+     * Represents a request to create and return a SeqDbUserInvitation for a new user.      The invitation records a particular user key claim (e.g. email address),     organization and initial role(s). #     A random unique token is added to the invitation, and to be provided to the     new user for consuming the invitation.
      * @summary Invite A SeqDbUser
      * @param {SeqDbInviteUserRequestBody} inviteUserRequestBody 
      * @param {*} [options] Override http request option.
