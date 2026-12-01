@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.10.1](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-common-v4.10.0...ui-client-common-v4.10.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* fix saveColumnVisualSettingsToStore when dragging columns ([c6096df](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/c6096df41506fd9dcdb235d33bbd7e0850ac3fb9))
+
 ## [4.10.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-common-v4.9.0...ui-client-common-v4.10.0) (2026-12-01)
 
 
