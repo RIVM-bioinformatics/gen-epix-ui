@@ -29,6 +29,7 @@ import { container } from 'tsyringe';
 import { SelectionFilter } from '../../../classes/filters/SelectionFilter';
 import { DataService } from '../../../classes/services/DataService';
 import { EventBusService } from '../../../classes/services/EventBusService';
+import { DASHBOARD_COMPONENT_NAME } from '../../../constants/dashboard.constants';
 import type { CaseDbConfig } from '../../../models/config.models';
 import type {
   FindSimilarCasesResult,
@@ -36,6 +37,7 @@ import type {
   LineListRangeSubjectValue,
   LinkedScrollSubjectValue,
 } from '../../../models/case-db.models';
+import type { TreeWidgetData } from '../../../models/dashboard.models';
 import { CaseTypeUtil } from '../../../utils/CaseTypeUtil';
 import { DashboardStoreContext } from '../../../stores/dashboardStore/dashboardStoreContext';
 import { createDashboardStore } from '../../../stores/dashboardStore/dashboardStore';
@@ -65,10 +67,14 @@ import type { RemoveFindSimilarCasesResultDialogOpenProps } from '../RemoveFindS
 
 import { LineListWidget } from './LineListWidget';
 
-const STORAGE_NAME_POST_FIX = 'LineListWidgetPrimaryMenu';
+const STORAGE_NAME_POST_FIX = 'LineListWidgetMenu';
 const ORGANIZATION_ONE_ID = 'org-1';
 const ORGANIZATION_TWO_ID = 'org-2';
 const CASE_SET_ID = 'case-set-1';
+const LINKED_ZOOM_LEVEL = 1;
+const UNLINKED_ZOOM_LEVEL = 2;
+const LINK_LABEL = 'Link Tree and Line List';
+const UNLINK_LABEL = 'Unlink Tree and Line List';
 
 const CASE_SET_MEMBERS_PATH = '/v1/case_set_members/query';
 const IS_OWN_CASES_PATH = '/v1/retrieve/is_own_cases';
@@ -191,7 +197,7 @@ const openActionsMenu = async (screen: Awaited<ReturnType<typeof renderPrimaryMe
   await screen.getByRole('button', { name: 'Actions' }).click();
 };
 
-describe('LineListWidgetPrimaryMenu', () => {
+describe('LineListWidgetMenu', () => {
   beforeEach(async () => {
     clearDashboardStorage();
     container.resolve(FeatureFlagsService).featureFlags = {};
@@ -496,5 +502,60 @@ describe('LineListWidgetPrimaryMenu', () => {
     await screen.getByRole('button', { name: 'Show all with data' }).click();
 
     await expect.element(screen.getByText('Change column order and visibility')).toBeInTheDocument();
+  });
+
+  it('updates the link action and icon when the tree link state changes', async () => {
+    const { dashboardStore, screen } = await renderPrimaryMenu();
+    await waitForRows();
+
+    dashboardStore.getState().updateWidgetData<TreeWidgetData>(DASHBOARD_COMPONENT_NAME.TREE, { zoomLevel: UNLINKED_ZOOM_LEVEL });
+    await expect.element(screen.getByRole('button', { exact: true, name: LINK_LABEL })).toBeInTheDocument();
+    await expect.element(screen.getByText('Unlinked', { exact: true })).toBeInTheDocument();
+
+    dashboardStore.getState().updateWidgetData<TreeWidgetData>(DASHBOARD_COMPONENT_NAME.TREE, { zoomLevel: LINKED_ZOOM_LEVEL });
+    await expect.element(screen.getByRole('button', { exact: true, name: UNLINK_LABEL })).toBeInTheDocument();
+    await expect.element(screen.getByText('Linked', { exact: true })).toBeInTheDocument();
+  });
+
+  it('resets sorting and emits the link event when linking the tree and line list', async () => {
+    const eventBus = container.resolve(EventBusService);
+    const listener = vi.fn();
+    const removeListener = eventBus.addEventListener('onLinkLineListAndTree', listener);
+    try {
+      const { dashboardStore, screen } = await renderPrimaryMenu();
+      await waitForRows();
+      dashboardStore.getState().updateWidgetData<TreeWidgetData>(DASHBOARD_COMPONENT_NAME.TREE, { zoomLevel: UNLINKED_ZOOM_LEVEL });
+      await dashboardStore.getState().setSorting(SEX_COL_ID, 'asc');
+
+      await screen.getByRole('button', { exact: true, name: LINK_LABEL }).click();
+
+      await vi.waitFor(() => {
+        expect(listener).toHaveBeenCalledTimes(1);
+      });
+      expect(dashboardStore.getState().sortByField).toBeNull();
+      expect(dashboardStore.getState().sortDirection).toBeNull();
+    } finally {
+      removeListener();
+    }
+  });
+
+  it('emits a user-initiated unlink event without changing sorting', async () => {
+    const eventBus = container.resolve(EventBusService);
+    const listener = vi.fn();
+    const removeListener = eventBus.addEventListener('onUnlinkLineListAndTree', listener);
+    try {
+      const { dashboardStore, screen } = await renderPrimaryMenu();
+      await waitForRows();
+      dashboardStore.getState().updateWidgetData<TreeWidgetData>(DASHBOARD_COMPONENT_NAME.TREE, { zoomLevel: LINKED_ZOOM_LEVEL });
+      await dashboardStore.getState().setSorting(SEX_COL_ID, 'asc');
+
+      await screen.getByRole('button', { exact: true, name: UNLINK_LABEL }).click();
+
+      expect(listener).toHaveBeenCalledWith({ userInitiated: true });
+      expect(dashboardStore.getState().sortByField).toBe(SEX_COL_ID);
+      expect(dashboardStore.getState().sortDirection).toBe('asc');
+    } finally {
+      removeListener();
+    }
   });
 });

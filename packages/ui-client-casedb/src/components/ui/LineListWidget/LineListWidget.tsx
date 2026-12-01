@@ -78,8 +78,7 @@ import { CASE_INFO_DIALOG_TAB_NAME } from '../../../models/case-db.models';
 import { LineListWidgetIsInEventCell } from './LineListWidgetIsInEventCell';
 import { LineListWidgetIsOwnCaseCell } from './LineListWidgetIsOwnCaseCell';
 import { LineListWidgetTitle } from './LineListWidgetTitle';
-import { LineListWidgetPrimaryMenu } from './LineListWidgetPrimaryMenu';
-import { LineListWidgetSecondaryMenu } from './LineListWidgetSecondaryMenu';
+import { LineListWidgetMenu } from './LineListWidgetMenu';
 import { useEpiLineListWidgetEmitDownloadOptions } from './useEpiLineListWidgetEmitDownloadOptions';
 
 export interface LineListWidgetTheme {
@@ -771,8 +770,7 @@ export const LineListWidget = () => {
   return (
     <DashboardWidget
       isLoading={isDataLoading}
-      primaryMenu={<LineListWidgetPrimaryMenu caseSet={caseSet} />}
-      secondaryMenu={<LineListWidgetSecondaryMenu />}
+      menu={<LineListWidgetMenu caseSet={caseSet} />}
       title={<LineListWidgetTitle />}
       widgetName={DASHBOARD_COMPONENT_NAME.LINE_LIST}
     >

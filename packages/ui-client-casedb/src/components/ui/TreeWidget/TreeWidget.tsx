@@ -451,8 +451,15 @@ export const TreeWidget = () => {
     return menu;
   }, [treeConfigurations, treeConfiguration, t, removeTreeFilter, updateWidgetDataPersistable]);
 
-  const primaryMenu = useMemo<MenuItemData[]>(() => {
+  const menu = useMemo<MenuItemData[]>(() => {
     return [
+      {
+        callback: onLinkToggleClick,
+        divider: true,
+        label: isTreeLinked ? t`Unlink Tree and Line List` : t`Link Tree and Line List`,
+        leftIcon: <TreeLineListLinkToggle isLinked={isTreeLinked} />,
+        uid: 'tree-line-list-link-toggle',
+      },
       {
         callback: onTreeFilterStepOutButtonClick,
         disabled: !hasActiveTreeFilter,
@@ -464,12 +471,6 @@ export const TreeWidget = () => {
         disabled: !hasActiveTreeFilter,
         label: t`Remove tree filter`,
         leftIcon: <ClearIcon />,
-      },
-      {
-        callback: onLinkToggleClick,
-        label: isTreeLinked ? t`Unlink Tree and Line List` : t`Link Tree and Line List`,
-        leftIcon: <TreeLineListLinkToggle isLinked={isTreeLinked} />,
-        uid: 'tree-line-list-link-toggle',
       },
     ];
   }, [hasActiveTreeFilter, isTreeLinked, onLinkToggleClick, onRemoveTreeFilterButtonClick, onTreeFilterStepOutButtonClick, t]);
@@ -581,7 +582,7 @@ export const TreeWidget = () => {
   return (
     <DashboardWidget
       expandDisabled={isTreeUnavailable}
-      primaryMenu={primaryMenu}
+      menu={menu}
       title={titleMenu}
       widgetName={DASHBOARD_COMPONENT_NAME.TREE}
     >

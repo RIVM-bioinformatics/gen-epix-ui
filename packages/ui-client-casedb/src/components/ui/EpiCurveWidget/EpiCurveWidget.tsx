@@ -125,7 +125,7 @@ export const EpiCurveWidget = () => {
     }
   }, [stratification, chartType]);
 
-  const primaryMenu = useMemo<MenuItemData[]>(() => {
+  const menu = useMemo<MenuItemData[]>(() => {
     return [
       {
         active: chartType === 'bar',
@@ -155,7 +155,7 @@ export const EpiCurveWidget = () => {
       label = t`Epi curve`;
     }
 
-    const menu: MenuItemData = {
+    const titleMenuData: MenuItemData = {
       disabled: !timeDims.length,
       items: [],
       label,
@@ -166,11 +166,11 @@ export const EpiCurveWidget = () => {
       const refDim = completeCaseType.ref_dims[dim.ref_dim_id];
       return refDim.dim_type === CaseDbDimType.TIME;
     }).forEach((dim) => {
-      if (menu.items.length) {
-        menu.items.at(-1).divider = true;
+      if (titleMenuData.items.length) {
+        titleMenuData.items.at(-1).divider = true;
       }
       completeCaseType.ordered_col_ids_by_dim[dim.id].map(id => completeCaseType.cols[id]).forEach((c) => {
-        menu.items.push({
+        titleMenuData.items.push({
           active: !!(c.id === col?.id),
           callback: () => {
             updateWidgetData<EpiCurveWidgetData>(DASHBOARD_COMPONENT_NAME.EPI_CURVE, { columnId: c.id });
@@ -182,7 +182,7 @@ export const EpiCurveWidget = () => {
       });
     });
 
-    return menu;
+    return titleMenuData;
   }, [col, completeCaseType, t, timeDims.length, updateWidgetData]);
 
   useEffect(() => {
@@ -384,7 +384,7 @@ export const EpiCurveWidget = () => {
     <DashboardWidget
       expandDisabled={!canShowWidget}
       isLoading={isDataLoading}
-      primaryMenu={primaryMenu}
+      menu={menu}
       title={titleMenu}
       warningMessage={canShowWidget && epiCurveCaseCount > 0 && missingCasesCount > 0 ? t('Missing cases: {{missingCasesCount}} ({{missingCasesPercentage}}%)', { missingCasesCount, missingCasesPercentage }) : undefined}
       widgetName={DASHBOARD_COMPONENT_NAME.EPI_CURVE}

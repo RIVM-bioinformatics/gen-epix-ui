@@ -489,7 +489,7 @@ export const HistogramWidget = () => {
   return (
     <DashboardWidget
       expandDisabled={!canShowWidget}
-      primaryMenu={axisMenus ?? undefined}
+      menu={axisMenus ?? undefined}
       title={t`Histogram`}
       warningMessage={canShowWidget && histogramCaseCount > 0 && missingCasesCount > 0 ? t('Missing cases: {{missingCasesCount}} ({{missingCasesPercentage}}%)', { missingCasesCount, missingCasesPercentage }) : undefined}
       widgetName={DASHBOARD_COMPONENT_NAME.HISTOGRAM}

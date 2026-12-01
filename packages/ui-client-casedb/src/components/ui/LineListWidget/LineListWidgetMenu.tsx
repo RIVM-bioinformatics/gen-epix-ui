@@ -25,20 +25,23 @@ import { useTableColumnsMenu } from '@gen-epix/ui-client-common/components/ui/Ta
 import last from 'lodash/last';
 
 import { EventBusService } from '../../../classes/services/EventBusService';
+import { DASHBOARD_COMPONENT_NAME } from '../../../constants/dashboard.constants';
+import type { TreeWidgetData } from '../../../models/dashboard.models';
 import { DashboardStoreContext } from '../../../stores/dashboardStore';
 import { CaseUtil } from '../../../utils/CaseUtil';
+import { TreeLineListLinkToggle } from '../TreeLineListLinkToggle';
 import { WidgetMenu } from '../WidgetMenu';
 import { SelectionFilter } from '../../../classes/filters/SelectionFilter';
 
 
-export type LineListWidgetPrimaryMenuProps = {
+export type LineListWidgetMenuProps = {
   readonly caseSet?: CaseDbCaseSet;
 };
 
 
-export const LineListWidgetPrimaryMenu = ({
+export const LineListWidgetMenu = ({
   caseSet,
-}: LineListWidgetPrimaryMenuProps) => {
+}: LineListWidgetMenuProps) => {
   const dashboardStore = use(DashboardStoreContext);
   const { t } = useTranslation();
   const selectedIds = useStore(dashboardStore, useShallow((state) => state.selectedIds));
@@ -48,6 +51,22 @@ export const LineListWidgetPrimaryMenu = ({
   const filters = useStore(dashboardStore, useShallow((state) => state.filters));
   const setSelectedIds = useStore(dashboardStore, useShallow((state) => state.setSelectedIds));
   const findSimilarCasesResults = useStore(dashboardStore, useShallow((state) => state.findSimilarCasesResults));
+  const isTreeLinked = useStore(dashboardStore, (state) => state.getWidgetData<TreeWidgetData>(DASHBOARD_COMPONENT_NAME.TREE).zoomLevel === 1);
+  const setSorting = useStore(dashboardStore, (state) => state.setSorting);
+
+  const onLinkToggleClick = useCallback(() => {
+    if (isTreeLinked) {
+      container.resolve(EventBusService).emit('onUnlinkLineListAndTree', { userInitiated: true });
+      return;
+    }
+
+    const perform = async () => {
+      await setSorting(null, null);
+      container.resolve(EventBusService).emit('onLinkLineListAndTree');
+    };
+    // eslint-disable-next-line @typescript-eslint/no-floating-promises
+    perform();
+  }, [isTreeLinked, setSorting]);
 
   const hasCellData = useCallback((row: CaseDbCase, tableColumn: TableColumn<CaseDbCase, CaseDbCompleteCaseType>, rowIndex: number) => {
     if (tableColumn.valueGetter) {
@@ -187,12 +206,19 @@ export const LineListWidgetPrimaryMenu = ({
     }
 
     const menus: MenuItemData[] = [
+      {
+        callback: onLinkToggleClick,
+        divider: true,
+        label: isTreeLinked ? t`Unlink Tree and Line List` : t`Link Tree and Line List`,
+        leftIcon: <TreeLineListLinkToggle isLinked={isTreeLinked} />,
+        uid: 'tree-line-list-link-toggle',
+      },
       columnsMenuItem,
       actionsColumnMenuItem,
     ];
 
     return menus;
-  }, [caseSet, t, selectedIds?.length, hasSelectionFilter, similarCaseIds.length, createFilterFromSelectedRowCaseIds, findSimilarCasesResults?.length, columnsMenuItem, sortedData, completeCaseType, selectedRows, selectedRowsWithoutSimilarCases]);
+  }, [caseSet, t, selectedIds?.length, hasSelectionFilter, similarCaseIds.length, createFilterFromSelectedRowCaseIds, findSimilarCasesResults?.length, columnsMenuItem, sortedData, completeCaseType, selectedRows, selectedRowsWithoutSimilarCases, onLinkToggleClick, isTreeLinked]);
 
 
   return <WidgetMenu menu={menu} />;

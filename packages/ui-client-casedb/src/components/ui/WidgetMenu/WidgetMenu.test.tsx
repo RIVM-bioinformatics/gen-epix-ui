@@ -83,6 +83,28 @@ describe('WidgetMenu', () => {
     await expect.element(screen.getByRole('button', { name: 'Disabled action' })).toBeDisabled();
   });
 
+  it('should render a vertical divider after menu items marked with divider', async () => {
+    const menu: MenuItemData[] = [
+      {
+        callback: vi.fn(),
+        divider: true,
+        label: 'Separated action',
+      },
+      {
+        callback: vi.fn(),
+        divider: false,
+        label: 'Following action',
+      },
+    ];
+    await renderComponent(
+      <WidgetMenu menu={menu} />,
+    );
+
+    const divider = document.querySelector<HTMLElement>('[role="separator"]');
+    expect(divider).not.toBeNull();
+    expect(divider).toHaveAttribute('aria-orientation', 'vertical');
+  });
+
   it('should render a plain item without an icon as an icon button with its label', async () => {
     const callback = vi.fn();
     const menu: MenuItemData[] = [

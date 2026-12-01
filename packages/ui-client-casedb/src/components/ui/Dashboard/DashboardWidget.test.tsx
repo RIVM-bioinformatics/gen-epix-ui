@@ -40,9 +40,9 @@ const LOADING_LABEL = 'Loading';
 const WARNING_MESSAGE = 'Widget warning message';
 const ELEMENT_TITLE = 'Element title';
 const MENU_TITLE = 'Menu title';
-const PRIMARY_ACTION_LABEL = 'Primary action';
-const SECONDARY_GROUP_LABEL = 'Secondary group';
-const CUSTOM_PRIMARY_TEXT = 'Custom primary menu';
+const MENU_ACTION_LABEL = 'Menu action';
+const MENU_GROUP_LABEL = 'Menu group';
+const CUSTOM_MENU_TEXT = 'Custom menu';
 
 const TWO_ZONE_ARRANGEMENT: DashboardArrangement = {
   cells: [
@@ -165,40 +165,40 @@ describe('DashboardWidget', () => {
     expect(document.querySelector('h2')).toBeNull();
   });
 
-  it('renders the primary menu actions and invokes their callback', async () => {
+  it('renders menu actions and invokes their callback', async () => {
     const callback = vi.fn();
     const { screen } = await renderWidget({
       children: null,
-      primaryMenu: [{ callback, label: PRIMARY_ACTION_LABEL }],
+      menu: [{ callback, label: MENU_ACTION_LABEL }],
       title: WIDGET_TITLE,
     });
 
-    await userEvent.click(screen.getByRole('button', { name: PRIMARY_ACTION_LABEL }));
+    await userEvent.click(screen.getByRole('button', { name: MENU_ACTION_LABEL }));
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
-  it('renders a custom React node as the primary menu', async () => {
+  it('renders a custom React node as the menu', async () => {
     const { screen } = await renderWidget({
       children: null,
-      primaryMenu: (
+      menu: (
         <span>
-          {CUSTOM_PRIMARY_TEXT}
+          {CUSTOM_MENU_TEXT}
         </span>
       ),
       title: WIDGET_TITLE,
     });
 
-    await expect.element(screen.getByText(CUSTOM_PRIMARY_TEXT, { exact: true })).toBeVisible();
+    await expect.element(screen.getByText(CUSTOM_MENU_TEXT, { exact: true })).toBeVisible();
   });
 
-  it('renders a secondary menu group as a dropdown', async () => {
+  it('renders a menu group as a dropdown', async () => {
     const { screen } = await renderWidget({
       children: null,
-      secondaryMenu: [{ items: [{ callback: vi.fn(), label: 'Nested item' }], label: SECONDARY_GROUP_LABEL }],
+      menu: [{ items: [{ callback: vi.fn(), label: 'Nested item' }], label: MENU_GROUP_LABEL }],
       title: WIDGET_TITLE,
     });
 
-    await expect.element(screen.getByText(SECONDARY_GROUP_LABEL, { exact: true })).toBeVisible();
+    await expect.element(screen.getByText(MENU_GROUP_LABEL, { exact: true })).toBeVisible();
   });
 
   it('shows the expand button only when more than one widget is enabled and toggles the expanded zone', async () => {

@@ -42,8 +42,7 @@ import { DashboardZoneContext } from './DashboardZoneContext';
 export type DashboardWidgetProps = PropsWithChildren<{
   readonly expandDisabled?: boolean;
   readonly isLoading?: boolean;
-  readonly primaryMenu?: MenuItemData[] | ReactNode;
-  readonly secondaryMenu?: MenuItemData[] | ReactNode;
+  readonly menu?: MenuItemData[] | ReactNode;
   readonly title: MenuItemData | ReactNode | string;
   readonly warningMessage?: string;
   readonly widgetName?: string;
@@ -51,10 +50,12 @@ export type DashboardWidgetProps = PropsWithChildren<{
 
 const StyledDivider = styled(Divider)(({ theme }) => ({
   marginBottom: theme.spacing(0.5),
+  marginLeft: theme.spacing(1),
+  marginRight: theme.spacing(1),
   marginTop: theme.spacing(0.5),
 }));
 
-export const DashboardWidget = ({ children, expandDisabled, isLoading, primaryMenu, secondaryMenu, title, warningMessage, widgetName }: DashboardWidgetProps) => {
+export const DashboardWidget = ({ children, expandDisabled, isLoading, menu, title, warningMessage, widgetName }: DashboardWidgetProps) => {
   const theme = useTheme();
   const { t } = useTranslation();
   const config = useConfig<CaseDbConfig>();
@@ -182,7 +183,7 @@ export const DashboardWidget = ({ children, expandDisabled, isLoading, primaryMe
             display: 'flex',
           }}
         >
-          {/* primary menu */}
+          {/* menu */}
           <Box
             sx={{
               display: 'flex',
@@ -191,33 +192,16 @@ export const DashboardWidget = ({ children, expandDisabled, isLoading, primaryMe
               marginTop: '1px',
             }}
           >
-            {primaryMenu && <WidgetMenu menu={primaryMenu} />}
-            {primaryMenu && (
-              <StyledDivider
-                aria-hidden={'true'}
-                flexItem
-                orientation={'vertical'}
-                variant={'middle'}
-              />
-            )}
-          </Box>
-          {/* secondary menu */}
-          <Box
-            sx={{
-              display: 'flex',
-              height: `calc(${theme.spacing(3)} - 1px)`,
-              justifySelf: 'right',
-              marginTop: '1px',
-            }}
-          >
-            {secondaryMenu && <WidgetMenu menu={secondaryMenu} />}
-            {secondaryMenu && (
-              <StyledDivider
-                aria-hidden={'true'}
-                flexItem
-                orientation={'vertical'}
-                variant={'middle'}
-              />
+            {menu && (
+              <>
+                <WidgetMenu menu={menu} />
+                <StyledDivider
+                  aria-hidden={'true'}
+                  flexItem
+                  orientation={'vertical'}
+                  variant={'middle'}
+                />
+              </>
             )}
             {enabledLayoutZoneCount > 1 && (
               <WidgetHeaderIconButton
