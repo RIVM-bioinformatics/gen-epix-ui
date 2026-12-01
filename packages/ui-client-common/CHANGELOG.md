@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.10.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-common-v4.9.0...ui-client-common-v4.10.0) (2026-12-01)
+
+
+### Features
+
+* add TableTheme that allows setting divider colors ([bebbe81](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/bebbe818faef391b974fa6dbdda4bc54f26f2bda))
+
 ## [4.9.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-common-v4.8.0...ui-client-common-v4.9.0) (2026-11-26)
 
 
