@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.9.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/api-omopdb-v4.8.0...api-omopdb-v4.9.0) (2026-12-01)
+
+
+### Features
+
+* update to latest gen-epix-api specs ([4a9cad4](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/4a9cad40271a78007eaa455f1bcfd8b26f2f5c21))
+
 ## [4.8.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/api-omopdb-v4.7.0...api-omopdb-v4.8.0) (2026-11-26)
 
 
