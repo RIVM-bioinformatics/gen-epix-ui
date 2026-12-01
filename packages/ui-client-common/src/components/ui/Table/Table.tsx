@@ -80,11 +80,6 @@ import { TableCheckboxHeader } from './TableCheckboxHeader';
 import { TableReadableIndexCell } from './TableReadableIndexCell';
 import { tableHeaderCellClassNames } from './classNames';
 
-export type TableTheme = {
-  readonly rowDivider: string;
-  readonly headerDivider: string;
-}
-
 export type TableProps<TRowData, TDataContext = null> = {
   readonly font?: string;
   readonly forceHorizontalOverflow?: boolean;
@@ -112,6 +107,11 @@ export interface TableRef {
   scrollToIndex: (index: number, onScrolledToIndex?: () => void) => void;
   setVerticalScrollPosition: (position: number) => void;
 }
+
+export type TableTheme = {
+  readonly headerDivider: string;
+  readonly rowDivider: string;
+};
 
 export const Table = <TRowData, TDataContext = null>({
   font,
@@ -514,6 +514,7 @@ export const Table = <TRowData, TDataContext = null>({
       document.getSelection().empty();
       dragConfigRef.current.clonedElement.remove();
       event.target.style.setProperty('opacity', '1');
+      saveColumnVisualSettingsToStore();
     }
     if (event.type === 'move') {
       // Move the cloned element to follow the mouse cursor
@@ -529,7 +530,7 @@ export const Table = <TRowData, TDataContext = null>({
         calculateColumnBoundaries(tableColumn);
       }
     }
-  }, [calculateColumnBoundaries, getScrollerElement, moveColumn, tableContainer?.style, theme.zIndex.modal, updateColumnOrderInDOM, windowService.body, windowService.document]);
+  }, [calculateColumnBoundaries, getScrollerElement, moveColumn, saveColumnVisualSettingsToStore, tableContainer?.style, theme.zIndex.modal, updateColumnOrderInDOM, windowService.body, windowService.document]);
 
   const renderFixedHeaderContent = useCallback(() => {
     return (

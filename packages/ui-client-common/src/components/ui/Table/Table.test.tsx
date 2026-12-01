@@ -7,6 +7,7 @@ import {
   vi,
 } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import { createTheme } from '@mui/material/styles';
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 import { Subject } from '@gen-epix/ui-core/classes/Subject';
 
@@ -16,6 +17,7 @@ import {
 } from '../../../classes/abstracts/FilterAbstract';
 import { TextFilter } from '../../../classes/filters/TextFilter';
 import { PageEventBusService } from '../../../classes/services/PageEventBusService';
+import type { ConfigBase } from '../../../models/config.models';
 import type { TableColumn } from '../../../models/table.models';
 import {
   FIXED_COLUMN_ID,
@@ -195,7 +197,7 @@ const createTestStore = async (
 const renderTable = async (
   store: ReturnType<typeof createTableStore<TestRow>>,
   props: Partial<TableProps<TestRow>> = {},
-  configure?: (config: { enablePageEvents?: boolean }) => void,
+  configure?: (config: ConfigBase) => void,
 ) => renderComponent(
   <TableStoreContextProvider store={store}>
     <div style={{ height: 400, width: 800 }}>
@@ -262,6 +264,16 @@ describe('Table', () => {
     await expect.element(getHeaderLocator(screen, 'Flag')).toBeInTheDocument();
     await expect.element(screen.getByText('Name 1', { exact: true })).toBeInTheDocument();
     expect(getHeaderLocator(screen, 'Hidden').query()).toBeNull();
+  });
+
+  it('renders with the default table theme when no custom table theme is configured', async () => {
+    const store = await createTestStore(createColumns(), createRows(ROW_COUNT));
+
+    const screen = await renderTable(store, {}, (config) => {
+      config.theme = createTheme();
+    });
+
+    await expect.element(getHeaderLocator(screen, 'Name')).toBeInTheDocument();
   });
 
   it('calls onRowClick with the clicked row and emits a page click event when page events are enabled', async () => {
@@ -661,7 +673,7 @@ describe('Table', () => {
     dispatchMouseEvent(document, 'mousemove', { clientX: 900, clientY: 20 });
     dispatchMouseEvent(document, 'mouseup', { clientX: 900, clientY: 20 });
 
-    await expect.poll(() => getVisibleColumnOrder(store)).not.toEqual(['name', 'count', 'flag']);
+    await expect.poll(() => getVisibleColumnOrder(store)).toEqual(['count', 'name', 'flag']);
   });
 
   it('disables pointer events on the header row while a column is being dragged', async () => {

@@ -171,10 +171,6 @@ export const createDemoThemeOptions = (paletteMode: PaletteMode): ThemeOptions =
       },
     },
     components: {
-      GenEpixUiClientCommonTable: {
-        headerDivider: '#999999',
-        rowDivider: '#eeeeee',
-      },
       GenEpixUiClientCommonApplicationBar: {
         background: '#154273',
         primaryColor: '#fff',
@@ -199,6 +195,10 @@ export const createDemoThemeOptions = (paletteMode: PaletteMode): ThemeOptions =
       GenEpixUiClientCommonApplicationFooterLinkSection: {
         color: '#fff',
         sectionBorder: '1px solid#fff',
+      },
+      GenEpixUiClientCommonTable: {
+        headerDivider: '#999999',
+        rowDivider: '#eeeeee',
       },
       GenEpixUiCoreComponentsSpinner: {
         defaultProps: {
