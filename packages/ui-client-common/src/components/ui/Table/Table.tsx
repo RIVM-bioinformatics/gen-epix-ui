@@ -4,7 +4,6 @@ import type {
   Theme,
 } from '@mui/material';
 import {
-  alpha,
   Box,
   darken,
   lighten,
@@ -81,6 +80,10 @@ import { TableCheckboxHeader } from './TableCheckboxHeader';
 import { TableReadableIndexCell } from './TableReadableIndexCell';
 import { tableHeaderCellClassNames } from './classNames';
 
+export type TableTheme = {
+  readonly rowDivider: string;
+  readonly headerDivider: string;
+}
 
 export type TableProps<TRowData, TDataContext = null> = {
   readonly font?: string;
@@ -133,6 +136,13 @@ export const Table = <TRowData, TDataContext = null>({
   sx,
 }: TableProps<TRowData, TDataContext>) => {
   const theme = useTheme();
+  const tableTheme = useMemo<TableTheme>(() => ({
+    ...{
+      headerDivider: darken(theme.palette.divider, 0.15),
+      rowDivider: lighten(theme.palette.divider, 0.1),
+    } satisfies TableTheme,
+    ...(theme.components?.GenEpixUiClientCommonTable ?? {}),
+  }), [theme]);
   const rowHeightCss = theme.spacing(rowHeight);
   const rowHeightPx = +rowHeightCss.replace('px', '');
   const { t } = useTranslation();
@@ -160,8 +170,6 @@ export const Table = <TRowData, TDataContext = null>({
   const eventListenersCleanerRef = useRef<() => void>(noop);
   const [isInitialized, setIsInitialized] = useState(false);
   const fixedHeaderRowRef = useRef<HTMLDivElement>(null);
-  const borderColor = useMemo(() => lighten(alpha(theme.palette.divider, 1), 0.1), [theme.palette.divider]);
-  const headerBorderColor = useMemo(() => darken(alpha(theme.palette.divider, 1), 0.15), [theme.palette.divider]);
   const scrollbarSize = useScrollbarSize();
   const tableRef = useRef<TableVirtuosoHandle>(null);
   const tableWidthRef = useRef<number>(0);
@@ -534,7 +542,7 @@ export const Table = <TRowData, TDataContext = null>({
             opacity: 1,
           },
           background: theme.palette.background.paper,
-          borderBottom: `1px solid ${headerBorderColor}`,
+          borderBottom: `1px solid ${tableTheme.headerDivider}`,
           display: 'flex',
           fontWeight: 'bold',
           height: theme.spacing(headerHeight),
@@ -550,7 +558,7 @@ export const Table = <TRowData, TDataContext = null>({
             <TableHeaderCell<TRowData, TDataContext>
               column={tableColumn.type === 'selectable' ? { ...tableColumn, renderHeaderContent: renderSelectableHeaderContent } : tableColumn}
               columnIndex={tableSettingsColumnIndex}
-              dividerColor={headerBorderColor}
+              dividerColor={tableTheme.headerDivider}
               height={theme.spacing(headerHeight)}
               key={tableSettingsColumn.id}
               onColumnDividerKeyDown={onColumnDividerKeyDown}
@@ -565,7 +573,7 @@ export const Table = <TRowData, TDataContext = null>({
         })}
       </Box>
     );
-  }, [theme, headerHeight, headerBorderColor, getVisibleTableSettingsColumns, tableColumnsById, renderSelectableHeaderContent, onColumnDividerMouseDown, onColumnDividerKeyDown, onTableHeaderCellDrag]);
+  }, [theme, headerHeight, tableTheme, getVisibleTableSettingsColumns, tableColumnsById, renderSelectableHeaderContent, onColumnDividerMouseDown, onColumnDividerKeyDown, onTableHeaderCellDrag]);
 
   const renderItemContent = useCallback((index: number, row: TRowData) => {
     const isRowEnabled = isRowEnabledCallback ? isRowEnabledCallback(row, dataContext) : true;
@@ -900,7 +908,7 @@ export const Table = <TRowData, TDataContext = null>({
                       backgroundColor: theme.palette.grey[100],
                       color: `${theme.palette.text.primary} !important`,
                     },
-                    borderBottom: `1px solid ${borderColor}`,
+                    borderBottom: `1px solid ${tableTheme.rowDivider}`,
                     color: isRowEnabled ? undefined : 'text.disabled',
                     cursor: isRowEnabled && onRowClick ? 'pointer' : undefined,
                     display: 'flex',

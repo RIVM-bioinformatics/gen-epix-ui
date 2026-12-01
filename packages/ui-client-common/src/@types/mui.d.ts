@@ -5,6 +5,7 @@ import type { ApplicationBarTheme } from '../components/ui/ApplicationBar/Applic
 import type { ApplicationFooterLinkSectionTheme } from '../components/ui/ApplicationFooter/ApplicationFooterLinkSection';
 import type { ApplicationFooterLinkTheme } from '../components/ui/ApplicationFooter/ApplicationFooterLink';
 import type { ApplicationFooterTheme } from '../components/ui/ApplicationFooter/ApplicationFooter';
+import type { TableTheme } from '../components/ui/Table/Table';
 
 declare module '@mui/material/styles' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- Required to augment MUI's generic interface.
@@ -15,5 +16,6 @@ declare module '@mui/material/styles' {
     GenEpixUiClientCommonApplicationFooter?: ApplicationFooterTheme;
     GenEpixUiClientCommonApplicationFooterLink?: ApplicationFooterLinkTheme;
     GenEpixUiClientCommonApplicationFooterLinkSection?: ApplicationFooterLinkSectionTheme;
+    GenEpixUiClientCommonTable?: TableTheme;
   }
 }

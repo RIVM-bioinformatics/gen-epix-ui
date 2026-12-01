@@ -17,7 +17,7 @@ export const SidebarMenu = ({ children }: SidebarMenuProps) => {
     <Box
       {...TestIdUtil.createAttributes('SidebarMenu')}
       sx={{
-        borderRight: '1px solid #C8DDFB',
+        borderRight: `1px solid ${theme.palette.divider}`,
         bottom: 0,
         display: 'flex',
         flexDirection: 'column',
