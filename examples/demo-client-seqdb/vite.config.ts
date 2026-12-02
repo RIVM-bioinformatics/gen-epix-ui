@@ -17,6 +17,15 @@ import { findGitRootPath } from '@gen-epix/tools-lib';
 // eslint-disable-next-line import-x/extensions
 import packageJson from './package.json' with { type: 'json' };
 
+type UiClientPackageJson = {
+  name: string;
+  peerDependencies: Record<string, string>;
+};
+
+const uiClientPackageJson = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, 'node_modules/@gen-epix/ui-client-seqdb/package.json'), 'utf8'),
+) as UiClientPackageJson;
+
 let commitHash = 'not-a-git-repo';
 try {
   commitHash = execSync('git rev-parse --short HEAD').toString().trim();
@@ -84,25 +93,8 @@ export default defineConfig({
     }),
   ],
   resolve: {
-    // All peer dependencies of @gen-epix/ui-client-common should be deduplicated to the local node_modules version
-    // This is to prevent issues with multiple versions of the same package (replaces explicit path aliases
-    // which caused rolldown CJS `require` errors in Vite 8)
-    dedupe: [
-      '@emotion/cache',
-      '@emotion/react',
-      '@emotion/styled',
-      '@mui/icons-material',
-      '@mui/material',
-      '@mui/styled-engine',
-      '@mui/system',
-      '@mui/utils',
-      '@mui/x-date-pickers',
-      'i18next',
-      'react-dom',
-      'react-i18next',
-      'react',
-      'tsyringe',
-    ],
+    // Dedupe the UI client package with its declared peer dependencies.
+    dedupe: [uiClientPackageJson.name, ...Object.keys(uiClientPackageJson.peerDependencies)],
   },
   server: {
     https: process.env.NODE_ENV === 'development' && {
