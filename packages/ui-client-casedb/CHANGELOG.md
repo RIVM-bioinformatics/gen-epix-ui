@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.12.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-casedb-v4.11.0...ui-client-casedb-v4.12.0) (2026-12-02)
+
+
+### Features
+
+* merge widget menu's and change order ([42b5f69](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/42b5f6925de24d44d419a90856bc49c9ed99fce8))
+* update dependencies to latest and fix seqdb peer dependencies ([43ab0b2](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/43ab0b2e30c99fc71af3668fac521f5afb80ae15))
+
 ## [4.11.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-casedb-v4.10.0...ui-client-casedb-v4.11.0) (2026-11-26)
 
 
