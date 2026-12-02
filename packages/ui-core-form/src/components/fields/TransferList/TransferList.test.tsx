@@ -194,6 +194,33 @@ describe('TransferList', () => {
     await expect.element(screen.getByRole('button', { name: 'Reset selection' })).toBeDisabled();
   });
 
+  it('virtualizes both lists when many options are available', async () => {
+    const manyOptions = Array.from({ length: 1000 }, (_, index) => ({
+      label: `Option ${index}`,
+      value: `option-${index}`,
+    }));
+    const screen = await renderComponent(
+      <TransferList<TransferForm, 'selected'>
+        label={'Options'}
+        name={'selected'}
+        options={manyOptions}
+      />,
+      { form: { defaultValues: { selected: manyOptions.slice(0, 500).map(option => option.value) } } },
+    );
+
+    const fromList = screen.getByRole('list').nth(0);
+    const toList = screen.getByRole('list').nth(1);
+    await expect.element(fromList.getByText('Option 500')).toBeVisible();
+    await expect.element(toList.getByText('Option 0')).toBeVisible();
+    const fromListItemCount = fromList.element().querySelectorAll('input[type="checkbox"]').length;
+    const toListItemCount = toList.element().querySelectorAll('input[type="checkbox"]').length;
+
+    expect(fromListItemCount).toBeGreaterThan(0);
+    expect(toListItemCount).toBeGreaterThan(0);
+    expect(fromListItemCount).toBeLessThan(500);
+    expect(toListItemCount).toBeLessThan(500);
+  });
+
   it('shows field errors instead of warning or info messages', async () => {
     const screen = await renderComponent(
       <TransferList<TransferForm, 'selected'>

@@ -1706,6 +1706,9 @@ importers:
       mui-tiptap:
         specifier: 1.31.0
         version: 1.31.0(46214918830412eb99a470560a3bf133)
+      react-virtuoso:
+        specifier: 4.18.24
+        version: 4.18.24(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       use-debounce:
         specifier: 10.1.1
         version: 10.1.1(react@19.3.1)
