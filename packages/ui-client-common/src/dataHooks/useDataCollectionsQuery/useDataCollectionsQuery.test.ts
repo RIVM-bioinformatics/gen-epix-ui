@@ -13,10 +13,14 @@ import {
 import { createElement } from 'react';
 import type { PropsWithChildren } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { CaseDbOrganizationApi } from '@gen-epix/api-casedb';
-import type { CaseDbDataCollection } from '@gen-epix/api-casedb';
+import type {
+  CommonDbDataCollection,
+  CommonDbOrganizationApi,
+} from '@gen-epix/api-commondb';
 import { container } from 'tsyringe';
-import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
+
+import { QueryClientService } from '../../classes/services/QueryClientService';
+import { API_ORGANIZATION_TOKEN } from '../../constants/api.constants';
 
 import {
   useDataCollectionOptionsQuery,
@@ -24,15 +28,16 @@ import {
   useDataCollectionsQuery,
 } from './useDataCollectionsQuery';
 
-const createDataCollection = (id: string, name: string): CaseDbDataCollection => ({ id, name });
+const createDataCollection = (id: string, name: string): CommonDbDataCollection => ({ id, name });
 
-const createHookContext = (dataCollections: CaseDbDataCollection[], error?: Error) => {
+const createHookContext = (dataCollections: CommonDbDataCollection[], error?: Error) => {
   const dataCollectionsGetAll = vi.fn(async (_limit: null | number, _offset: null | number, { signal }: { signal: AbortSignal }) => {
     if (error) {
       return Promise.reject(error);
     }
     return Promise.resolve({ data: dataCollections, signal });
   });
+  const api = { dataCollectionsGetAll };
   const queryClientService = new QueryClientService({
     config: {
       queryClient: {
@@ -42,7 +47,7 @@ const createHookContext = (dataCollections: CaseDbDataCollection[], error?: Erro
     },
     queryKeyDependencies: [],
   });
-  container.registerInstance(CaseDbOrganizationApi, { dataCollectionsGetAll } as unknown as CaseDbOrganizationApi);
+  container.registerInstance(API_ORGANIZATION_TOKEN, api as unknown as CommonDbOrganizationApi);
   container.registerInstance(QueryClientService, queryClientService);
 
   const wrapper = ({ children }: PropsWithChildren) => createElement(
@@ -52,7 +57,7 @@ const createHookContext = (dataCollections: CaseDbDataCollection[], error?: Erro
   );
 
   return {
-    dataCollectionsGetAll,
+    api: { dataCollectionsGetAll },
     dispose: () => queryClientService.queryClient.clear(),
     wrapper,
   };
@@ -68,7 +73,7 @@ describe('useDataCollectionsQuery', () => {
       createDataCollection('collection-1', 'Collection one'),
       createDataCollection('collection-2', 'Collection two'),
     ];
-    const { dataCollectionsGetAll, dispose, wrapper } = createHookContext(dataCollections);
+    const { api, dispose, wrapper } = createHookContext(dataCollections);
     const { rerender, result, unmount } = renderHook(
       ({ ids }: { ids: string[] | undefined }) => useDataCollectionsQuery(ids),
       { initialProps: { ids: undefined }, wrapper },
@@ -88,8 +93,8 @@ describe('useDataCollectionsQuery', () => {
       expect(result.current.data).toEqual([]);
     });
 
-    expect(dataCollectionsGetAll).toHaveBeenCalledExactlyOnceWith(null, null, expect.anything());
-    expect(dataCollectionsGetAll.mock.calls[0]?.[2].signal).toBeInstanceOf(AbortSignal);
+    expect(api.dataCollectionsGetAll).toHaveBeenCalledExactlyOnceWith(null, null, expect.anything());
+    expect(api.dataCollectionsGetAll.mock.calls[0]?.[2].signal).toBeInstanceOf(AbortSignal);
 
     act(() => unmount());
     dispose();
@@ -109,10 +114,28 @@ describe('useDataCollectionsQuery', () => {
     act(() => unmount());
     dispose();
   });
+
+  it('exposes an error when a data collection has no ID', async () => {
+    const dataCollections: CommonDbDataCollection[] = [
+      createDataCollection('collection-1', 'Collection one'),
+      { name: 'Collection without an ID' },
+    ];
+    const { dispose, wrapper } = createHookContext(dataCollections);
+    const { result, unmount } = renderHook(() => useDataCollectionsQuery(), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+    });
+
+    expect(result.current.error).toEqual(new Error('CommonDB returned a data collection without an ID.'));
+
+    act(() => unmount());
+    dispose();
+  });
 });
 
 describe('useDataCollectionsMapQuery', () => {
-  it('maps the filtered collections by ID', async () => {
+  it('maps filtered collections by ID', async () => {
     const dataCollections = [
       createDataCollection('collection-1', 'Collection one'),
       createDataCollection('collection-2', 'Collection two'),
@@ -148,20 +171,23 @@ describe('useDataCollectionsMapQuery', () => {
 });
 
 describe('useDataCollectionOptionsQuery', () => {
-  it('creates options from the filtered collections sorted by name', async () => {
+  it('creates ID-valued options labelled by collection names', async () => {
     const dataCollections = [
       createDataCollection('collection-2', 'Zulu collection'),
-      createDataCollection('collection-1', 'Alpha collection'),
+      { id: 'collection-1', name: '' },
     ];
     const { dispose, wrapper } = createHookContext(dataCollections);
-    const { result, unmount } = renderHook(() => useDataCollectionOptionsQuery(['collection-1', 'collection-2']), { wrapper });
+    const { result, unmount } = renderHook(
+      () => useDataCollectionOptionsQuery(['collection-1', 'collection-2']),
+      { wrapper },
+    );
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
     });
 
     expect(result.current.options).toEqual([
-      { label: 'Alpha collection', value: 'collection-1' },
+      { label: '', value: 'collection-1' },
       { label: 'Zulu collection', value: 'collection-2' },
     ]);
 

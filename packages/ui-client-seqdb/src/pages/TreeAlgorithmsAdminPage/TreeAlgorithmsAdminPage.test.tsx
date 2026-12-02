@@ -110,13 +110,22 @@ const openRowMenuItem = async (screen: Awaited<ReturnType<typeof renderPage>>['s
   await screen.getByRole('menuitem', { exact: true, name: menuItemName }).click();
 };
 
+const selectBoolean = async (
+  screen: Awaited<ReturnType<typeof renderPage>>['screen'],
+  fieldName: string,
+  value: 'No' | 'Yes',
+) => {
+  await screen.getByRole('combobox', { name: fieldName }).click();
+  await screen.getByRole('option', { exact: true, name: value }).click();
+};
+
 const fillRequiredFields = async (screen: Awaited<ReturnType<typeof renderPage>>['screen'], name: string) => {
   await screen.getByRole('combobox', { exact: true, name: 'Algorithm code' }).click();
   await screen.getByRole('option', { exact: true, name: 'UPGMA' }).click();
   await screen.getByRole('textbox', { exact: true, name: 'Name' }).fill(name);
   await screen.getByRole('combobox', { exact: true, name: 'Tree algorithm class' }).click();
   await screen.getByRole('option', { exact: true, name: 'CLS-1 - Class one' }).click();
-  await screen.getByRole('switch', { name: 'Ultrametric' }).click();
+  await selectBoolean(screen, 'Ultrametric', 'Yes');
 };
 
 describe('TreeAlgorithmsAdminPage', () => {
@@ -187,7 +196,7 @@ describe('TreeAlgorithmsAdminPage', () => {
     await screen.getByRole('textbox', { exact: true, name: 'Name' }).fill('No code');
     await screen.getByRole('combobox', { exact: true, name: 'Tree algorithm class' }).click();
     await screen.getByRole('option', { exact: true, name: 'CLS-1 - Class one' }).click();
-    await screen.getByRole('switch', { name: 'Ultrametric' }).click();
+    await selectBoolean(screen, 'Ultrametric', 'Yes');
     await screen.getByRole('button', { name: 'Save' }).click();
 
     await expect.element(screen.getByText('Create new tree algorithm', { exact: true })).toBeVisible();

@@ -9,17 +9,17 @@ import {
   object,
   string,
 } from 'yup';
+import type { CaseDbApiPermission } from '@gen-epix/api-casedb';
+import { CaseDbCommandName } from '@gen-epix/api-casedb';
 import type {
-  CaseDbApiPermission,
-  CaseDbDataCollectionSet,
-  CaseDbDataCollectionSetMember,
-} from '@gen-epix/api-casedb';
-import {
-  CaseDbCommandName,
-  CaseDbOrganizationApi,
-} from '@gen-epix/api-casedb';
+  CommonDbDataCollectionSet,
+  CommonDbDataCollectionSetMember,
+} from '@gen-epix/api-commondb';
 import type { OmitWithMetaData } from '@gen-epix/ui-client-common/models/data.models';
 import type { TableColumn } from '@gen-epix/ui-client-common/models/table.models';
+import { API_ORGANIZATION_TOKEN } from '@gen-epix/ui-client-common/constants/api.constants';
+import { COMMON_QUERY_KEY } from '@gen-epix/ui-client-common/constants/query.constants';
+import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
 import { CrudPage } from '@gen-epix/ui-client-common/pages/CrudPage';
 import { TableUtil } from '@gen-epix/ui-client-common/utils/TableUtil';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
@@ -27,15 +27,13 @@ import { useArray } from '@gen-epix/ui-core/hooks/useArray';
 import type { FormFieldDefinition } from '@gen-epix/ui-core-form/models/form.models';
 import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.models';
 import { SchemaUtil } from '@gen-epix/ui-core-form/utils/SchemaUtil';
-
-import { CASEDB_QUERY_KEY } from '../../constants/query.constants';
-import { useDataCollectionSetMembersQuery } from '../../dataHooks/useDataCollectionSetMembersQuery';
-import { useDataCollectionOptionsQuery } from '../../dataHooks/useDataCollectionsQuery';
+import { useDataCollectionSetMembersQuery } from '@gen-epix/ui-client-common/dataHooks/useDataCollectionSetMembersQuery';
+import { useDataCollectionOptionsQuery } from '@gen-epix/ui-client-common/dataHooks/useDataCollectionsQuery';
 
 
 type FormFields = OmitWithMetaData<TableData>;
 
-type TableData = { dataCollectionIds: string[] } & CaseDbDataCollectionSet;
+type TableData = { dataCollectionIds: string[] } & CommonDbDataCollectionSet;
 
 export const DataCollectionSetsAdminPage = () => {
   const { t } = useTranslation();
@@ -44,29 +42,32 @@ export const DataCollectionSetsAdminPage = () => {
   const dataCollectionOptionsQuery = useDataCollectionOptionsQuery();
 
   const loadables = useArray([dataCollectionSetMembersQuery, dataCollectionOptionsQuery]);
+  const associationQueryKeys = useMemo(() => [
+    container.resolve(QueryClientService).getGenericKey(COMMON_QUERY_KEY.DATA_COLLECTION_SET_MEMBERS),
+  ], []);
 
   const fetchAll = useCallback(async (signal: AbortSignal) => {
-    return (await container.resolve(CaseDbOrganizationApi).dataCollectionSetsGetAll(null, null, { signal }))?.data;
+    return (await container.resolve(API_ORGANIZATION_TOKEN).dataCollectionSetsGetAll(null, null, { signal })).data;
   }, []);
 
-  const deleteOne = useCallback(async (item: CaseDbDataCollectionSet) => {
-    return await container.resolve(CaseDbOrganizationApi).dataCollectionSetsDeleteOne(item.id);
+  const deleteOne = useCallback(async (item: CommonDbDataCollectionSet) => {
+    return container.resolve(API_ORGANIZATION_TOKEN).dataCollectionSetsDeleteOne(item.id);
   }, []);
 
-  const updateOne = useCallback(async (variables: FormFields, item: CaseDbDataCollectionSet) => {
-    await container.resolve(CaseDbOrganizationApi).dataCollectionSetsPutDataCollections(item.id, {
-      data_collection_set_members: variables.dataCollectionIds.map<CaseDbDataCollectionSetMember>(data_collection_id => ({
+  const updateOne = useCallback(async (variables: FormFields, item: CommonDbDataCollectionSet) => {
+    await container.resolve(API_ORGANIZATION_TOKEN).dataCollectionSetsPutDataCollections(item.id, {
+      data_collection_set_members: variables.dataCollectionIds.map<CommonDbDataCollectionSetMember>(data_collection_id => ({
         data_collection_id,
         data_collection_set_id: item.id,
       })),
     });
-    return (await container.resolve(CaseDbOrganizationApi).dataCollectionSetsPutOne(item.id, { id: item.id, ...variables })).data;
+    return (await container.resolve(API_ORGANIZATION_TOKEN).dataCollectionSetsPutOne(item.id, { id: item.id, ...variables })).data;
   }, []);
 
   const createOne = useCallback(async (variables: FormFields) => {
-    const resultItem = (await container.resolve(CaseDbOrganizationApi).dataCollectionSetsPostOne(variables)).data;
-    await container.resolve(CaseDbOrganizationApi).dataCollectionSetsPutDataCollections(resultItem.id, {
-      data_collection_set_members: variables.dataCollectionIds.map<CaseDbDataCollectionSetMember>(data_collection_id => ({
+    const resultItem = (await container.resolve(API_ORGANIZATION_TOKEN).dataCollectionSetsPostOne(variables)).data;
+    await container.resolve(API_ORGANIZATION_TOKEN).dataCollectionSetsPutDataCollections(resultItem.id, {
+      data_collection_set_members: variables.dataCollectionIds.map<CommonDbDataCollectionSetMember>(data_collection_id => ({
         data_collection_id,
         data_collection_set_id: resultItem.id,
       })),
@@ -74,7 +75,7 @@ export const DataCollectionSetsAdminPage = () => {
     return resultItem;
   }, []);
 
-  const getName = useCallback((item: CaseDbDataCollectionSet) => {
+  const getName = useCallback((item: CommonDbDataCollectionSet) => {
     return item.name;
   }, []);
 
@@ -124,7 +125,7 @@ export const DataCollectionSetsAdminPage = () => {
     ];
   }, [dataCollectionOptionsQuery.options.length, t]);
 
-  const convertToTableData = useCallback((items: CaseDbDataCollectionSet[]) => {
+  const convertToTableData = useCallback((items: CommonDbDataCollectionSet[]) => {
     if (!items || !dataCollectionSetMembersQuery.data) {
       return [];
     }
@@ -138,7 +139,8 @@ export const DataCollectionSetsAdminPage = () => {
   }, [dataCollectionSetMembersQuery.data]);
 
   return (
-    <CrudPage<FormFields, CaseDbDataCollectionSet, TableData, CASEDB_QUERY_KEY, CaseDbApiPermission>
+    <CrudPage<FormFields, CommonDbDataCollectionSet, TableData, COMMON_QUERY_KEY, CaseDbApiPermission>
+      associationQueryKeys={associationQueryKeys}
       convertToTableData={convertToTableData}
       createItemDialogTitle={t`Create new data collection set`}
       createOne={createOne}
@@ -151,7 +153,7 @@ export const DataCollectionSetsAdminPage = () => {
       getName={getName}
       itemName={t`Data collection set`}
       loadables={loadables}
-      resourceQueryKeyBase={CASEDB_QUERY_KEY.DATA_COLLECTION_SETS}
+      resourceQueryKeyBase={COMMON_QUERY_KEY.DATA_COLLECTION_SETS}
       schema={schema}
       tableColumns={tableColumns}
       testIdAttributes={TestIdUtil.createAttributes('DataCollectionSetsAdminPage')}

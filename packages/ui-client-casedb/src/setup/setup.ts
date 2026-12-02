@@ -44,7 +44,7 @@ export const setupCaseDb = () => {
     }),
   });
   container.register(QueryClientService, {
-    useValue: new QueryClientService<CASEDB_QUERY_KEY & COMMON_QUERY_KEY>({
+    useValue: new QueryClientService<CASEDB_QUERY_KEY | COMMON_QUERY_KEY>({
       config,
       queryKeyDependencies: [COMMON_QUERY_DEPENDENCIES, CASEDB_QUERY_DEPENDENCIES],
     }),

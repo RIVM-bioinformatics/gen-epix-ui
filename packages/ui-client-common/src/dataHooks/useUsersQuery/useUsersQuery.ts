@@ -13,7 +13,21 @@ import { DataHookUtil } from '../../utils/DataHookUtil';
 import { useQueryMemo } from '../../hooks/useQueryMemo';
 import { QueryClientService } from '../../classes/services/QueryClientService';
 import { COMMON_QUERY_KEY } from '../../constants/query.constants';
+import { useItemQuery } from '../../hooks/useItemQuery';
 import { UserUtil } from '../../utils/UserUtil';
+
+export const useUserQuery = (userId: string) => {
+  return useItemQuery<CommonDbUser>({
+    baseQueryKey: COMMON_QUERY_KEY.USERS,
+    itemId: userId,
+    useQueryOptions: {
+      queryFn: async ({ signal }) => {
+        const response = await container.resolve(API_ORGANIZATION_TOKEN).usersGetOne(userId, { signal });
+        return response.data;
+      },
+    },
+  });
+};
 
 export const useUsersQuery = (): UseQueryResult<CommonDbUser[]> => {
   return useQueryMemo({

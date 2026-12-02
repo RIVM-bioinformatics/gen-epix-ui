@@ -5,16 +5,13 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { object } from 'yup';
-import type {
-  CaseDbApiPermission,
-  CaseDbDataCollection,
-} from '@gen-epix/api-casedb';
-import {
-  CaseDbCommandName,
-  CaseDbOrganizationApi,
-} from '@gen-epix/api-casedb';
+import type { CaseDbApiPermission } from '@gen-epix/api-casedb';
+import { CaseDbCommandName } from '@gen-epix/api-casedb';
+import type { CommonDbDataCollection } from '@gen-epix/api-commondb';
 import type { OmitWithMetaData } from '@gen-epix/ui-client-common/models/data.models';
 import type { TableColumn } from '@gen-epix/ui-client-common/models/table.models';
+import { API_ORGANIZATION_TOKEN } from '@gen-epix/ui-client-common/constants/api.constants';
+import { COMMON_QUERY_KEY } from '@gen-epix/ui-client-common/constants/query.constants';
 import { CrudPage } from '@gen-epix/ui-client-common/pages/CrudPage';
 import { TableUtil } from '@gen-epix/ui-client-common/utils/TableUtil';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
@@ -22,28 +19,25 @@ import type { FormFieldDefinition } from '@gen-epix/ui-core-form/models/form.mod
 import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.models';
 import { SchemaUtil } from '@gen-epix/ui-core-form/utils/SchemaUtil';
 
-import { CASEDB_QUERY_KEY } from '../../constants/query.constants';
-
-
-type FormFields = OmitWithMetaData<CaseDbDataCollection>;
+type FormFields = OmitWithMetaData<CommonDbDataCollection>;
 
 export const DataCollectionsAdminPage = () => {
   const { t } = useTranslation();
 
   const fetchAll = useCallback(async (signal: AbortSignal) => {
-    return (await container.resolve(CaseDbOrganizationApi).dataCollectionsGetAll(null, null, { signal }))?.data;
+    return (await container.resolve(API_ORGANIZATION_TOKEN).dataCollectionsGetAll(null, null, { signal })).data;
   }, []);
 
-  const deleteOne = useCallback(async (item: CaseDbDataCollection) => {
-    return await container.resolve(CaseDbOrganizationApi).dataCollectionsDeleteOne(item.id);
+  const deleteOne = useCallback(async (item: CommonDbDataCollection) => {
+    return container.resolve(API_ORGANIZATION_TOKEN).dataCollectionsDeleteOne(item.id);
   }, []);
 
-  const updateOne = useCallback(async (variables: FormFields, item: CaseDbDataCollection) => {
-    return (await container.resolve(CaseDbOrganizationApi).dataCollectionsPutOne(item.id, { id: item.id, ...variables })).data;
+  const updateOne = useCallback(async (variables: FormFields, item: CommonDbDataCollection) => {
+    return (await container.resolve(API_ORGANIZATION_TOKEN).dataCollectionsPutOne(item.id, { id: item.id, ...variables })).data;
   }, []);
 
   const createOne = useCallback(async (variables: FormFields) => {
-    return (await container.resolve(CaseDbOrganizationApi).dataCollectionsPostOne(variables)).data;
+    return (await container.resolve(API_ORGANIZATION_TOKEN).dataCollectionsPostOne(variables)).data;
   }, []);
 
   const getName = useCallback((item: FormFields) => {
@@ -72,14 +66,14 @@ export const DataCollectionsAdminPage = () => {
     ] as const;
   }, [t]);
 
-  const tableColumns = useMemo((): TableColumn<CaseDbDataCollection>[] => {
+  const tableColumns = useMemo((): TableColumn<CommonDbDataCollection>[] => {
     return [
-      TableUtil.createTextColumn<CaseDbDataCollection>({ id: 'name', name: t`Name` }),
+      TableUtil.createTextColumn<CommonDbDataCollection>({ id: 'name', name: t`Name` }),
     ];
   }, [t]);
 
   return (
-    <CrudPage<FormFields, CaseDbDataCollection, CaseDbDataCollection, CASEDB_QUERY_KEY, CaseDbApiPermission>
+    <CrudPage<FormFields, CommonDbDataCollection, CommonDbDataCollection, COMMON_QUERY_KEY, CaseDbApiPermission>
       createItemDialogTitle={t`Create new data collection`}
       createOne={createOne}
       crudCommandType={CaseDbCommandName.DataCollectionCrudCommand}
@@ -90,7 +84,7 @@ export const DataCollectionsAdminPage = () => {
       formFieldDefinitions={formFieldDefinitions}
       getName={getName}
       itemName={t`Data collection`}
-      resourceQueryKeyBase={CASEDB_QUERY_KEY.DATA_COLLECTIONS}
+      resourceQueryKeyBase={COMMON_QUERY_KEY.DATA_COLLECTIONS}
       schema={schema}
       tableColumns={tableColumns}
       testIdAttributes={TestIdUtil.createAttributes('DataCollectionsAdminPage')}

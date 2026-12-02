@@ -46,7 +46,7 @@ export const setupOmopDb = () => {
     }),
   });
   container.register(QueryClientService, {
-    useValue: new QueryClientService<COMMON_QUERY_KEY & OMOPDB_QUERY_KEY>({
+    useValue: new QueryClientService<COMMON_QUERY_KEY | OMOPDB_QUERY_KEY>({
       config,
       queryKeyDependencies: [COMMON_QUERY_DEPENDENCIES, OMOPDB_QUERY_DEPENDENCIES],
     }),

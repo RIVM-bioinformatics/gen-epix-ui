@@ -114,7 +114,7 @@ export const TreeAlgorithmsAdminPage = () => {
         required: true,
       } as const satisfies FormFieldDefinition<FormFields>,
       {
-        definition: FORM_FIELD_DEFINITION_TYPE.BOOLEAN_SWITCH,
+        definition: FORM_FIELD_DEFINITION_TYPE.BOOLEAN,
         label: t`Ultrametric`,
         name: 'is_ultrametric',
         required: true,

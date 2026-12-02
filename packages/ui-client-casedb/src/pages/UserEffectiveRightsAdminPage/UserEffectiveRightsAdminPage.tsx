@@ -40,6 +40,10 @@ import { UserUtil } from '@gen-epix/ui-client-common/utils/UserUtil';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 import { useArray } from '@gen-epix/ui-core/hooks/useArray';
 import { StringUtil } from '@gen-epix/ui-core/utils/StringUtil';
+import {
+  useDataCollectionOptionsQuery,
+  useDataCollectionsMapQuery,
+} from '@gen-epix/ui-client-common/dataHooks/useDataCollectionsQuery';
 
 import type {
   UsersEffectiveRightsDetailsDialogOpenProps,
@@ -53,10 +57,6 @@ import {
 } from '../../dataHooks/useCaseTypeSetsQuery';
 import { useColSetMembersQuery } from '../../dataHooks/useColSetMembersQuery';
 import { useColSetMapQuery } from '../../dataHooks/useColSetsQuery';
-import {
-  useDataCollectionOptionsQuery,
-  useDataCollectionsMapQuery,
-} from '../../dataHooks/useDataCollectionsQuery';
 import { useOrganizationAccessCasePoliciesQuery } from '../../dataHooks/useOrganizationAccessCasePoliciesQuery';
 import { useOrganizationShareCasePoliciesQuery } from '../../dataHooks/useOrganizationShareCasePoliciesQuery';
 import { useUserAccessCasePoliciesQuery } from '../../dataHooks/useUserAccessCasePoliciesQuery';

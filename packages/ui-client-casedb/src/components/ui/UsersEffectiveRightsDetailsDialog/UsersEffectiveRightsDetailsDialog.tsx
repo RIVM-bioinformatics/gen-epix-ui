@@ -27,6 +27,7 @@ import { UserUtil } from '@gen-epix/ui-client-common/utils/UserUtil';
 import { withDialog } from '@gen-epix/ui-core-components/hoc/withDialog';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 import { useArray } from '@gen-epix/ui-core/hooks/useArray';
+import { useDataCollectionsMapQuery } from '@gen-epix/ui-client-common/dataHooks/useDataCollectionsQuery';
 
 import { useCaseTypeSetMembersQuery } from '../../../dataHooks/useCaseTypeSetMembersQuery';
 import {
@@ -40,7 +41,6 @@ import {
   useColMapQuery,
   useColNameFactory,
 } from '../../../dataHooks/useColsQuery';
-import { useDataCollectionsMapQuery } from '../../../dataHooks/useDataCollectionsQuery';
 import type { UserEffectiveRight } from '../../../models/case-access.models';
 import { CustomTabPanel } from '../CustomTabPanel';
 

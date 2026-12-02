@@ -157,6 +157,7 @@ describe('TableUtil column builders', () => {
       createVisualSettings('name'),
       createVisualSettings('name'),
     ])).toBe(false);
+    expect(TableUtil.areColumnVisualSettingsValid(undefined as never, [createVisualSettings('name')])).toBe(false);
   });
 
   it('rejects column visual settings that hide a frozen column', () => {
@@ -206,11 +207,31 @@ describe('TableUtil column builders', () => {
     expect(TableUtil.areColumnVisualSettingsValid(columns, reconciled)).toBe(true);
   });
 
+  it('inserts missing columns at the start when no preceding column is present', () => {
+    const columns = [createTextColumn('id'), createTextColumn('name'), createTextColumn('score')];
+
+    const reconciled = TableUtil.reconcileColumnVisualSettings(columns, [createVisualSettings('score')]);
+
+    expect(reconciled.map(setting => setting.id)).toEqual(['id', 'name', 'score']);
+  });
+
   it('returns the same instance when column visual settings are already valid', () => {
     const columns = [createTextColumn('name'), createTextColumn('id')];
     const settings = [createVisualSettings('id'), createVisualSettings('name')];
 
     expect(TableUtil.reconcileColumnVisualSettings(columns, settings)).toBe(settings);
+  });
+
+  it('removes duplicate visual settings while preserving the original array when unique', () => {
+    const uniqueSettings = [createVisualSettings('name'), createVisualSettings('id')];
+    const duplicatedSettings = [
+      uniqueSettings[0],
+      createVisualSettings('name', { isVisible: false }),
+      uniqueSettings[1],
+    ];
+
+    expect(TableUtil.removeDuplicateColumnVisualSettings(uniqueSettings)).toBe(uniqueSettings);
+    expect(TableUtil.removeDuplicateColumnVisualSettings(duplicatedSettings)).toEqual(uniqueSettings);
   });
 
   it('keeps the settings unchanged when no columns are known yet', () => {
@@ -470,6 +491,19 @@ describe('TableUtil column builders', () => {
     expect(condensedSettings.map(setting => setting.id)).toEqual(['id', 'name', 'tags', 'score']);
     expect(condensedSettings.find(setting => setting.id === 'tags')).toMatchObject({ isVisible: false });
   });
+
+  it('keeps a condensed column in place when its preceding column is frozen', () => {
+    const columns: TableColumn<TestRow>[] = [
+      { ...createTextColumn('id'), frozen: TABLE_COLUMN_FROZEN.LEFT },
+      { ...createTextColumn('date'), frozen: TABLE_COLUMN_FROZEN.RIGHT },
+      { ...createTextColumn('tags'), cellColorGetter: () => 'red' },
+    ];
+    const settings = columns.map(column => createVisualSettings(column.id));
+
+    const condensedSettings = TableUtil.createCondensedVisualColumnSettingsFromColumnSettings(columns, settings);
+
+    expect(condensedSettings.map(setting => setting.id)).toEqual(['id', 'date', 'tags']);
+  });
 });
 
 describe('TableUtil filters and cell values', () => {
@@ -662,9 +696,40 @@ describe('TableUtil filters and cell values', () => {
       rowIndex: 0,
     })).toBe('');
     expect(TableUtil.getTableOptionsCellValue({ column: optionsGetterColumn, dataContext: null, row, rowIndex: 0 })).toEqual(['custom']);
+    expect(TableUtil.getTableOptionsCellDisplayValue({ column: optionsGetterColumn, dataContext: null, row, rowIndex: 0 })).toBe('custom');
+    const scalarOptionsGetterColumn: TableColumnOptions<TestRow> = {
+      ...optionsColumn,
+      valueGetter: () => 'custom',
+    };
+    expect(TableUtil.getTableOptionsCellDisplayValue({ column: scalarOptionsGetterColumn, dataContext: null, row, rowIndex: 0 })).toBe('custom');
+    expect(TableUtil.getTableOptionsCellValue({
+      column: optionsColumn,
+      dataContext: null,
+      row: createRow({ options: 'missing' }),
+      rowIndex: 0,
+    })).toBe('');
 
     expect(TableUtil.getTableTextCellValue({ column: textColumn, dataContext: null, row, rowIndex: 0 })).toBe('Alpha');
     expect(TableUtil.getTableTextCellValue({ column: textGetterColumn, dataContext: null, row, rowIndex: 0 })).toBe('Name: Alpha');
+  });
+
+  it.each([
+    { label: 'null', value: null },
+    { label: 'undefined', value: undefined },
+  ] as const)('keeps a $label option value empty', ({ value }: { label: string; value: null | undefined }) => {
+    type OptionalOptionRow = { option: null | string | undefined };
+    const column = TableUtil.createOptionsColumn<OptionalOptionRow>({
+      id: 'option',
+      name: 'Option',
+      options: [],
+    });
+
+    expect(TableUtil.getTableOptionsCellDisplayValue({
+      column,
+      dataContext: null,
+      row: { option: value },
+      rowIndex: 0,
+    })).toBe('');
   });
 
   it('sorts boolean, date, number, option, and text values in both directions', () => {

@@ -294,14 +294,6 @@
       "types": "./src/dataHooks/useConceptSetsQuery/index.ts",
       "import": "./src/dataHooks/useConceptSetsQuery/index.ts"
     },
-    "./dataHooks/useDataCollectionSetMembersQuery": {
-      "types": "./src/dataHooks/useDataCollectionSetMembersQuery/index.ts",
-      "import": "./src/dataHooks/useDataCollectionSetMembersQuery/index.ts"
-    },
-    "./dataHooks/useDataCollectionsQuery": {
-      "types": "./src/dataHooks/useDataCollectionsQuery/index.ts",
-      "import": "./src/dataHooks/useDataCollectionsQuery/index.ts"
-    },
     "./dataHooks/useDimTypesQuery": {
       "types": "./src/dataHooks/useDimTypesQuery/index.ts",
       "import": "./src/dataHooks/useDimTypesQuery/index.ts"
@@ -1077,14 +1069,6 @@
       "./dataHooks/useConceptSetsQuery": {
         "types": "./dist/dataHooks/useConceptSetsQuery/index.d.ts",
         "import": "./dist/dataHooks/useConceptSetsQuery/index.js"
-      },
-      "./dataHooks/useDataCollectionSetMembersQuery": {
-        "types": "./dist/dataHooks/useDataCollectionSetMembersQuery/index.d.ts",
-        "import": "./dist/dataHooks/useDataCollectionSetMembersQuery/index.js"
-      },
-      "./dataHooks/useDataCollectionsQuery": {
-        "types": "./dist/dataHooks/useDataCollectionsQuery/index.d.ts",
-        "import": "./dist/dataHooks/useDataCollectionsQuery/index.js"
       },
       "./dataHooks/useDimTypesQuery": {
         "types": "./dist/dataHooks/useDimTypesQuery/index.d.ts",

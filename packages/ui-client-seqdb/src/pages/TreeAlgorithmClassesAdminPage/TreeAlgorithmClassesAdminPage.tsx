@@ -84,13 +84,13 @@ export const TreeAlgorithmClassesAdminPage = () => {
         required: true,
       } as const satisfies FormFieldDefinition<FormFields>,
       {
-        definition: FORM_FIELD_DEFINITION_TYPE.BOOLEAN_SWITCH,
+        definition: FORM_FIELD_DEFINITION_TYPE.BOOLEAN,
         label: t`Sequence-based`,
         name: 'is_seq_based',
         required: true,
       } as const satisfies FormFieldDefinition<FormFields>,
       {
-        definition: FORM_FIELD_DEFINITION_TYPE.BOOLEAN_SWITCH,
+        definition: FORM_FIELD_DEFINITION_TYPE.BOOLEAN,
         label: t`Distance-based`,
         name: 'is_dist_based',
         required: true,

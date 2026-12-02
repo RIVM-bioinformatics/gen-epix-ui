@@ -7,7 +7,7 @@ import {
 
 import { QueryClientService } from './QueryClientService';
 
-const createService = (queryKeyDependencies: Array<Record<string, string[]>> = []): QueryClientService => new QueryClientService({
+const createService = (queryKeyDependencies: Array<Partial<Record<string, string[]>>> = []): QueryClientService => new QueryClientService({
   config: {
     queryClient: {
       retry: () => false,
@@ -48,6 +48,10 @@ describe('QueryClientService', () => {
       profiles: ['users'],
       users: ['organizations', 'licenses'],
     });
+  });
+
+  it('rejects dependency entries without a dependency list', () => {
+    expect(() => createService([{ users: undefined }])).toThrow('Missing query-key dependencies for \'users\'.');
   });
 
   it('creates generic keys for omitted, undefined, and falsey arguments', () => {

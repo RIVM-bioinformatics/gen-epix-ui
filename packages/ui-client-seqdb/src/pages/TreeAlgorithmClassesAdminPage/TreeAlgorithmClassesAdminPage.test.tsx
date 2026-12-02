@@ -90,6 +90,15 @@ const openRowMenuItem = async (screen: Awaited<ReturnType<typeof renderPage>>['s
   await screen.getByRole('menuitem', { exact: true, name: menuItemName }).click();
 };
 
+const selectBoolean = async (
+  screen: Awaited<ReturnType<typeof renderPage>>['screen'],
+  fieldName: string,
+  value: 'No' | 'Yes',
+) => {
+  await screen.getByRole('combobox', { name: fieldName }).click();
+  await screen.getByRole('option', { exact: true, name: value }).click();
+};
+
 describe('TreeAlgorithmClassesAdminPage', () => {
   it('lists the tree algorithm classes', async () => {
     const { screen } = await renderPage();
@@ -98,7 +107,7 @@ describe('TreeAlgorithmClassesAdminPage', () => {
     await expect.element(screen.getByRole('cell', { exact: true, name: 'CODE-1' })).toBeInTheDocument();
   });
 
-  it('creates a tree algorithm class with its switches and rank', async () => {
+  it('creates a tree algorithm class with its boolean fields and rank', async () => {
     const { screen } = await renderPage([]);
     const postBodies: Partial<SeqDbTreeAlgorithmClass>[] = [];
     mockApiRequest('POST', TREE_ALGORITHM_CLASSES_PATH, async (request) => {
@@ -111,8 +120,8 @@ describe('TreeAlgorithmClassesAdminPage', () => {
     await expect.element(screen.getByText('Create new tree algorithm class', { exact: true })).toBeVisible();
     await screen.getByRole('textbox', { exact: true, name: 'Code' }).fill('CODE-NEW');
     await screen.getByRole('textbox', { exact: true, name: 'Name' }).fill('New class');
-    await screen.getByRole('switch', { name: 'Sequence-based' }).click();
-    await screen.getByRole('switch', { name: 'Distance-based' }).click();
+    await selectBoolean(screen, 'Sequence-based', 'Yes');
+    await selectBoolean(screen, 'Distance-based', 'Yes');
     await screen.getByRole('spinbutton', { exact: true, name: 'Rank' }).fill('3');
     await screen.getByRole('button', { name: 'Save' }).click();
 
@@ -139,8 +148,8 @@ describe('TreeAlgorithmClassesAdminPage', () => {
     await screen.getByRole('button', { name: 'Create item' }).click();
     await screen.getByRole('textbox', { exact: true, name: 'Code' }).fill('CODE-EMPTY');
     await screen.getByRole('textbox', { exact: true, name: 'Name' }).fill('Empty rank');
-    await screen.getByRole('switch', { name: 'Sequence-based' }).click();
-    await screen.getByRole('switch', { name: 'Distance-based' }).click();
+    await selectBoolean(screen, 'Sequence-based', 'Yes');
+    await selectBoolean(screen, 'Distance-based', 'Yes');
     const rankField = screen.getByRole('spinbutton', { exact: true, name: 'Rank' });
     await rankField.fill('2');
     await rankField.fill('');
@@ -188,7 +197,7 @@ describe('TreeAlgorithmClassesAdminPage', () => {
 
     await openRowMenuItem(screen, 'Edit');
     await screen.getByRole('textbox', { exact: true, name: 'Name' }).fill('Class renamed');
-    await screen.getByRole('switch', { name: 'Sequence-based' }).click();
+    await selectBoolean(screen, 'Sequence-based', 'Yes');
     await screen.getByRole('button', { name: 'Save' }).click();
 
     await expect.poll(() => mock.calls.filter(({ method }) => method === 'PUT').length).toBe(1);

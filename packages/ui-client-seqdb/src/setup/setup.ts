@@ -46,7 +46,7 @@ export const setupSeqDb = () => {
     }),
   });
   container.register(QueryClientService, {
-    useValue: new QueryClientService<COMMON_QUERY_KEY & SEQDB_QUERY_KEY>({
+    useValue: new QueryClientService<COMMON_QUERY_KEY | SEQDB_QUERY_KEY>({
       config,
       queryKeyDependencies: [COMMON_QUERY_DEPENDENCIES, SEQDB_QUERY_DEPENDENCIES],
     }),

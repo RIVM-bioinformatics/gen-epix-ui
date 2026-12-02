@@ -222,6 +222,14 @@
       "types": "./src/constants/query.constants.ts",
       "import": "./src/constants/query.constants.ts"
     },
+    "./dataHooks/useDataCollectionSetMembersQuery": {
+      "types": "./src/dataHooks/useDataCollectionSetMembersQuery/index.ts",
+      "import": "./src/dataHooks/useDataCollectionSetMembersQuery/index.ts"
+    },
+    "./dataHooks/useDataCollectionsQuery": {
+      "types": "./src/dataHooks/useDataCollectionsQuery/index.ts",
+      "import": "./src/dataHooks/useDataCollectionsQuery/index.ts"
+    },
     "./dataHooks/useIdentifierIssuerOwnOrganizationQuery": {
       "types": "./src/dataHooks/useIdentifierIssuerOwnOrganizationQuery/index.ts",
       "import": "./src/dataHooks/useIdentifierIssuerOwnOrganizationQuery/index.ts"
@@ -811,6 +819,14 @@
       "./constants/query.constants": {
         "types": "./dist/constants/query.constants.d.ts",
         "import": "./dist/constants/query.constants.js"
+      },
+      "./dataHooks/useDataCollectionSetMembersQuery": {
+        "types": "./dist/dataHooks/useDataCollectionSetMembersQuery/index.d.ts",
+        "import": "./dist/dataHooks/useDataCollectionSetMembersQuery/index.js"
+      },
+      "./dataHooks/useDataCollectionsQuery": {
+        "types": "./dist/dataHooks/useDataCollectionsQuery/index.d.ts",
+        "import": "./dist/dataHooks/useDataCollectionsQuery/index.js"
       },
       "./dataHooks/useIdentifierIssuerOwnOrganizationQuery": {
         "types": "./dist/dataHooks/useIdentifierIssuerOwnOrganizationQuery/index.d.ts",

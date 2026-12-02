@@ -8,9 +8,9 @@ import type { UseNameFactory } from '@gen-epix/ui-client-common/models/data-hook
 import { DataHookUtil } from '@gen-epix/ui-client-common/utils/DataHookUtil';
 import { UserUtil } from '@gen-epix/ui-client-common/utils/UserUtil';
 import { useUsersMapQuery } from '@gen-epix/ui-client-common/dataHooks/useUsersQuery';
+import { useDataCollectionsMapQuery } from '@gen-epix/ui-client-common/dataHooks/useDataCollectionsQuery';
 
 import { useCaseTypeSetsMapQuery } from '../../dataHooks/useCaseTypeSetsQuery';
-import { useDataCollectionsMapQuery } from '../../dataHooks/useDataCollectionsQuery';
 
 export const useUserCasePolicyNameFactory = (): UseNameFactory<CaseDbUserAccessCasePolicy | CaseDbUserShareCasePolicy> => {
   const { t } = useTranslation();

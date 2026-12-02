@@ -1,4 +1,3 @@
-import { container } from 'tsyringe';
 import { useMemo } from 'react';
 import type {
   CaseDbCaseTypeSetMember,
@@ -6,15 +5,17 @@ import type {
   CaseDbColSetMember,
   CaseDbOrganizationAccessCasePolicy,
   CaseDbOrganizationShareCasePolicy,
-  CaseDbUser,
   CaseDbUserAccessCasePolicy,
   CaseDbUserShareCasePolicy,
 } from '@gen-epix/api-casedb';
-import { CaseDbOrganizationApi } from '@gen-epix/api-casedb';
+import type { CommonDbUser } from '@gen-epix/api-commondb';
 import type { UseMap } from '@gen-epix/ui-client-common/models/data-hooks.models';
-import { COMMON_QUERY_KEY } from '@gen-epix/ui-client-common/constants/query.constants';
+import {
+  useDataCollectionOptionsQuery,
+  useDataCollectionsMapQuery,
+} from '@gen-epix/ui-client-common/dataHooks/useDataCollectionsQuery';
+import { useUserQuery } from '@gen-epix/ui-client-common/dataHooks/useUsersQuery';
 import { LoadableUtil } from '@gen-epix/ui-client-common/utils/LoadableUtil';
-import { useItemQuery } from '@gen-epix/ui-client-common/hooks/useItemQuery';
 import { useArray } from '@gen-epix/ui-core/hooks/useArray';
 
 import type { UserEffectiveRight } from '../../models/case-access.models';
@@ -26,10 +27,6 @@ import {
   useCaseTypeSetNameFactory,
   useCaseTypeSetsMapQuery,
 } from '../useCaseTypeSetsQuery';
-import {
-  useDataCollectionOptionsQuery,
-  useDataCollectionsMapQuery,
-} from '../useDataCollectionsQuery';
 import { useOrganizationAccessCasePoliciesQuery } from '../useOrganizationAccessCasePoliciesQuery';
 import { useOrganizationShareCasePoliciesQuery } from '../useOrganizationShareCasePoliciesQuery';
 import { useUserAccessCasePoliciesQuery } from '../useUserAccessCasePoliciesQuery';
@@ -42,7 +39,7 @@ export type UserEffectiveRightsQueryResult = {
   effectiveRights: UserEffectiveRight[];
   organizationAccessCasePolicies: CaseDbOrganizationAccessCasePolicy[];
   organizationShareCasePolicies: CaseDbOrganizationShareCasePolicy[];
-  user: CaseDbUser;
+  user: CommonDbUser;
   userAccessCasePolicies: CaseDbUserAccessCasePolicy[];
   userShareCasePolicies: CaseDbUserShareCasePolicy[];
 };
@@ -56,16 +53,7 @@ export type UserEffectiveRightsQueryState = {
 };
 
 export const useUserEffectiveRightsQuery = (userId: string): UserEffectiveRightsQueryState => {
-  const userQuery = useItemQuery<CaseDbUser>({
-    baseQueryKey: COMMON_QUERY_KEY.USERS,
-    itemId: userId,
-    useQueryOptions: {
-      queryFn: async ({ signal }) => {
-        const response = await container.resolve(CaseDbOrganizationApi).usersGetOne(userId, { signal });
-        return response.data;
-      },
-    },
-  });
+  const userQuery = useUserQuery(userId);
 
   const { data: user } = userQuery;
 
