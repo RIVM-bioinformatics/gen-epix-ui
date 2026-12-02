@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.9.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-seqdb-v4.8.0...ui-client-seqdb-v4.9.0) (2026-12-02)
+
+
+### Features
+
+* update dependencies to latest and fix seqdb peer dependencies ([43ab0b2](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/43ab0b2e30c99fc71af3668fac521f5afb80ae15))
+
 ## [4.8.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-seqdb-v4.7.0...ui-client-seqdb-v4.8.0) (2026-11-26)
 
 
