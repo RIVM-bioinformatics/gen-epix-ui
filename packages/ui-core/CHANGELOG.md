@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.14.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-core-v3.13.0...ui-core-v3.14.0) (2026-12-02)
+
+
+### Features
+
+* update dependencies to latest and fix seqdb peer dependencies ([43ab0b2](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/43ab0b2e30c99fc71af3668fac521f5afb80ae15))
+
 ## [3.13.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-core-v3.12.0...ui-core-v3.13.0) (2026-11-26)
 
 
