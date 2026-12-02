@@ -146,6 +146,54 @@ describe('WidgetMenu', () => {
     await expect.poll(() => callback.mock.calls.length).toBe(1);
   });
 
+  it.each([
+    {
+      expectedTextTransform: 'none',
+      label: 'default',
+      menuItem: { items: [], label: 'Nested menu' },
+    },
+    {
+      expectedTextTransform: 'none',
+      label: 'explicitly disabled',
+      menuItem: { items: [], label: 'Nested menu', uppercase: false },
+    },
+    {
+      expectedTextTransform: 'uppercase',
+      label: 'enabled',
+      menuItem: { items: [], label: 'Nested menu', uppercase: true },
+    },
+  ])('uses $expectedTextTransform text when item casing is $label', async ({ expectedTextTransform, menuItem }) => {
+    const screen = await renderComponent(
+      <WidgetMenu menu={[menuItem]} />,
+    );
+
+    await expect.element(screen.getByRole('button', { name: 'Nested menu' })).toHaveStyle({
+      textTransform: expectedTextTransform,
+    });
+  });
+
+  it('should show a top-level tooltip when a dropdown item has tooltip data', async () => {
+    const menu: MenuItemData[] = [
+      {
+        items: [
+          {
+            callback: vi.fn(),
+            label: 'Nested action',
+          },
+        ],
+        label: 'Nested menu',
+        tooltip: 'Menu details',
+      },
+    ];
+    const screen = await renderComponent(
+      <WidgetMenu menu={menu} />,
+    );
+
+    await screen.getByRole('button').hover();
+
+    await expect.element(screen.getByRole('tooltip')).toHaveTextContent('Menu details');
+  });
+
   it('should render a disabled dropdown when the item is disabled', async () => {
     const menu: MenuItemData[] = [
       {

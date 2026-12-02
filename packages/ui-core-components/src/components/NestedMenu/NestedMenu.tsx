@@ -34,6 +34,7 @@ export interface NestedDropdownProps {
   readonly MenuProps?: Partial<MenuProps>;
   readonly ref?: Ref<HTMLDivElement>;
   readonly showTopLevelTooltip?: boolean;
+  readonly uppercase?: boolean;
 }
 
 export const NestedDropdown = ({ ref, ...props }: NestedDropdownProps) => {
@@ -42,7 +43,7 @@ export const NestedDropdown = ({ ref, ...props }: NestedDropdownProps) => {
   const { t } = useTranslation();
   const theme = useTheme();
 
-  const { ButtonProps = {}, ContainerProps, menuItemsData: data, MenuProps, showTopLevelTooltip, ...rest } = props;
+  const { ButtonProps = {}, ContainerProps, menuItemsData: data, MenuProps, showTopLevelTooltip, uppercase = false, ...rest } = props;
 
   const onButtonClick = useCallback((event: MouseEvent<HTMLButtonElement>) => {
     const clickedButton = event.currentTarget;
@@ -85,6 +86,7 @@ export const NestedDropdown = ({ ref, ...props }: NestedDropdownProps) => {
         paddingRight: '24px',
         position: 'relative',
         textOverflow: 'ellipsis',
+        textTransform: uppercase ? 'uppercase' : 'none',
         whiteSpace: 'nowrap',
         width: '100%',
       }}

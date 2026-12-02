@@ -84,6 +84,29 @@ it('uses the default label when menu data is omitted and closes on Escape', asyn
   await expect.poll(() => buttonElement.getAttribute('aria-expanded')).toBe('false');
 });
 
+it.each([
+  {
+    buttonProps: {},
+    caseName: 'default',
+    expectedTextTransform: 'none',
+  },
+  {
+    buttonProps: { uppercase: true },
+    caseName: 'enabled',
+    expectedTextTransform: 'uppercase',
+  },
+])('uses $expectedTextTransform text when uppercase is $caseName', async ({ buttonProps, expectedTextTransform }) => {
+  const screen = await renderComponent(
+    <NestedDropdown
+      {...buttonProps}
+      menuItemsData={{ label: 'Actions' }}
+    />,
+  );
+  const buttonElement = getRequiredElement<HTMLButtonElement>(screen.baseElement, 'button');
+
+  expect(getComputedStyle(buttonElement).textTransform).toBe(expectedTextTransform);
+});
+
 it('shows a tooltip and applies custom button styles when requested', async () => {
   const menuItemsData: MenuItemData = {
     label: 'Reports',

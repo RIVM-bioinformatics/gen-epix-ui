@@ -167,6 +167,7 @@ export const useTableColumnsMenu = <TRowData, TDataContext = null>({ hasCellData
     return {
       items,
       label: t`Columns`,
+      uppercase: true,
     };
   }, [isCondensed, isCondensingSupported, t, columnDimensions, onIsCondensedMenuItemClick, onColumnsEditorMenuItemClick, emitTableEvent, tableColumns, onHideColumnsWithoutDataClick, visibleColumnIds, toggleDimension, toggleItem]);
 
