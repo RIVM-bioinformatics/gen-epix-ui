@@ -50,13 +50,16 @@ changes.
    pnpm --filter @gen-epix/ui-client-common run test-missing-translations
    ```
 
-   If several packages or examples changed, run the root translation validation
-   when available:
+   If several packages or examples changed, run the translation test for each
+   owning package that provides one. Do not run repository-wide validation as
+   part of this workflow:
 
    ```sh
-   pnpm run add-missing-translations
-   pnpm run validate
+   pnpm --filter <package> run test-missing-translations
    ```
+
+   Run root `pnpm run validate` only when the user explicitly requests it or a
+   required release/CI gate calls for it.
 
 6. Review the modified locale JSON files without staging them:
 
