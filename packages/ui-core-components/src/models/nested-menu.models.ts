@@ -18,4 +18,5 @@ export interface MenuItemData {
   sx?: SxProps;
   tooltip?: ReactElement | string;
   uid?: string;
+  uppercase?: boolean;
 }

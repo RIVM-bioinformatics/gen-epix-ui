@@ -334,11 +334,11 @@ export const MapWidget = () => {
     };
   }, [caseIdTargets, chartRef, dashboardContext.highlightSubject]);
 
-  const titleMenu = useMemo<MenuItemData>(() => {
+  const dataMenu = useMemo<MenuItemData>(() => {
     const menu: MenuItemData = {
       disabled: !geoDims?.length,
       items: [],
-      label: col?.label ? t('Map: {{label}}', { label: col.label }) : t`Map`,
+      label: col?.label || t`Map`,
       tooltip: col ? completeCaseType.ref_cols[col.ref_col_id].description : undefined,
     };
 
@@ -364,6 +364,10 @@ export const MapWidget = () => {
 
     return menu;
   }, [col, completeCaseType, geoDims.length, t, updateWidgetData]);
+
+  const menu = useMemo<MenuItemData[]>(() => [
+    { ...dataMenu },
+  ], [dataMenu]);
 
   const missingCasesCount = mapCaseCount !== undefined ? lineListCaseCount - mapCaseCount : 0;
   const missingCasesPercentage = missingCasesCount > 0 ? round(missingCasesCount / lineListCaseCount * 100, 1) : 0;
@@ -452,7 +456,8 @@ export const MapWidget = () => {
     <DashboardWidget
       expandDisabled={!canShowWidget}
       isLoading={shouldShowLoading}
-      title={titleMenu}
+      menu={menu}
+      title={t`Map`}
       warningMessage={canShowWidget && mapCaseCount > 0 && missingCasesCount > 0 ? t('Missing cases: {{missingCasesCount}} ({{missingCasesPercentage}}%)', { missingCasesCount, missingCasesPercentage }) : undefined}
       widgetName={DASHBOARD_COMPONENT_NAME.MAP}
     >

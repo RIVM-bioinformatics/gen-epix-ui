@@ -291,7 +291,8 @@ describe('TreeWidget', () => {
     const { screen } = await renderTreeWidget();
 
     await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
-    await expect.element(screen.getByRole('button', { name: `Tree: ${SNP_CONFIGURATION_LABEL}` })).toBeInTheDocument();
+    await expect.element(screen.getByRole('heading', { name: 'Tree' })).toBeInTheDocument();
+    await expect.element(screen.getByRole('button', { name: SNP_CONFIGURATION_LABEL })).toBeInTheDocument();
     expect(requestBodies).toEqual([
       expect.objectContaining({
         case_ids: ['row-a', 'row-b'],
@@ -357,7 +358,7 @@ describe('TreeWidget', () => {
       expect(requestBodies).toHaveLength(1);
     });
     await expect.poll(() => document.querySelector('[role="figure"]')).toBeNull();
-    await expect.element(screen.getByRole('button', { name: `Tree: ${SNP_CONFIGURATION_LABEL}` })).toBeInTheDocument();
+    await expect.element(screen.getByRole('button', { name: SNP_CONFIGURATION_LABEL })).toBeInTheDocument();
   });
 
   it('shows the widget without a tree configuration when no tree algorithms are available', async () => {
@@ -365,15 +366,16 @@ describe('TreeWidget', () => {
       completeCaseType: createDashboardCompleteCaseType(),
     });
 
-    await expect.element(screen.getByText('Tree', { exact: true })).toBeInTheDocument();
+    await expect.element(screen.getByRole('heading', { name: 'Tree' })).toBeInTheDocument();
     expect(requestBodies).toHaveLength(0);
   });
 
-  it('switches the tree configuration through the title menu', async () => {
+  it('switches the tree configuration through the data menu', async () => {
     const { screen } = await renderTreeWidget();
 
     await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: `Tree: ${SNP_CONFIGURATION_LABEL}` }).element());
+    await expect.element(screen.getByRole('heading', { name: 'Tree' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: SNP_CONFIGURATION_LABEL }).element());
     await userEvent.click(screen.getByRole('menuitem', { name: MLVA_CONFIGURATION_LABEL }).element());
 
     await expect.element(screen.getByRole('figure', { name: MLVA_TREE_FIGURE_NAME })).toBeInTheDocument();
@@ -578,6 +580,7 @@ describe('TreeWidget', () => {
     const { screen } = await renderTreeWidget({ widgetDataPersistable: { treeConfiguration: null } });
 
     await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
-    await expect.element(screen.getByRole('button', { name: `Tree: ${SNP_CONFIGURATION_LABEL}` })).toBeInTheDocument();
+    await expect.element(screen.getByRole('heading', { name: 'Tree' })).toBeInTheDocument();
+    await expect.element(screen.getByRole('button', { name: SNP_CONFIGURATION_LABEL })).toBeInTheDocument();
   });
 });

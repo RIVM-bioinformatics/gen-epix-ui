@@ -307,12 +307,14 @@ describe('MapWidget', () => {
     clearDashboardStorage();
     localStorage.removeItem(`GENEPIX-TableStore-${STORAGE_NAME_POST_FIX}`);
     localStorage.removeItem(`GENEPIX-TableStore-epiDashboardStoreLoader-${STORAGE_NAME_POST_FIX}`);
+    vi.restoreAllMocks();
   });
 
   it('renders a map for the preferred geo column', async () => {
     const { screen } = await renderMapWidget();
 
-    await expect.element(screen.getByText('Map: Region two')).toBeInTheDocument();
+    await expect.element(screen.getByRole('heading', { name: 'Map' })).toBeInTheDocument();
+    await expect.element(screen.getByText('Region two', { exact: true })).toBeInTheDocument();
     await vi.waitFor(() => {
       expect(getMapChartDom()).not.toBeNull();
     });
@@ -321,35 +323,42 @@ describe('MapWidget', () => {
   it('renders the map for the column stored in the widget data', async () => {
     const { screen } = await renderMapWidget({ columnId: GEO_COL_ID });
 
-    await expect.element(screen.getByText('Map: Region')).toBeInTheDocument();
+    await expect.element(screen.getByRole('heading', { name: 'Map' })).toBeInTheDocument();
+    await expect.element(screen.getByRole('button', { name: 'Region' })).toBeInTheDocument();
   });
 
-  it('switches the displayed geo column from the title menu', async () => {
+  it('switches the displayed geo column from the data menu', async () => {
     const { screen } = await renderMapWidget({ columnId: GEO_COL_ID });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Map: Region' }).element());
+    await expect.element(screen.getByRole('heading', { name: 'Map' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Region' }).element());
     await userEvent.click(screen.getByRole('menuitem', { exact: true, name: 'Region two' }).element());
 
-    await expect.element(screen.getByText('Map: Region two')).toBeInTheDocument();
+    await expect.element(screen.getByRole('heading', { name: 'Map' })).toBeInTheDocument();
+    await expect.element(screen.getByText('Region two', { exact: true })).toBeInTheDocument();
   });
 
-  it('lists the geo columns of every geo dimension in the title menu, separated by a divider', async () => {
+  it('lists the geo columns of every geo dimension in the data menu, separated by a divider', async () => {
     const { screen } = await renderMapWidget({
       columnId: GEO_COL_ID,
       completeCaseType: createMapCompleteCaseType({ includeSecondGeoDim: true }),
     });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Map: Region' }).element());
+    await userEvent.click(screen.getByRole('button', { name: 'Region' }).element());
     await userEvent.click(screen.getByRole('menuitem', { exact: true, name: 'Region in dim two' }).element());
 
-    await expect.element(screen.getByText('Map: Region in dim two')).toBeInTheDocument();
+    await expect.element(screen.getByRole('heading', { name: 'Map' })).toBeInTheDocument();
+    await expect.element(screen.getByText('Region in dim two', { exact: true })).toBeInTheDocument();
   });
 
   it('shows the unavailable message when no geo column is found', async () => {
     const completeCaseType = createMapCompleteCaseType({ includeGeoDim: false });
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { screen } = await renderMapWidget({ completeCaseType });
 
     await expect.element(screen.getByText('Epi map can not be shown')).toBeInTheDocument();
+    expect(consoleErrorSpy).toHaveBeenCalledOnce();
+    expect(consoleErrorSpy.mock.calls[0]).toContainEqual(expect.objectContaining({ message: 'Epi map can not be shown' }));
   });
 
   it('shows the unavailable message when the stored column is not found', async () => {
@@ -380,7 +389,7 @@ describe('MapWidget', () => {
   it('treats malformed geo json as having no regions', async () => {
     const { screen } = await renderMapWidget({ columnId: GEO_COL_ID, regionSetShapes: [{ ...REGION_SET_SHAPE, geo_json: '{not json' }] });
 
-    await expect.element(screen.getByText('Map: Region')).toBeInTheDocument();
+    await expect.element(screen.getByRole('heading', { name: 'Map' })).toBeInTheDocument();
   });
 
   it('shows the missing cases warning when some cases have no region', async () => {
@@ -486,7 +495,7 @@ describe('MapWidget', () => {
     });
     await userEvent.keyboard('{Escape}');
 
-    await expect.element(screen.getByText('Map: Region', { exact: true })).toBeInTheDocument();
+    await expect.element(screen.getByRole('heading', { name: 'Map' })).toBeInTheDocument();
     await expect.poll(() => document.querySelectorAll('[role="menuitem"]').length).toBe(0);
   });
 

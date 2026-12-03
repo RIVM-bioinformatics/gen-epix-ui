@@ -321,7 +321,8 @@ describe('EpiCurveWidget', () => {
   it('renders a bar chart for the selected time column', async () => {
     const { screen } = await renderEpiCurveWidget({ columnId: DAY_COL_ID });
 
-    await expect.element(screen.getByText('Epi curve: Day')).toBeInTheDocument();
+    await expect.element(screen.getByRole('heading', { name: 'Epi Curve' })).toBeInTheDocument();
+    await expect.element(screen.getByRole('button', { name: 'Day' })).toBeInTheDocument();
     expect(getEpiCurveChartDom()).not.toBeNull();
   });
 
@@ -451,22 +452,24 @@ describe('EpiCurveWidget', () => {
     expect(getRenderedSeriesTypes()).not.toContain('line');
   });
 
-  it('lists the columns of every time dimension in the title menu', async () => {
+  it('lists the columns of every time dimension in the data menu', async () => {
     const { screen } = await renderEpiCurveWidget({
       columnId: DAY_COL_ID,
       completeCaseType: createEpiCurveCompleteCaseType({ includeSecondTimeDim: true }),
     });
 
-    await screen.getByRole('button', { name: 'Epi curve: Day' }).click();
+    await expect.element(screen.getByRole('heading', { name: 'Epi Curve' })).toBeInTheDocument();
+    await screen.getByRole('button', { name: 'Day' }).click();
 
     await expect.element(screen.getByRole('menuitem', { name: 'Month' })).toBeVisible();
     await expect.element(screen.getByRole('menuitem', { name: 'Onset day' })).toBeVisible();
   });
 
-  it('changes the time column from the title menu', async () => {
+  it('changes the time column from the data menu', async () => {
     const { dashboardStore, screen } = await renderEpiCurveWidget({ columnId: DAY_COL_ID });
 
-    await screen.getByRole('button', { name: 'Epi curve: Day' }).click();
+    await expect.element(screen.getByRole('heading', { name: 'Epi Curve' })).toBeInTheDocument();
+    await screen.getByRole('button', { name: 'Day' }).click();
     await screen.getByRole('menuitem', { name: 'Month' }).click();
 
     await vi.waitFor(() => {

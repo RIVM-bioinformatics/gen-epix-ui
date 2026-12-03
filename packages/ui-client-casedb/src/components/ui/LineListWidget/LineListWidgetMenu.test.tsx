@@ -226,6 +226,9 @@ describe('LineListWidgetMenu', () => {
   it('shows only the base actions and the bulk edit item without permissions or a case set', async () => {
     const { screen } = await renderPrimaryMenu();
     await waitForRows();
+    await expect.element(screen.getByRole('button', { name: 'Actions' })).toHaveStyle({
+      textTransform: 'uppercase',
+    });
     await openActionsMenu(screen);
 
     await expect.element(screen.getByRole('menuitem', { exact: true, name: 'Create filter from selected cases' })).toBeInTheDocument();

@@ -410,7 +410,7 @@ export const TreeWidget = () => {
     }
   }, [extraLeafInfoId, onShowDetailsSelectionMenuItemClick, onAddTreeFilterMenuItemClick, t, zoomInMenuItemConfig]);
 
-  const titleMenu = useMemo<MenuItemData | string>(() => {
+  const dataMenu = useMemo<MenuItemData | string>(() => {
     if (!treeConfigurations?.length) {
       return t`Tree`;
     }
@@ -438,7 +438,7 @@ export const TreeWidget = () => {
           />
         ),
       })) ?? [],
-      label: treeConfiguration ? t('Tree: {{algorithm}}', { algorithm: TreeWidgetUtil.getTreeConfigurationLabel(treeConfiguration) }) : t`Tree`,
+      label: treeConfiguration ? TreeWidgetUtil.getTreeConfigurationLabel(treeConfiguration) : t`Tree`,
       tooltip: treeConfiguration
         ? (
           <TreeDescription
@@ -453,6 +453,7 @@ export const TreeWidget = () => {
 
   const menu = useMemo<MenuItemData[]>(() => {
     return [
+      ...(typeof dataMenu === 'string' ? [] : [{ ...dataMenu, divider: true }]),
       {
         callback: onLinkToggleClick,
         divider: true,
@@ -473,7 +474,7 @@ export const TreeWidget = () => {
         leftIcon: <ClearIcon />,
       },
     ];
-  }, [hasActiveTreeFilter, isTreeLinked, onLinkToggleClick, onRemoveTreeFilterButtonClick, onTreeFilterStepOutButtonClick, t]);
+  }, [dataMenu, hasActiveTreeFilter, isTreeLinked, onLinkToggleClick, onRemoveTreeFilterButtonClick, onTreeFilterStepOutButtonClick, t]);
 
   useEffect(() => {
     const emitDownloadOptions = () => {
@@ -583,7 +584,7 @@ export const TreeWidget = () => {
     <DashboardWidget
       expandDisabled={isTreeUnavailable}
       menu={menu}
-      title={titleMenu}
+      title={t`Tree`}
       widgetName={DASHBOARD_COMPONENT_NAME.TREE}
     >
       <Box
