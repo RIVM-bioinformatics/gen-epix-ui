@@ -439,7 +439,10 @@ export const createDashboardStore = (kwArgs: CreateDashboardStoreKwArgs) => {
             if (phylogeneticTree.newick_repr && phylogeneticTree.newick_repr.trim().length > 0 && phylogeneticTree.newick_repr !== '();') {
               // parse the newick into a tree
               const parsedTree = NewickUtil.parse(phylogeneticTree.newick_repr);
-              const sanitizedTree = container.resolve(TreeService).sanitizeTree(parsedTree, completeCaseType.genetic_distance_protocols[phylogeneticTree.protocol_id].seqdb_max_stored_distance);
+              const fallbackDistance = phylogeneticTree.protocol_id
+                ? completeCaseType.genetic_distance_protocols[phylogeneticTree.protocol_id]?.seqdb_max_stored_distance ?? undefined
+                : undefined;
+              const sanitizedTree = container.resolve(TreeService).sanitizeTree(parsedTree, fallbackDistance);
 
               // the tree determines the order of the line list
               const sortedIds = NewickUtil.getSortedNames(sanitizedTree);

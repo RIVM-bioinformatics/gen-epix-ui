@@ -13,19 +13,27 @@ import { NewickUtil } from '../../../utils/NewickUtil';
 import { TreeService } from './TreeService';
 
 const treeService = container.resolve(TreeService);
+const FALLBACK_DISTANCE = 20;
+
+type RecordedPathCommand = { type: 'lineTo' | 'moveTo'; x: number; y: number };
+
+class RecordedPath2D {
+  public readonly commands: RecordedPathCommand[] = [];
+  // eslint-disable-next-line @typescript-eslint/no-empty-function
+  public arc(): void { }
+  // eslint-disable-next-line @typescript-eslint/no-empty-function
+  public closePath(): void { }
+  public lineTo(x: number, y: number): void {
+    this.commands.push({ type: 'lineTo', x, y });
+  }
+  public moveTo(x: number, y: number): void {
+    this.commands.push({ type: 'moveTo', x, y });
+  }
+}
 
 // Path2D is a browser API not available in jsdom — provide a minimal stub
 if (typeof Path2D === 'undefined') {
-  (global as unknown as Record<string, unknown>)['Path2D'] = class {
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
-    public arc(): void { }
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
-    public closePath(): void { }
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
-    public lineTo(): void { }
-    // eslint-disable-next-line @typescript-eslint/no-empty-function
-    public moveTo(): void { }
-  };
+  (global as unknown as Record<string, unknown>)['Path2D'] = RecordedPath2D;
 }
 
 // Helpers to build TreeNode objects that mirror what NewickUtil.parse produces
@@ -47,6 +55,8 @@ const makeNode = (name: string, branchLength: number, children: TreeNode[]): Tre
   // subTreeNames mirrors NewickUtil: for each child include child.name + child.subTreeNames
   subTreeNames: children.flatMap(c => [c.name, ...(c.subTreeNames ?? [])]).filter(Boolean),
 });
+
+const getAllTreeNodes = (node: TreeNode): TreeNode[] => [node, ...(node.children ?? []).flatMap(getAllTreeNodes)];
 
 const getsortedLeafNames = (rootNode: TreeNode): string[] => {
   if (!rootNode) {
@@ -81,6 +91,14 @@ const assembleTreeForTest = (params: {
     sortedLeafNames: sortedLeafNames ?? getsortedLeafNames(params.rootNode),
     treePadding,
   });
+};
+
+const getPathCommand = (shape: Path2D, type: RecordedPathCommand['type']): RecordedPathCommand => {
+  const command = (shape as { commands: RecordedPathCommand[] } & Path2D).commands.find(pathCommand => pathCommand.type === type);
+  if (!command) {
+    throw new Error(`Expected Path2D to contain a ${type} command.`);
+  }
+  return command;
 };
 
 describe('TreeService', () => {
@@ -282,8 +300,6 @@ describe('TreeService', () => {
   });
 
   describe('sanitizeTree', () => {
-    const FALLBACK_DISTANCE = 20;
-
     it('returns the same root node reference', () => {
       const root = makeNode('Root', 0, [makeLeaf('A'), makeLeaf('B')]);
       expect(treeService.sanitizeTree(root, FALLBACK_DISTANCE)).toBe(root);
@@ -294,6 +310,24 @@ describe('TreeService', () => {
       treeService.sanitizeTree(leaf, FALLBACK_DISTANCE);
       expect(leaf.children).toBeUndefined();
       expect(leaf.subTreeNames).toEqual([]);
+    });
+
+    it('does not wrap an already sanitized tree again', () => {
+      const root = makeNode('Root', 0, [makeLeaf('A', 0), makeLeaf('B', 0)]);
+      const sanitizedRoot = treeService.sanitizeTree(root, FALLBACK_DISTANCE);
+
+      expect(treeService.sanitizeTree(sanitizedRoot, FALLBACK_DISTANCE)).toBe(sanitizedRoot);
+    });
+
+    it('adds a synthetic stem to a single zero-distance leaf', () => {
+      const leaf = makeLeaf('A', 0);
+
+      const sanitizedRoot = treeService.sanitizeTree(leaf, FALLBACK_DISTANCE);
+
+      expect(sanitizedRoot).toHaveProperty('isFakeAncestor', true);
+      expect(sanitizedRoot.branchLength?.toNumber()).toBe(FALLBACK_DISTANCE);
+      expect(sanitizedRoot.children?.[0]).toBe(leaf);
+      expect(leaf.branchLength?.toNumber()).toBe(0);
     });
 
     it('does not modify children when all branch lengths are positive', () => {
@@ -431,66 +465,112 @@ describe('TreeService', () => {
       expect(root.children?.[1]?.branchLength?.toNumber()).toBe(0);
     });
 
-    it('applies fallbackDistance to all root children when ALL have zero branch length', () => {
-      // All children have bl=0 -> edge case applies
-      const a = makeLeaf('A', 0);
-      const b = makeLeaf('B', 0);
-      const c = makeLeaf('C', 0);
-      const root = makeNode('Root', 0, [a, b, c]);
+    it.each([
+      {
+        caseName: 'flat',
+        createRoot: () => makeNode('Root', 0, [makeLeaf('A', 0), makeLeaf('B', 0), makeLeaf('C', 0)]),
+      },
+      {
+        caseName: 'nested',
+        createRoot: () => makeNode('Root', 0, [
+          makeNode('Outer', 0, [
+            makeNode('Inner', 0, [makeLeaf('A', 0), makeLeaf('B', 0)]),
+            makeLeaf('C', 0),
+          ]),
+          makeLeaf('D', 0),
+        ]),
+      },
+    ])('adds a synthetic stem to an all-zero $caseName tree without changing its branch lengths', ({ createRoot }) => {
+      const root = createRoot();
+      const originalNodes = getAllTreeNodes(root);
 
       const sanitizedRoot = treeService.sanitizeTree(root, FALLBACK_DISTANCE);
 
-      expect(sanitizedRoot.name).toBe('root');
-      expect(sanitizedRoot.children).toHaveLength(1);
-      const generatedRoot = sanitizedRoot.children?.[0];
-
-      // Existing children are kept under the generated node with original lengths
-      expect(generatedRoot?.children?.map(child => child.branchLength?.toNumber())).toEqual([0, 0, 0]);
-      // Wrapper root carries fallback distance; generated node is the original root
       expect(sanitizedRoot.branchLength?.toNumber()).toBe(FALLBACK_DISTANCE);
+      expect(sanitizedRoot).toHaveProperty('isFakeAncestor', true);
       expect(sanitizedRoot.maxBranchLength?.toNumber()).toBe(FALLBACK_DISTANCE);
-      expect(generatedRoot?.branchLength?.toNumber()).toBe(0);
+      expect(sanitizedRoot.children).toHaveLength(1);
+      expect(sanitizedRoot.children?.[0]).toBe(root);
+      expect(originalNodes.every(node => node.branchLength?.isZero() && node.isFakeDistance)).toBe(true);
     });
 
-    it('applies fallbackDistance to all root children when ALL have undefined branch length', () => {
-      // All children have undefined bl -> treated as bl=0 -> edge case applies
-      const a = { name: 'A', size: 1, subTreeLeaveNames: ['A'], subTreeNames: [] } as TreeNode;
+    it('uses the default fallback distance when none is provided', () => {
+      const root = makeNode('Root', 0, [makeLeaf('A', 0), makeLeaf('B', 0)]);
+
+      const sanitizedRoot = treeService.sanitizeTree(root);
+
+      expect(sanitizedRoot.branchLength?.toNumber()).toBe(1);
+      expect(sanitizedRoot.children?.[0]).toBe(root);
+      expect(root.branchLength?.toNumber()).toBe(0);
+      expect(root.children?.map(child => child.branchLength?.toNumber())).toEqual([0, 0]);
+    });
+
+    it.each([
+      { caseName: 'zero', fallbackDistance: 0 },
+      { caseName: 'negative', fallbackDistance: -1 },
+      { caseName: 'NaN', fallbackDistance: Number.NaN },
+      { caseName: 'infinite', fallbackDistance: Infinity },
+    ])('uses a positive default when the protocol fallback distance is $caseName', ({ fallbackDistance }) => {
+      const root = NewickUtil.parse('(((case-1:0.00,case-2:0.00):0.00,case-3:0.00):0.00,case-4:0.00);');
+      const originalNodes = getAllTreeNodes(root);
+
+      const sanitizedRoot = treeService.sanitizeTree(root, fallbackDistance);
+
+      expect(sanitizedRoot.maxBranchLength?.toNumber()).toBe(1);
+      expect(sanitizedRoot.branchLength?.toNumber()).toBe(1);
+      expect(sanitizedRoot).toHaveProperty('isFakeAncestor', true);
+      expect(sanitizedRoot.children?.[0]).toBe(root);
+      expect(originalNodes.every(node => node.branchLength?.isZero())).toBe(true);
+    });
+
+    it('treats missing branch lengths as zero when the whole tree has zero distance', () => {
+      const a = { size: 1, subTreeLeaveNames: ['A'], subTreeNames: [] } as TreeNode;
       const b = { name: 'B', size: 1, subTreeLeaveNames: ['B'], subTreeNames: [] } as TreeNode;
       const root = makeNode('Root', 0, [a, b]);
+      root.name = undefined;
+      root.subTreeNames = undefined;
 
       const sanitizedRoot = treeService.sanitizeTree(root, FALLBACK_DISTANCE);
 
-      expect(sanitizedRoot.name).toBe('root');
-      expect(sanitizedRoot.children).toHaveLength(1);
-      const generatedRoot = sanitizedRoot.children?.[0];
-
-      // Existing children remain unchanged under generated root
-      expect(generatedRoot?.children?.map(child => child.branchLength?.toNumber())).toEqual([
-        undefined,
-        undefined,
-      ]);
-      // Wrapper root carries fallback distance; generated node is the original root
       expect(sanitizedRoot.branchLength?.toNumber()).toBe(FALLBACK_DISTANCE);
       expect(sanitizedRoot.maxBranchLength?.toNumber()).toBe(FALLBACK_DISTANCE);
-      expect(generatedRoot?.branchLength?.toNumber()).toBe(0);
+      expect(sanitizedRoot).toHaveProperty('isFakeAncestor', true);
+      expect(sanitizedRoot.children?.[0]).toBe(root);
+      expect(root.children?.map(child => child.branchLength?.toNumber())).toEqual([undefined, undefined]);
+      expect(root.children?.every(child => child.isFakeDistance)).toBe(true);
+      expect(sanitizedRoot.subTreeNames).toEqual([]);
     });
 
-    it('handles deeply nested zero-distance comb where all leaves end up as root children with zero distance', () => {
-      // Simulate the pathological case from NewickUtil test:
-      // deeply nested comb collapses such that all leaves become direct children of root with bl=0
-      const leaves = ['L1', 'L2', 'L3', 'L4'].map(name => makeLeaf(name, 0));
-      const root = makeNode('Root', 0, leaves);
+    it('uses a unique name when the tree already contains the synthetic ancestor name', () => {
+      const root = makeNode('__fake_ancestor__', 0, [makeLeaf('A', 0)]);
 
       const sanitizedRoot = treeService.sanitizeTree(root, FALLBACK_DISTANCE);
-      const generatedRoot = sanitizedRoot.children?.[0];
 
-      expect(sanitizedRoot.name).toBe('root');
-      expect(sanitizedRoot.branchLength?.toNumber()).toBe(FALLBACK_DISTANCE);
-      expect(sanitizedRoot.maxBranchLength?.toNumber()).toBe(FALLBACK_DISTANCE);
-      expect(generatedRoot?.branchLength?.toNumber()).toBe(0);
-      // Leaves remain unchanged under the generated root node
-      expect(generatedRoot?.children?.every(child => child.branchLength?.toNumber() === 0)).toBe(true);
-      expect(generatedRoot?.children?.map(n => n.name)).toEqual(['L1', 'L2', 'L3', 'L4']);
+      expect(sanitizedRoot.name).not.toBe(root.name);
+      expect(sanitizedRoot.name).toBe('___fake_ancestor__');
+    });
+
+    it.each([
+      {
+        caseName: 'mixed leaf distances',
+        createRoot: () => makeNode('Root', 0, [makeLeaf('A', 1), makeLeaf('B', 0)]),
+      },
+      {
+        caseName: 'non-zero root distance',
+        createRoot: () => makeNode('Root', 1, [makeLeaf('A', 0), makeLeaf('B', 0)]),
+      },
+    ])('does not fake distances in a $caseName tree', ({ createRoot }) => {
+      const root = createRoot();
+      const originalRootBranchLength = root.branchLength?.toNumber();
+      const originalBranchLengths = root.children?.map(child => child.branchLength?.toNumber());
+
+      const sanitizedRoot = treeService.sanitizeTree(root, FALLBACK_DISTANCE);
+
+      expect(sanitizedRoot).toBe(root);
+      expect(sanitizedRoot.isFakeDistance).toBeUndefined();
+      expect(sanitizedRoot.branchLength?.toNumber()).toBe(originalRootBranchLength);
+      expect(sanitizedRoot.children?.map(child => child.branchLength?.toNumber())).toEqual(originalBranchLengths);
+      expect(sanitizedRoot.children?.every(child => !child.isFakeDistance)).toBe(true);
     });
   });
 
@@ -498,6 +578,17 @@ describe('TreeService', () => {
     it('assigns an empty string address to a single root leaf', () => {
       const root = makeLeaf('root');
       expect(treeService.createTreeAddresses(root)).toEqual({ root: '' });
+    });
+
+    it('does not include a synthetic ancestor in node addresses', () => {
+      const root = makeNode('root', 0, [makeLeaf('a', 0), makeLeaf('b', 0)]);
+      const sanitizedRoot = treeService.sanitizeTree(root, FALLBACK_DISTANCE);
+
+      expect(treeService.createTreeAddresses(sanitizedRoot)).toEqual({
+        a: '1',
+        b: '1',
+        root: '',
+      });
     });
 
     it('treats a child with undefined branchLength as zero-branch (uses ?? 0 fallback)', () => {
@@ -552,6 +643,16 @@ describe('TreeService', () => {
     it('assigns "2" to a positive-branch child that appears before a zero-branch child', () => {
       // hasZeroBranchLength=true -> non-zero children start at index 2, zero gets 1
       const root = makeNode('root', 0, [makeLeaf('a', 1), makeLeaf('b', 0)]);
+      expect(treeService.createTreeAddresses(root)).toEqual({
+        a: '2',
+        b: '1',
+        root: '',
+      });
+    });
+
+    it('treats a fake-distance child like a zero-branch child', () => {
+      const fakeDistanceChild = { ...makeLeaf('b', 1), isFakeDistance: true };
+      const root = makeNode('root', 0, [makeLeaf('a', 1), fakeDistanceChild]);
       expect(treeService.createTreeAddresses(root)).toEqual({
         a: '2',
         b: '1',
@@ -733,6 +834,30 @@ describe('TreeService', () => {
       expect(result.subTreeLeaveNames).toEqual(['target', 'sibling']);
     });
 
+    it("selector 'parent': keeps the synthetic root when the matching parent is the fake ancestor", () => {
+      const root = makeNode('Root', 0, [makeLeaf('A', 0), makeLeaf('B', 0)]);
+      const sanitizedRoot = treeService.sanitizeTree(root, FALLBACK_DISTANCE);
+
+      const rerootedRoot = treeService.findNewTreeRoot(sanitizedRoot, 'Root', 'parent');
+
+      expect(rerootedRoot).not.toBe(sanitizedRoot);
+      expect(rerootedRoot).toHaveProperty('isFakeAncestor', true);
+      expect(rerootedRoot.branchLength?.toNumber()).toBe(FALLBACK_DISTANCE);
+    });
+
+    it('preserves the synthetic stem when rerooting a zero-distance tree', () => {
+      const root = NewickUtil.parse('((A:0,B:0):0);');
+      const sanitizedRoot = treeService.sanitizeTree(root, FALLBACK_DISTANCE);
+
+      const rerootedRoot = treeService.findNewTreeRoot(sanitizedRoot, 'A', 'parent');
+
+      expect(rerootedRoot).toHaveProperty('isFakeAncestor', true);
+      expect(rerootedRoot.branchLength?.toNumber()).toBe(FALLBACK_DISTANCE);
+      expect(rerootedRoot.maxBranchLength?.toNumber()).toBe(FALLBACK_DISTANCE);
+      expect(rerootedRoot.children).toHaveLength(1);
+      expect(rerootedRoot.children?.[0].branchLength?.toNumber()).toBe(0);
+    });
+
     it("selector 'node': when branchLength equals maxBranchLength the adjusted maxBranchLength is 0", () => {
       // branchLength=5, maxBranchLength=5 -> maxBranchLength result = 0
       const target = { ...makeLeaf('target', 5), maxBranchLength: new Decimal(5) };
@@ -789,6 +914,18 @@ describe('TreeService', () => {
 
     it('returns Infinity when all leaves have zero branchLength', () => {
       const root = makeNode('root', 0, [makeLeaf('a', 0), makeLeaf('b', 0)]);
+      expect(treeService.getMinGeneticScaleUnit(root).toNumber()).toBe(Infinity);
+    });
+
+    it('uses the synthetic stem as a scale unit when every real leaf branch is zero', () => {
+      const root = treeService.sanitizeTree(NewickUtil.parse('((A:0,B:0):0);'), FALLBACK_DISTANCE);
+
+      expect(treeService.getMinGeneticScaleUnit(root).toNumber()).toBe(FALLBACK_DISTANCE);
+    });
+
+    it('returns Infinity for a synthetic ancestor without a stem branch length', () => {
+      const root: TreeNode = { children: [makeLeaf('A', 0)], isFakeAncestor: true };
+
       expect(treeService.getMinGeneticScaleUnit(root).toNumber()).toBe(Infinity);
     });
 
@@ -882,6 +1019,82 @@ describe('TreeService', () => {
       expect(asm.leafNodes).toHaveLength(2);
       expect(asm.leafTreeLines).toHaveLength(2);
       expect(asm.supportLines).toHaveLength(2);
+    });
+
+    it('marks every branch line as fake when assembling a transformed zero-distance tree', () => {
+      const root = treeService.sanitizeTree(NewickUtil.parse('((A,B),(C,D));'), 20);
+      const asm = assembleTreeForTest({
+        itemHeight: TABLE_ROW_HEIGHT,
+        pixelToGeneticDistanceRatio,
+        rootNode: root,
+        treeCanvasWidth,
+      });
+
+      expect(asm.verticalAncestorTreeLines).toHaveLength(4);
+      expect(asm.horizontalAncestorTreeLines).toHaveLength(4);
+      expect(asm.leafTreeLines).toHaveLength(4);
+      expect(asm.verticalAncestorTreeLines.every(line => line.isFakeDistance)).toBe(true);
+      expect(asm.horizontalAncestorTreeLines.every(line => line.isFakeDistance)).toBe(true);
+      expect(asm.leafTreeLines.every(line => line.isFakeDistance)).toBe(true);
+      expect(asm.distanceTexts).toHaveLength(0);
+    });
+
+    it('connects zero-distance leaves to the root through vertical segments', () => {
+      const root = treeService.sanitizeTree(NewickUtil.parse('(A:0,B:0);'), FALLBACK_DISTANCE);
+      const asm = assembleTreeForTest({
+        itemHeight: TABLE_ROW_HEIGHT,
+        pixelToGeneticDistanceRatio,
+        rootNode: root,
+        treeCanvasWidth,
+      });
+
+      const verticalSegments = asm.verticalAncestorTreeLines.map(line => [
+        getPathCommand(line.shape, 'moveTo').y,
+        getPathCommand(line.shape, 'lineTo').y,
+      ]);
+
+      expect(verticalSegments).toEqual([[15, 30], [30, 45]]);
+    });
+
+    it('centers a zero-distance root branch between its outermost descendant leaves', () => {
+      const root = treeService.sanitizeTree(NewickUtil.parse('(((A:0,B:0):0,C:0):0,D:0);'), FALLBACK_DISTANCE);
+      const asm = assembleTreeForTest({
+        itemHeight: TABLE_ROW_HEIGHT,
+        pixelToGeneticDistanceRatio,
+        rootNode: root,
+        treeCanvasWidth,
+      });
+
+      const horizontalLineYs = asm.horizontalAncestorTreeLines.map(line => getPathCommand(line.shape, 'moveTo').y);
+      const verticalSegments = asm.verticalAncestorTreeLines.map(line => ({
+        fromY: getPathCommand(line.shape, 'moveTo').y,
+        nodeNames: line.nodeNames,
+        toY: getPathCommand(line.shape, 'lineTo').y,
+      }));
+
+      expect(horizontalLineYs).toEqual([30, 45, 60, 60]);
+      expect(verticalSegments).toEqual([
+        { fromY: 15, nodeNames: ['A'], toY: 45 },
+        { fromY: 45, nodeNames: ['A', 'B'], toY: 60 },
+        { fromY: 60, nodeNames: ['C', 'D'], toY: 75 },
+        { fromY: 75, nodeNames: ['D'], toY: 105 },
+      ]);
+    });
+
+    it('uses tree padding when a fake ancestor has no branch length', () => {
+      const root: TreeNode = {
+        children: [makeLeaf('A', 0), makeLeaf('B', 0)],
+        isFakeAncestor: true,
+        name: 'fake-root',
+      };
+      const asm = assembleTreeForTest({
+        itemHeight: TABLE_ROW_HEIGHT,
+        pixelToGeneticDistanceRatio,
+        rootNode: root,
+        treeCanvasWidth,
+      });
+
+      expect(asm.verticalAncestorTreeLines.map(line => getPathCommand(line.shape, 'moveTo').x)).toEqual([10, 10]);
     });
 
     it('DFS leaf ordering is reflected in support line Y positions', () => {
@@ -3194,6 +3407,46 @@ describe('TreeService', () => {
         zoomLevel: 1,
       });
     };
+
+    it('renders fake vertical branch lines solid and horizontal branch lines dashed', () => {
+      const { ctx } = makeTrackedCtx();
+      const shape = p2d();
+      const assembly = makeAssembly();
+      assembly.verticalAncestorTreeLines = [{ isFakeDistance: true, nodeNames: ['root', 'a'], shape }];
+      assembly.horizontalAncestorTreeLines = [{ isFakeDistance: true, nodeNames: ['root', 'a'], shape }];
+      assembly.leafTreeLines = [{ isFakeDistance: true, nodeName: 'a', shape }];
+
+      drawTreeWith(ctx, assembly);
+
+      expect(ctx.stroke).toHaveBeenCalledTimes(3);
+      expect(ctx.setLineDash.mock.calls).toEqual([
+        [[1, 4]],
+        [[]],
+        [[1, 4]],
+        [[]],
+      ]);
+    });
+
+    it.each([
+      { expectedColors: [TREE_COLOR, TREE_COLOR, DIM_COLOR, DIM_COLOR], leaf: 'A' },
+      { expectedColors: [DIM_COLOR, TREE_COLOR, DIM_COLOR, DIM_COLOR], leaf: 'B' },
+      { expectedColors: [DIM_COLOR, DIM_COLOR, TREE_COLOR, DIM_COLOR], leaf: 'C' },
+      { expectedColors: [DIM_COLOR, DIM_COLOR, TREE_COLOR, TREE_COLOR], leaf: 'D' },
+    ])('highlights only the root-facing fake-tree segments for leaf $leaf', ({ expectedColors, leaf }) => {
+      const root = treeService.sanitizeTree(NewickUtil.parse('(((A:0,B:0):0,C:0):0,D:0);'), FALLBACK_DISTANCE);
+      const assembly = assembleTreeForTest({
+        itemHeight: 30,
+        pixelToGeneticDistanceRatio: 100,
+        rootNode: root,
+        treeCanvasWidth: 1000,
+      });
+      const { ctx, drawCalls } = makeTrackedCtx();
+
+      drawTreeWith(ctx, assembly, { highlightedNodeNames: [leaf] });
+
+      const verticalStrokeCalls = drawCalls.filter(call => call.type === 'stroke').slice(0, assembly.verticalAncestorTreeLines.length);
+      expect(verticalStrokeCalls.map(call => call.color)).toEqual(expectedColors);
+    });
 
     it('skips ancestor lines, ancestor nodes and leaves that are scrolled out of view', () => {
       const { ctx, drawCalls } = makeTrackedCtx();
