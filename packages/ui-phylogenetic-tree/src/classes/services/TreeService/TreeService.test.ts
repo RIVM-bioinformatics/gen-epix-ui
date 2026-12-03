@@ -2376,6 +2376,7 @@ describe('TreeService', () => {
         font: '',
         lineTo: vi.fn(),
         lineWidth: 0,
+        measureText: vi.fn((text: string) => ({ width: text === 'label' ? 37 : text.length * 10 })),
         moveTo: vi.fn(),
         rect: vi.fn(),
         restore: vi.fn(),
@@ -3371,12 +3372,16 @@ describe('TreeService', () => {
     });
 
     type DrawTreeOverrides = {
+      getLeafLabel?: (nodeName: string) => string;
       highlightedNodeNames?: string[];
       isLinked?: boolean;
+      leafLabelRightPadding?: number;
       range?: { endIndex: number; startIndex: number };
       shouldShowDistances?: boolean;
       shouldShowLeafLabels?: boolean;
+      shouldShowSupportLinesWhenUnlinked?: boolean;
       verticalScrollPosition?: number;
+      zoomLevel?: number;
     };
 
     const makeFiveGroupAssembly = (): TreeAssembly => {
@@ -3389,24 +3394,43 @@ describe('TreeService', () => {
         canvas: makeCanvas(ctx),
         devicePixelRatio: 1,
         dimFn: makeDimFn(),
+        getLeafLabel: overrides.getLeafLabel,
         highlightedNodeNames: overrides.highlightedNodeNames ?? [],
         horizontalScrollPosition: 0,
         isLinked: overrides.isLinked ?? true,
         itemHeight: 30,
         labelFont: TREE_FONT,
+        leafLabelRightPadding: overrides.leafLabelRightPadding,
         nodeNameColors: null,
         range: overrides.range ?? { endIndex: 0, startIndex: 0 },
         shouldShowDistances: overrides.shouldShowDistances ?? false,
         shouldShowLeafLabels: overrides.shouldShowLeafLabels ?? false,
-        shouldShowSupportLinesWhenUnlinked: false,
+        shouldShowSupportLinesWhenUnlinked: overrides.shouldShowSupportLinesWhenUnlinked ?? false,
         supportLineColorLinked: TREE_COLOR,
         supportLineColorUnlinked: DIM_COLOR,
         treeAssembly,
         treeColor: TREE_COLOR,
         verticalScrollPosition: overrides.verticalScrollPosition ?? 0,
-        zoomLevel: 1,
+        zoomLevel: overrides.zoomLevel ?? 1,
       });
     };
+
+    it.each([
+      { expectedWidth: 37, scenario: 'multiple labels', texts: ['label', 'x'] },
+      { expectedWidth: 0, scenario: 'no labels', texts: [] },
+    ])('measures the widest text for $scenario', ({ expectedWidth, texts }) => {
+      const { ctx } = makeTrackedCtx();
+      ctx.font = 'previous font';
+
+      const width = treeService.getLongestTextWidth({
+        canvas: makeCanvas(ctx),
+        font: TREE_FONT,
+        texts,
+      });
+
+      expect(width).toBe(expectedWidth);
+      expect(ctx.font).toBe('previous font');
+    });
 
     it('renders fake vertical branch lines solid and horizontal branch lines dashed', () => {
       const { ctx } = makeTrackedCtx();
@@ -3483,6 +3507,36 @@ describe('TreeService', () => {
       drawTreeWith(ctx, assembly, { shouldShowLeafLabels: true });
       expect(ctx.fillText).toHaveBeenCalledTimes(1);
       expect(ctx.fillText).toHaveBeenCalledWith('near', 10, 30);
+    });
+
+    it.each([
+      { expectedFromX: 147, isLinked: true, label: 'label', labelsEnabled: true, leafLabelRightPadding: 10, nodeLabelX: 100, scenario: 'linked', shouldShowSupportLinesWhenUnlinked: false, zoomLevel: 1 },
+      { expectedFromX: 147, isLinked: false, label: 'label', labelsEnabled: true, leafLabelRightPadding: 10, nodeLabelX: 100, scenario: 'unlinked', shouldShowSupportLinesWhenUnlinked: true, zoomLevel: 2 },
+      { expectedFromX: 137, isLinked: true, label: 'label', labelsEnabled: true, leafLabelRightPadding: 0, nodeLabelX: 100, scenario: 'linked', shouldShowSupportLinesWhenUnlinked: false, zoomLevel: 1 },
+      { expectedFromX: 137, isLinked: false, label: 'label', labelsEnabled: true, leafLabelRightPadding: 0, nodeLabelX: 100, scenario: 'unlinked', shouldShowSupportLinesWhenUnlinked: true, zoomLevel: 2 },
+      { expectedFromX: 80, isLinked: true, label: 'label', labelsEnabled: false, leafLabelRightPadding: 10, nodeLabelX: 100, scenario: 'linked', shouldShowSupportLinesWhenUnlinked: false, zoomLevel: 1 },
+      { expectedFromX: 80, isLinked: false, label: 'label', labelsEnabled: false, leafLabelRightPadding: 10, nodeLabelX: 100, scenario: 'unlinked', shouldShowSupportLinesWhenUnlinked: true, zoomLevel: 2 },
+      { expectedFromX: 80, isLinked: true, label: '', labelsEnabled: true, leafLabelRightPadding: 10, nodeLabelX: 100, scenario: 'linked', shouldShowSupportLinesWhenUnlinked: false, zoomLevel: 1 },
+      { expectedFromX: 80, isLinked: false, label: '', labelsEnabled: true, leafLabelRightPadding: 10, nodeLabelX: 100, scenario: 'unlinked', shouldShowSupportLinesWhenUnlinked: true, zoomLevel: 2 },
+      { expectedFromX: 80, isLinked: true, label: 'label', labelsEnabled: true, leafLabelRightPadding: 10, nodeLabelX: null, scenario: 'linked', shouldShowSupportLinesWhenUnlinked: false, zoomLevel: 1 },
+    ])('starts support lines after the label only when visible labels are enabled in the $scenario view', ({ expectedFromX, isLinked, label, labelsEnabled, leafLabelRightPadding, nodeLabelX, shouldShowSupportLinesWhenUnlinked, zoomLevel }) => {
+      const { ctx } = makeTrackedCtx();
+      const assembly = makeAssembly();
+      if (nodeLabelX !== null) {
+        assembly.nodeLabels = [{ nodeName: 'a', x: nodeLabelX, y: 15 }];
+      }
+      assembly.supportLines = [{ fromX: 80, fromY: 15, nodeName: 'a', toX: 800, toY: 15 }];
+
+      drawTreeWith(ctx, assembly, {
+        getLeafLabel: () => label,
+        isLinked,
+        leafLabelRightPadding,
+        shouldShowLeafLabels: labelsEnabled,
+        shouldShowSupportLinesWhenUnlinked,
+        zoomLevel,
+      });
+
+      expect(ctx.moveTo).toHaveBeenCalledWith(expectedFromX, 15);
     });
   });
 });

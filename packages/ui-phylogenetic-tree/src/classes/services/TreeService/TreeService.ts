@@ -307,6 +307,7 @@ export class TreeService {
     isLinked: boolean;
     itemHeight: number;
     labelFont: string;
+    leafLabelRightPadding?: number;
     nodeNameColors: { [key: string]: string } | null;
     range: { endIndex: number; startIndex: number };
     scrollPosition?: number;
@@ -320,7 +321,7 @@ export class TreeService {
     verticalScrollPosition: number;
     zoomLevel: number;
   }): void {
-    const { canvas, devicePixelRatio, dimFn, getLeafLabel: getNodeLabel, headerHeight = 0, highlightedNodeNames = [], horizontalScrollPosition, isLinked, itemHeight, labelFont, nodeNameColors, range, scrollPosition = 0, shouldShowDistances, shouldShowLeafLabels: shouldShowLabels, shouldShowSupportLinesWhenUnlinked, supportLineColorLinked, supportLineColorUnlinked, treeAssembly, treeColor, verticalScrollPosition, zoomLevel } = params;
+    const { canvas, devicePixelRatio, dimFn, getLeafLabel: getNodeLabel, headerHeight = 0, highlightedNodeNames = [], horizontalScrollPosition, isLinked, itemHeight, labelFont, leafLabelRightPadding = 0, nodeNameColors, range, scrollPosition = 0, shouldShowDistances, shouldShowLeafLabels: shouldShowLabels, shouldShowSupportLinesWhenUnlinked, supportLineColorLinked, supportLineColorUnlinked, treeAssembly, treeColor, verticalScrollPosition, zoomLevel } = params;
     const ctx = this.getCanvasContext(canvas);
     const highlightedNodeNamesSet = new Set(highlightedNodeNames);
     const bodyStartY = headerHeight * devicePixelRatio;
@@ -345,6 +346,9 @@ export class TreeService {
     const visibleLeafEnd = canCullToViewport && itemHeight > 0
       ? Math.max(visibleLeafStart, Math.min(leafCount, Math.ceil(visibleTreeBottom / itemHeight) + 1))
       : leafCount;
+    const nodeLabelPositionsByName = shouldShowLabels
+      ? new Map(treeAssembly.nodeLabels.map(({ nodeName, x }) => [nodeName, x]))
+      : null;
     const setRegularTransform = () => {
       ctx.setTransform(
         (1 / zoomLevel) * devicePixelRatio, // The scale factor(X direction)
@@ -430,7 +434,12 @@ export class TreeService {
           } else {
             ctx.strokeStyle = this.getFillStyle(supportLineColorUnlinked, dimFn, highlightedNodeNamesSet, nodeName);
           }
-          ctx.moveTo(fromX, fromY);
+          const labelX = nodeLabelPositionsByName?.get(nodeName);
+          const leafLabel = getNodeLabel?.(nodeName) ?? nodeName;
+          const supportLineStartX = labelX !== undefined && leafLabel.length > 0
+            ? labelX + ctx.measureText(leafLabel).width + leafLabelRightPadding
+            : fromX;
+          ctx.moveTo(supportLineStartX, fromY);
           setTransFormForSupportLine();
           ctx.lineTo(toX + (horizontalScrollPosition / devicePixelRatio), toY - scrollPosition);
           setRegularTransform();
@@ -554,6 +563,7 @@ export class TreeService {
     isLinked: boolean;
     itemHeight: number;
     labelFont: string;
+    leafLabelRightPadding?: number;
     nodeNameColors: { [key: string]: string } | null;
     pixelToGeneticDistanceRatio: number;
     range: { endIndex: number; startIndex: number };
@@ -575,7 +585,7 @@ export class TreeService {
     verticalScrollPosition: number;
     zoomLevel: number;
   }): void {
-    const { backgroundColor, canvas, devicePixelRatio, dimFn, geneticTreeWidth, getLeafLabel, headerHeight = 0, highlightedNodeNames, horizontalScrollPosition, isLinked, itemHeight, labelFont, nodeNameColors, pixelToGeneticDistanceRatio, range, regularFillColorSupportLine, scaleColor, scaleFont, scrollPosition = 0, shouldShowDistances, shouldShowLeafLabels, shouldShowSupportLinesWhenUnlinked, supportLineColorLinked, supportLineColorUnlinked, tickerMarkScale, treeAssembly, treeCanvasHeight, treeCanvasWidth, treeColor, treePadding, verticalScrollPosition, zoomLevel } = params;
+    const { backgroundColor, canvas, devicePixelRatio, dimFn, geneticTreeWidth, getLeafLabel, headerHeight = 0, highlightedNodeNames, horizontalScrollPosition, isLinked, itemHeight, labelFont, leafLabelRightPadding, nodeNameColors, pixelToGeneticDistanceRatio, range, regularFillColorSupportLine, scaleColor, scaleFont, scrollPosition = 0, shouldShowDistances, shouldShowLeafLabels, shouldShowSupportLinesWhenUnlinked, supportLineColorLinked, supportLineColorUnlinked, tickerMarkScale, treeAssembly, treeCanvasHeight, treeCanvasWidth, treeColor, treePadding, verticalScrollPosition, zoomLevel } = params;
     const canvasWidth = Math.trunc(canvas.clientWidth * devicePixelRatio);
     const canvasHeight = Math.trunc(canvas.clientHeight * devicePixelRatio);
     const ctx = this.getCanvasContext(canvas);
@@ -600,7 +610,7 @@ export class TreeService {
       this.drawDivider({ canvas, devicePixelRatio, y: headerHeight - 1 });
     }
 
-    this.drawTree({ canvas, devicePixelRatio, dimFn, getLeafLabel, headerHeight, highlightedNodeNames, horizontalScrollPosition, isLinked, itemHeight, labelFont, nodeNameColors, range, scrollPosition, shouldShowDistances, shouldShowLeafLabels, shouldShowSupportLinesWhenUnlinked, supportLineColorLinked, supportLineColorUnlinked, treeAssembly, treeColor, verticalScrollPosition, zoomLevel });
+    this.drawTree({ canvas, devicePixelRatio, dimFn, getLeafLabel, headerHeight, highlightedNodeNames, horizontalScrollPosition, isLinked, itemHeight, labelFont, leafLabelRightPadding, nodeNameColors, range, scrollPosition, shouldShowDistances, shouldShowLeafLabels, shouldShowSupportLinesWhenUnlinked, supportLineColorLinked, supportLineColorUnlinked, treeAssembly, treeColor, verticalScrollPosition, zoomLevel });
   }
 
   /**
@@ -653,6 +663,19 @@ export class TreeService {
       return this.createFakeAncestor(rerootedNode, rootNode.branchLength.toNumber());
     }
     return rerootedNode;
+  }
+
+  public getLongestTextWidth(params: { canvas: HTMLCanvasElement; font: string; texts: string[] }): number {
+    const { canvas, font, texts } = params;
+    const ctx = this.getCanvasContext(canvas);
+    const previousFont = ctx.font;
+    ctx.font = font;
+
+    try {
+      return texts.reduce((longestWidth, text) => Math.max(longestWidth, ctx.measureText(text).width), 0);
+    } finally {
+      ctx.font = previousFont;
+    }
   }
 
   /**

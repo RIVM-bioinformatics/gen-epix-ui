@@ -9,6 +9,7 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -39,7 +40,6 @@ export type PhylogeneticTreePathClickEvent = {
 };
 
 const DEFAULT_DIM_FN = (color: string) => lighten(color, 0.8);
-
 
 export interface PhylogeneticTreeComponentTheme {
   backgroundColor?: string;
@@ -111,6 +111,13 @@ export type PhylogeneticTreeVisibleRangeSubjectValue = {
   startIndex: number;
 };
 
+type LeafLabelMeasurements = {
+  canvas: HTMLCanvasElement;
+  font: string;
+  labels: string[];
+  width: number;
+};
+
 export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
   const {
     ancestorDotRadius,
@@ -163,6 +170,7 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
     } satisfies PhylogeneticTreeComponentTheme,
     ...theme.components.GenEpixUiPhylogeneticTree,
   }), [theme]);
+  const leafLabelFont = phylogeneticTreeTheme.labelFont ?? `bold 0.8rem ${theme.typography.fontFamily}`;
 
   const scrollbarSize = useScrollbarSize();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -170,6 +178,7 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
   const { dimensions: { height, width } } = useDimensions(containerRef);
   const [treeCanvas, setTreeCanvas] = useState<HTMLCanvasElement>();
   const [treeAssembly, setTreeAssembly] = useState<TreeAssembly>(null);
+  const [leafLabelMeasurements, setLeafLabelMeasurements] = useState<LeafLabelMeasurements>();
   const [devicePixelRatio, setDevicePixelRatio] = useState<number>(DevicePixelRatioService.getInstance().data);
   const [isLinked, setIsLinked] = useState(true);
   const canvasScrollSubject = useMemo(() => new Subject<{ x: number; y: number }>({ x: 0, y: 0 }), []);
@@ -182,13 +191,50 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
   const treeCanvasWidth = width;
   const treeCanvasHeight = Math.max(0, height - headerHeight);
   const combinedCanvasHeight = Math.max(0, height);
-  const treeWidthMinusPadding = treeCanvasWidth - (2 * treePadding);
+  const leafLabels = useMemo(() => shouldShowLeafLabels
+    ? sortedLeafNames.map(nodeName => getLeafLabel?.(nodeName) ?? nodeName)
+    : [], [getLeafLabel, shouldShowLeafLabels, sortedLeafNames]);
+  const currentLeafLabelMeasurements = shouldShowLeafLabels === true &&
+    !!treeCanvas &&
+    leafLabelMeasurements?.canvas === treeCanvas &&
+    leafLabelMeasurements.font === leafLabelFont &&
+    leafLabelMeasurements.labels === leafLabels
+    ? leafLabelMeasurements
+    : undefined;
+  const leafLabelMeasurementsAreCurrent = currentLeafLabelMeasurements !== undefined;
+  const leafLabelDotGap = leafDotRadius * 2;
+  const leafLabelRightPadding = leafDotRadius;
+  const leafLabelSpace = currentLeafLabelMeasurements && leafLabels.some(label => label.length > 0)
+    ? currentLeafLabelMeasurements.width + leafLabelDotGap + leafLabelRightPadding
+    : 0;
+  const unreservedTreeWidth = treeCanvasWidth - (2 * treePadding);
+  const treeWidthMinusPadding = shouldShowLeafLabels
+    ? Math.max(1, unreservedTreeWidth - leafLabelSpace)
+    : unreservedTreeWidth;
   const pixelToGeneticDistanceRatio = tree?.maxBranchLength ? treeWidthMinusPadding / tree.maxBranchLength.toNumber() : null;
   const treeHeight = tree?.size ? (tree.size * itemHeight) + scrollbarSize : itemHeight;
 
   const handleTreeCanvasRef = useCallback((canvas: HTMLCanvasElement | null) => {
     setTreeCanvas(canvas ?? undefined);
   }, []);
+
+  useLayoutEffect(() => {
+    if (!shouldShowLeafLabels || !treeCanvas) {
+      return;
+    }
+
+    const longestTextWidth = treeService.getLongestTextWidth({
+      canvas: treeCanvas,
+      font: leafLabelFont,
+      texts: leafLabels,
+    });
+    setLeafLabelMeasurements({
+      canvas: treeCanvas,
+      font: leafLabelFont,
+      labels: leafLabels,
+      width: longestTextWidth,
+    });
+  }, [leafLabelFont, leafLabels, shouldShowLeafLabels, treeCanvas, treeService]);
 
   useEffect(() => {
     onLinkStateChange?.(isLinked);
@@ -460,7 +506,7 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
   }, [canvasScrollSubject, devicePixelRatio, scrollSubject, isLinked, zoomLevelSubject]);
 
   useEffect(() => {
-    if (!tree || !pixelToGeneticDistanceRatio) {
+    if (!tree || !pixelToGeneticDistanceRatio || (shouldShowLeafLabels && !leafLabelMeasurementsAreCurrent)) {
       setTreeAssembly(null);
       return;
     }
@@ -476,10 +522,10 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
       treeCanvasWidth,
       treePadding,
     }));
-  }, [ancestorDotRadius, itemHeight, leafDotRadius, sortedLeafNames, minimumDistancePercentageToShowLabel, pixelToGeneticDistanceRatio, tree, treeCanvasWidth, treePadding, treeService]);
+  }, [ancestorDotRadius, itemHeight, leafDotRadius, sortedLeafNames, minimumDistancePercentageToShowLabel, pixelToGeneticDistanceRatio, shouldShowLeafLabels, leafLabelMeasurementsAreCurrent, tree, treeCanvasWidth, treePadding, treeService]);
 
   useEffect(() => {
-    if (!treeCanvas || !treeAssembly || !tree) {
+    if (!treeCanvas || !treeAssembly || !tree || (shouldShowLeafLabels && !leafLabelMeasurementsAreCurrent)) {
       return;
     }
 
@@ -507,7 +553,8 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
           horizontalScrollPosition,
           isLinked,
           itemHeight,
-          labelFont: phylogeneticTreeTheme.labelFont,
+          labelFont: leafLabelFont,
+          leafLabelRightPadding,
           nodeNameColors,
           pixelToGeneticDistanceRatio,
           range,
@@ -580,6 +627,9 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
     highlightedNodeNamesSubject,
     isLinked,
     itemHeight,
+    leafLabelFont,
+    leafLabelRightPadding,
+    leafLabelMeasurementsAreCurrent,
     nodeNameColors,
     pixelToGeneticDistanceRatio,
     phylogeneticTreeTheme,
