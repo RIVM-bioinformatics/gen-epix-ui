@@ -50,6 +50,8 @@ export const WidgetMenu = ({
                 }}
                 menuItemsData={menuItemsData}
                 MenuProps={{ elevation: 3 }}
+                showTopLevelTooltip={Boolean(menuItemsData.tooltip)}
+                uppercase={menuItemsData.uppercase}
               />
             )}
             {!menuItemsData.items && (

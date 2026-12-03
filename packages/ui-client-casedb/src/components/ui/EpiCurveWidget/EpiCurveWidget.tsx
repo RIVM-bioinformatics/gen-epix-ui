@@ -147,18 +147,11 @@ export const EpiCurveWidget = () => {
     ];
   }, [t, chartType, stratification]);
 
-  const titleMenu = useMemo<MenuItemData>(() => {
-    let label: string;
-    if (col) {
-      label = t('Epi curve: {{label}}', { label: col.label });
-    } else {
-      label = t`Epi curve`;
-    }
-
-    const titleMenuData: MenuItemData = {
+  const dataMenu = useMemo<MenuItemData>(() => {
+    const dataMenuItem: MenuItemData = {
       disabled: !timeDims.length,
       items: [],
-      label,
+      label: col?.label || t`Epi Curve`,
       tooltip: col ? completeCaseType.ref_cols[col.ref_col_id].description : undefined,
     };
 
@@ -166,11 +159,11 @@ export const EpiCurveWidget = () => {
       const refDim = completeCaseType.ref_dims[dim.ref_dim_id];
       return refDim.dim_type === CaseDbDimType.TIME;
     }).forEach((dim) => {
-      if (titleMenuData.items.length) {
-        titleMenuData.items.at(-1).divider = true;
+      if (dataMenuItem.items.length) {
+        dataMenuItem.items.at(-1).divider = true;
       }
       completeCaseType.ordered_col_ids_by_dim[dim.id].map(id => completeCaseType.cols[id]).forEach((c) => {
-        titleMenuData.items.push({
+        dataMenuItem.items.push({
           active: !!(c.id === col?.id),
           callback: () => {
             updateWidgetData<EpiCurveWidgetData>(DASHBOARD_COMPONENT_NAME.EPI_CURVE, { columnId: c.id });
@@ -182,8 +175,13 @@ export const EpiCurveWidget = () => {
       });
     });
 
-    return titleMenuData;
+    return dataMenuItem;
   }, [col, completeCaseType, t, timeDims.length, updateWidgetData]);
+
+  const dashboardMenu = useMemo<MenuItemData[]>(() => [
+    { ...dataMenu, divider: true },
+    ...menu,
+  ], [dataMenu, menu]);
 
   useEffect(() => {
     if (col) {
@@ -384,8 +382,8 @@ export const EpiCurveWidget = () => {
     <DashboardWidget
       expandDisabled={!canShowWidget}
       isLoading={isDataLoading}
-      menu={menu}
-      title={titleMenu}
+      menu={dashboardMenu}
+      title={t`Epi Curve`}
       warningMessage={canShowWidget && epiCurveCaseCount > 0 && missingCasesCount > 0 ? t('Missing cases: {{missingCasesCount}} ({{missingCasesPercentage}}%)', { missingCasesCount, missingCasesPercentage }) : undefined}
       widgetName={DASHBOARD_COMPONENT_NAME.EPI_CURVE}
     >

@@ -148,6 +148,7 @@ export const LineListWidgetMenu = ({
         },
       ],
       label: t`Actions`,
+      uppercase: true,
     };
 
     if (shouldShowCreateEventMenuItem) {
