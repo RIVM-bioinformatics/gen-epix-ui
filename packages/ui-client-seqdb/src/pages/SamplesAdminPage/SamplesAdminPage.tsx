@@ -25,8 +25,8 @@ import { useArray } from '@gen-epix/ui-core/hooks/useArray';
 import type { FormFieldDefinition } from '@gen-epix/ui-core-form/models/form.models';
 import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.models';
 import { SchemaUtil } from '@gen-epix/ui-core-form/utils/SchemaUtil';
+import { useDataCollectionOptionsQuery } from '@gen-epix/ui-client-common/dataHooks/useDataCollectionsQuery';
 
-import { useDataCollectionOptionsQuery } from '../../dataHooks/useDataCollectionsQuery';
 import { SEQDB_QUERY_KEY } from '../../constants/query.constants';
 
 type FormFields = OmitWithMetaData<SeqDbSample, 'created_in_data_collection' | 'props'>;

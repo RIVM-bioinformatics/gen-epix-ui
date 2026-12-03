@@ -35,6 +35,7 @@ import type {
 } from 'react-hook-form';
 import intersection from 'lodash/intersection';
 import { useTranslation } from 'react-i18next';
+import { Virtuoso } from 'react-virtuoso';
 import { useDebouncedCallback } from 'use-debounce';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 
@@ -98,6 +99,65 @@ export const TransferList = <TFieldValues extends FieldValues, TName extends Pat
     return new Map(options.map(option => [option.value, option] as const));
   }, [options]);
 
+  const checkedSet = useMemo(() => new Set(checked), [checked]);
+  const isDisabled = disabled || loading;
+
+  const handleToggle = useCallback((item: string) => () => {
+    setChecked(currentChecked => {
+      const currentIndex = currentChecked.indexOf(item);
+      const newChecked = [...currentChecked];
+      if (currentIndex === -1) {
+        newChecked.push(item);
+      } else {
+        newChecked.splice(currentIndex, 1);
+      }
+      return newChecked;
+    });
+  }, []);
+
+  const renderListItem = useCallback((_index: number, option: TransferListOption) => {
+    const labelId = `transfer-list-item-${option.value}-label`;
+    return (
+      <ListItemButton
+        disabled={isDisabled}
+        key={option.value}
+        onClick={handleToggle(option.value)}
+        role={'listitem'}
+        sx={{
+          margin: 0,
+          padding: `0 0 0 ${theme.spacing(1)}`,
+        }}
+      >
+        <ListItemIcon
+          sx={{
+            margin: 0,
+            minWidth: theme.spacing(4),
+            padding: 0,
+          }}
+        >
+          <Checkbox
+            checked={checkedSet.has(option.value)}
+            disabled={isDisabled}
+            slotProps={{
+              input: {
+                'aria-labelledby': labelId,
+              },
+            }}
+            sx={{
+              margin: 0,
+              padding: 0,
+            }}
+            tabIndex={-1}
+          />
+        </ListItemIcon>
+        <ListItemText
+          id={labelId}
+          secondary={option.label}
+        />
+      </ListItemButton>
+    );
+  }, [checkedSet, handleToggle, isDisabled, theme]);
+
   const renderController = useCallback(({ field: { onBlur, onChange, ref, value } }: UseControllerReturn<TFieldValues, TName>) => {
     ref({
       focus: () => {
@@ -105,23 +165,17 @@ export const TransferList = <TFieldValues extends FieldValues, TName extends Pat
       },
     });
     const valueItems: string[] = Array.isArray(value) ? value : [];
-    const optionValues = Array.from(mappedOptions.keys());
-    const left: string[] = optionValues.filter(option => !valueItems.includes(option));
-    const right: string[] = optionValues.filter(option => valueItems.includes(option));
+    const optionItems = Array.from(mappedOptions.values());
+    const optionValues = optionItems.map(option => option.value);
+    const valueItemsSet = new Set(valueItems);
+    const leftOptionItems = optionItems.filter(option => !valueItemsSet.has(option.value));
+    const rightOptionItems = optionItems.filter(option => valueItemsSet.has(option.value));
+    const left: string[] = leftOptionItems.map(option => option.value);
+    const right: string[] = rightOptionItems.map(option => option.value);
     const leftChecked: string[] = intersection(checked, left);
     const rightChecked: string[] = intersection(checked, right);
-    const isDisabled = disabled || loading;
+    const normalizedFilterValue = filterValue?.toLowerCase();
 
-    const handleToggle = (item: string) => () => {
-      const currentIndex = checked.indexOf(item);
-      const newChecked = [...checked];
-      if (currentIndex === -1) {
-        newChecked.push(item);
-      } else {
-        newChecked.splice(currentIndex, 1);
-      }
-      setChecked(newChecked);
-    };
     const onMoveAllRightButtonClick = () => {
       setChecked([]);
       internalOnChange(optionValues, onChange);
@@ -136,7 +190,8 @@ export const TransferList = <TFieldValues extends FieldValues, TName extends Pat
     };
     const onMoveLeftButtonClick = () => {
       setChecked([]);
-      internalOnChange(valueItems.filter(x => !rightChecked.includes(x)), onChange);
+      const rightCheckedSet = new Set(rightChecked);
+      internalOnChange(valueItems.filter(x => !rightCheckedSet.has(x)), onChange);
     };
 
     const onResetButtonClick = () => {
@@ -144,13 +199,13 @@ export const TransferList = <TFieldValues extends FieldValues, TName extends Pat
       resetField(name);
     };
 
-    const customList = (items: readonly string[]) => (
+    const customList = (items: readonly TransferListOption[]) => (
       <Paper
         elevation={1}
         square
         sx={{
           height,
-          overflow: 'auto',
+          overflow: 'hidden',
           width: '100%',
         }}
       >
@@ -158,56 +213,21 @@ export const TransferList = <TFieldValues extends FieldValues, TName extends Pat
           component={'div'}
           dense
           role={'list'}
+          sx={{
+            height: '100%',
+            padding: 0,
+          }}
         >
-          {items.filter(item => {
-            if (!filterValue) {
-              return true;
-            }
-            const optionLabel = mappedOptions.get(item)?.label;
-            return optionLabel?.toLowerCase().includes(filterValue.toLowerCase()) ?? false;
-          }).map((item) => {
-            const option = mappedOptions.get(item);
-            const labelId = `transfer-list-item-${option.value}-label`;
-            return (
-              <ListItemButton
-                disabled={isDisabled}
-                key={option.value}
-                onClick={handleToggle(option.value)}
-                role={'listitem'}
-                sx={{
-                  margin: 0,
-                  padding: `0 0 0 ${theme.spacing(1)}`,
-                }}
-              >
-                <ListItemIcon
-                  sx={{
-                    margin: 0,
-                    minWidth: theme.spacing(4),
-                    padding: 0,
-                  }}
-                >
-                  <Checkbox
-                    checked={checked.indexOf(item) !== -1}
-                    disabled={isDisabled}
-                    slotProps={{
-                      input: {
-                        'aria-labelledby': labelId,
-                      },
-                    }}
-                    sx={{
-                      margin: 0,
-                      padding: 0,
-                    }}
-                    tabIndex={-1}
-                  />
-                </ListItemIcon>
-                <ListItemText
-                  id={labelId}
-                  secondary={option.label}
-                />
-              </ListItemButton>
-            );
-          })}
+          <Virtuoso
+            data={items.filter((option) => {
+              if (!normalizedFilterValue) {
+                return true;
+              }
+              return option.label?.toLowerCase().includes(normalizedFilterValue) ?? false;
+            })}
+            itemContent={renderListItem}
+            style={{ height: '100%' }}
+          />
         </List>
       </Paper>
     );
@@ -241,7 +261,7 @@ export const TransferList = <TFieldValues extends FieldValues, TName extends Pat
           }}
         >
           <Box>
-            {customList(left)}
+            {customList(leftOptionItems)}
           </Box>
           <Box sx={{ height }}>
             <Box
@@ -322,12 +342,12 @@ export const TransferList = <TFieldValues extends FieldValues, TName extends Pat
             </Box>
           </Box>
           <Box>
-            {customList(right)}
+            {customList(rightOptionItems)}
           </Box>
         </Box>
       </Box>
     );
-  }, [mappedOptions, checked, theme, t, onFilterValueChangeDebounced, height, disabled, loading, options.length, internalOnChange, resetField, name, filterValue]);
+  }, [mappedOptions, checked, isDisabled, theme, t, onFilterValueChangeDebounced, height, options.length, internalOnChange, resetField, name, filterValue, renderListItem]);
 
   return (
     <FormControl

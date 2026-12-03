@@ -214,7 +214,7 @@ export const ProtocolsAdminPage = () => {
         options: seqDistanceTypeOptionsQuery.options,
       } as const satisfies FormFieldDefinition<FormFields>,
       {
-        definition: FORM_FIELD_DEFINITION_TYPE.BOOLEAN_SWITCH,
+        definition: FORM_FIELD_DEFINITION_TYPE.BOOLEAN,
         label: t`Integer distance`,
         name: 'is_integer_distance',
       } as const satisfies FormFieldDefinition<FormFields>,

@@ -36,6 +36,7 @@ import type {
 } from '@gen-epix/ui-core-components/hoc/withDialog';
 import { LoadableUtil } from '@gen-epix/ui-client-common/utils/LoadableUtil';
 import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
+import { COMMON_QUERY_KEY } from '@gen-epix/ui-client-common/constants/query.constants';
 import { ResponseHandler } from '@gen-epix/ui-client-common/components/ui/ResponseHandler';
 import { useCreateMutation } from '@gen-epix/ui-client-common/hooks/useCreateMutation';
 import { useItemQuery } from '@gen-epix/ui-client-common/hooks/useItemQuery';
@@ -49,12 +50,12 @@ import type {
 } from '@gen-epix/ui-core-form/models/form.models';
 import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.models';
 import { SchemaUtil } from '@gen-epix/ui-core-form/utils/SchemaUtil';
+import { useDataCollectionOptionsQuery } from '@gen-epix/ui-client-common/dataHooks/useDataCollectionsQuery';
 
 import { EventBusService } from '../../../classes/services/EventBusService';
 import { useCaseSetCategoryOptionsQuery } from '../../../dataHooks/useCaseSetCategoriesQuery';
 import { useCaseSetStatusOptionsQuery } from '../../../dataHooks/useCaseSetStatusesQuery';
 import { useCaseTypeOptionsQuery } from '../../../dataHooks/useCaseTypesQuery';
-import { useDataCollectionOptionsQuery } from '../../../dataHooks/useDataCollectionsQuery';
 import { CaseUtil } from '../../../utils/CaseUtil';
 import { CasesAlreadyInCaseSetWarning } from '../CasesAlreadyInCaseSetWarning';
 import { CASEDB_QUERY_KEY } from '../../../constants/query.constants';
@@ -285,7 +286,7 @@ export const CreateEventDialog = withDialog<CreateEventDialogProps, CreateEventD
     associationQueryKeys: [
       ...container.resolve(QueryClientService).getQueryKeyDependencies([CASEDB_QUERY_KEY.CASE_SETS]),
       ...container.resolve(QueryClientService).getQueryKeyDependencies([CASEDB_QUERY_KEY.CASE_SET_MEMBERS], true),
-      ...container.resolve(QueryClientService).getQueryKeyDependencies([CASEDB_QUERY_KEY.DATA_COLLECTION_SET_MEMBERS], true),
+      ...container.resolve(QueryClientService).getQueryKeyDependencies([COMMON_QUERY_KEY.DATA_COLLECTION_SET_MEMBERS], true),
     ],
     getErrorNotificationMessage: (item, _error) => t('Failed to create event: {{name}}', { name: item.name }),
     getProgressNotificationMessage: (variables) => t('Creating event: {{name}}...', { name: variables.name }),

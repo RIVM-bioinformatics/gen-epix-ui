@@ -2,8 +2,9 @@
 name: update-api
 description: >-
   Check local Case DB, Sequence DB, and OMOP DB OpenAPI endpoints, regenerate
-  the API clients, and validate the monorepo. Use when asked to update, refresh,
-  regenerate, or validate API clients or generated API code.
+  the API clients, and run focused validation for affected packages. Use when
+  asked to update, refresh, regenerate, or validate API clients or generated API
+  code.
 ---
 
 # Update API Clients
@@ -55,18 +56,21 @@ affected package or file, and guide the user through the specific corrective
 steps. Do not claim generation succeeded or make speculative changes. Once the
 problem is resolved, rerun generation and proceed only after it succeeds.
 
-## C. Validate the monorepo
+## C. Validate affected packages
 
-After generation succeeds, run:
+After generation succeeds, identify the API packages and any UI packages
+affected by the generated changes. Run each affected package's `validate`
+script, or its focused lint, type-check, and test commands when no `validate`
+script is available. Do not run repository-wide validation by default.
 
-```sh
-pnpm run validate
-```
+Run root `pnpm run validate` only when the user explicitly requests it or a
+required release/CI gate calls for it.
 
-If validation fails, report the failing package or check and the relevant error
-output, then guide the user through targeted troubleshooting and corrective
-steps. Distinguish failures caused by this API update from unrelated existing
-failures, and do not claim validation succeeded unless the command passes.
+If focused validation fails, report the failing package or check and the
+relevant error output, then guide the user through targeted troubleshooting and
+corrective steps. Distinguish failures caused by this API update from unrelated
+existing failures, and do not claim validation succeeded unless the affected
+checks pass.
 
-When both commands succeed, summarize that API generation and validation
-completed successfully.
+When generation and focused validation succeed, summarize that API generation
+and affected-package validation completed successfully.

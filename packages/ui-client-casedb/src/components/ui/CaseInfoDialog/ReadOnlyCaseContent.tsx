@@ -13,8 +13,7 @@ import type { CaseDbCase } from '@gen-epix/api-casedb';
 import { GenericErrorMessage } from '@gen-epix/ui-client-common/components/ui/GenericErrorMessage';
 import { ResponseHandler } from '@gen-epix/ui-client-common/components/ui/ResponseHandler';
 import { useArray } from '@gen-epix/ui-core/hooks/useArray';
-
-import { useDataCollectionsMapQuery } from '../../../dataHooks/useDataCollectionsQuery';
+import { useDataCollectionsMapQuery } from '@gen-epix/ui-client-common/dataHooks/useDataCollectionsQuery';
 
 export type ReadOnlyCaseContentProps = {
   readonly caseDbCase: CaseDbCase;

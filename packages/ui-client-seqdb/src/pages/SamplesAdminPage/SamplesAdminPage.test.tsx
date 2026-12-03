@@ -66,7 +66,18 @@ describe('SamplesAdminPage', () => {
     ]);
 
     await expect.element(screen.getByRole('cell', { exact: true, name: 'Collection one' }).first()).toBeInTheDocument();
+    await expect.element(screen.getByRole('cell', { exact: true, name: 'collection-unknown' })).not.toBeInTheDocument();
     await expect.element(screen.getByRole('cell', { exact: true, name: 'SAMPLE-A' })).toBeInTheDocument();
+  });
+
+  it('opens a sample row with its code and data collection selected', async () => {
+    const { screen } = await renderPageWithItems([sampleWithCodeFixture]);
+
+    await screen.getByRole('cell', { exact: true, name: 'SAMPLE-A' }).click();
+
+    await expect.element(screen.getByText('Edit item: SAMPLE-A', { exact: true })).toBeVisible();
+    await expect.element(screen.getByRole('textbox', { exact: true, name: 'Code' })).toHaveValue('  SAMPLE-A  ');
+    await expect.element(screen.getByRole('combobox', { name: 'Created in data collection' })).toHaveValue('Collection one');
   });
 
   it('creates a sample with a code and a data collection', async () => {

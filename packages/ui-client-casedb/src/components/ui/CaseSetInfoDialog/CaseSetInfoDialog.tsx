@@ -36,15 +36,15 @@ import { useQueryMemo } from '@gen-epix/ui-client-common/hooks/useQueryMemo';
 import { withDialog } from '@gen-epix/ui-core-components/hoc/withDialog';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 import { useArray } from '@gen-epix/ui-core/hooks/useArray';
-
-import type { CaseAbacContext } from '../../../context/caseAbac';
-import { CaseAbacContextProvider } from '../../../context/caseAbac';
-import { useCaseSetRightsQuery } from '../../../dataHooks/useCaseSetRightsQuery';
 import {
   useDataCollectionOptionsQuery,
   useDataCollectionsMapQuery,
   useDataCollectionsQuery,
-} from '../../../dataHooks/useDataCollectionsQuery';
+} from '@gen-epix/ui-client-common/dataHooks/useDataCollectionsQuery';
+
+import type { CaseAbacContext } from '../../../context/caseAbac';
+import { CaseAbacContextProvider } from '../../../context/caseAbac';
+import { useCaseSetRightsQuery } from '../../../dataHooks/useCaseSetRightsQuery';
 import { CaseSetUtil } from '../../../utils/CaseSetUtil';
 import { CASEDB_QUERY_KEY } from '../../../constants/query.constants';
 

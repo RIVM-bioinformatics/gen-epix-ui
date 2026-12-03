@@ -13,25 +13,30 @@ import {
 import { createElement } from 'react';
 import type { PropsWithChildren } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { CaseDbOrganizationApi } from '@gen-epix/api-casedb';
-import type { CaseDbDataCollectionSetMember } from '@gen-epix/api-casedb';
+import type {
+  CommonDbDataCollectionSetMember,
+  CommonDbOrganizationApi,
+} from '@gen-epix/api-commondb';
 import { container } from 'tsyringe';
-import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
+
+import { QueryClientService } from '../../classes/services/QueryClientService';
+import { API_ORGANIZATION_TOKEN } from '../../constants/api.constants';
 
 import { useDataCollectionSetMembersQuery } from './useDataCollectionSetMembersQuery';
 
-const createMember = (setId: string, dataCollectionId: string): CaseDbDataCollectionSetMember => ({
+const createMember = (setId: string, dataCollectionId: string): CommonDbDataCollectionSetMember => ({
   data_collection_id: dataCollectionId,
   data_collection_set_id: setId,
 });
 
-const createHookContext = (members: CaseDbDataCollectionSetMember[], error?: Error) => {
+const createHookContext = (members: CommonDbDataCollectionSetMember[], error?: Error) => {
   const dataCollectionSetMembersGetAll = vi.fn(async (_limit: null | number, _offset: null | number, { signal }: { signal: AbortSignal }) => {
     if (error) {
       return Promise.reject(error);
     }
     return Promise.resolve({ data: members, signal });
   });
+  const api = { dataCollectionSetMembersGetAll };
   const queryClientService = new QueryClientService({
     config: {
       queryClient: {
@@ -41,7 +46,7 @@ const createHookContext = (members: CaseDbDataCollectionSetMember[], error?: Err
     },
     queryKeyDependencies: [],
   });
-  container.registerInstance(CaseDbOrganizationApi, { dataCollectionSetMembersGetAll } as unknown as CaseDbOrganizationApi);
+  container.registerInstance(API_ORGANIZATION_TOKEN, api as unknown as CommonDbOrganizationApi);
   container.registerInstance(QueryClientService, queryClientService);
 
   const wrapper = ({ children }: PropsWithChildren) => createElement(
@@ -51,7 +56,7 @@ const createHookContext = (members: CaseDbDataCollectionSetMember[], error?: Err
   );
 
   return {
-    dataCollectionSetMembersGetAll,
+    api: { dataCollectionSetMembersGetAll },
     dispose: () => queryClientService.queryClient.clear(),
     wrapper,
   };
@@ -62,9 +67,9 @@ afterEach(() => {
 });
 
 describe('useDataCollectionSetMembersQuery', () => {
-  it('loads members and passes the abort signal to the API', async () => {
+  it('loads members and passes the abort signal to the shared API', async () => {
     const members = [createMember('set-1', 'data-collection-1')];
-    const { dataCollectionSetMembersGetAll, dispose, wrapper } = createHookContext(members);
+    const { api, dispose, wrapper } = createHookContext(members);
     const { result, unmount } = renderHook(() => useDataCollectionSetMembersQuery(), { wrapper });
 
     await waitFor(() => {
@@ -72,8 +77,8 @@ describe('useDataCollectionSetMembersQuery', () => {
     });
 
     expect(result.current.data).toEqual(members);
-    expect(dataCollectionSetMembersGetAll).toHaveBeenCalledWith(null, null, expect.anything());
-    expect(dataCollectionSetMembersGetAll.mock.calls[0]?.[2].signal).toBeInstanceOf(AbortSignal);
+    expect(api.dataCollectionSetMembersGetAll).toHaveBeenCalledExactlyOnceWith(null, null, expect.anything());
+    expect(api.dataCollectionSetMembersGetAll.mock.calls[0]?.[2].signal).toBeInstanceOf(AbortSignal);
 
     act(() => unmount());
     dispose();

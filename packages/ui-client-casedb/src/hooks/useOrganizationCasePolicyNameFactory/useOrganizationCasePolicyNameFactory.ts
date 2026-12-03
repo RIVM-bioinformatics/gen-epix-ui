@@ -6,9 +6,9 @@ import type {
 import type { UseNameFactory } from '@gen-epix/ui-client-common/models/data-hooks.models';
 import { DataHookUtil } from '@gen-epix/ui-client-common/utils/DataHookUtil';
 import { useOrganizationMapQuery } from '@gen-epix/ui-client-common/dataHooks/useOrganizationsQuery';
+import { useDataCollectionsMapQuery } from '@gen-epix/ui-client-common/dataHooks/useDataCollectionsQuery';
 
 import { useCaseTypeSetsMapQuery } from '../../dataHooks/useCaseTypeSetsQuery';
-import { useDataCollectionsMapQuery } from '../../dataHooks/useDataCollectionsQuery';
 
 export const useOrganizationCasePolicyNameFactory = (): UseNameFactory<CaseDbOrganizationAccessCasePolicy | CaseDbOrganizationShareCasePolicy> => {
   const organizationMapQuery = useOrganizationMapQuery();

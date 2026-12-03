@@ -2,15 +2,14 @@
 name: translate
 description: >-
   Run the add-missing-translations package script, translate missing locale JSON
-   values marked with the ⚠ missing translation marker, and leave changes
-   unstaged. Use when asked to fill missing translations, resolve ⚠ translation
-   markers, or update locale JSON.
+  values marked with the ⚠ missing translation marker. Use when asked to fill
+  missing translations, resolve ⚠ translation markers, or update locale JSON.
 ---
 
 # Translate Missing Translations
 
-Fill missing translation placeholders in locale JSON files without staging any
-changes.
+Fill missing translation placeholders in locale JSON files. Do not use Git
+commands in this workflow; review the locale files directly.
 
 ## Workflow
 
@@ -50,29 +49,23 @@ changes.
    pnpm --filter @gen-epix/ui-client-common run test-missing-translations
    ```
 
-   If several packages or examples changed, run the root translation validation
-   when available:
+   If several packages or examples changed, run the translation test for each
+   owning package that provides one. Do not run repository-wide validation as
+   part of this workflow:
 
    ```sh
-   pnpm run add-missing-translations
-   pnpm run validate
+   pnpm --filter <package> run test-missing-translations
    ```
 
-6. Review the modified locale JSON files without staging them:
+   Run root `pnpm run validate` only when the user explicitly requests it or a
+   required release/CI gate calls for it.
 
-   ```sh
-   git --no-pager diff -- '**/locale/*.json'
-   ```
-
-7. Confirm the worktree changes are left unstaged:
-
-   ```sh
-   git status --short
-   ```
+6. Review the modified locale JSON files directly to confirm that the
+   translations are correct, the JSON structure is preserved, and no
+   placeholders remain.
 
 ## Notes
 
 - Use `pnpm`, not `npm` or `yarn`, in this repository.
 - If `pnpm run add-missing-translations` rewrites files, inspect those changes
   before translating markers.
-- Do not run `git add` or otherwise stage translation changes in this workflow.

@@ -40,8 +40,8 @@ import { useOrganizationMapQuery } from '@gen-epix/ui-client-common/dataHooks/us
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 import { StringUtil } from '@gen-epix/ui-core/utils/StringUtil';
 import { useArray } from '@gen-epix/ui-core/hooks/useArray';
+import { useDataCollectionsMapQuery } from '@gen-epix/ui-client-common/dataHooks/useDataCollectionsQuery';
 
-import { useDataCollectionsMapQuery } from '../../dataHooks/useDataCollectionsQuery';
 import { useOrganizationAccessCasePoliciesQuery } from '../../dataHooks/useOrganizationAccessCasePoliciesQuery';
 import { useOrganizationShareCasePoliciesQuery } from '../../dataHooks/useOrganizationShareCasePoliciesQuery';
 import { EffectiveRightsUtil } from '../../utils/EffectiveRightsUtil';

@@ -42,12 +42,12 @@ import { FormUtil } from '@gen-epix/ui-core-form/utils/FormUtil';
 import { Select } from '@gen-epix/ui-core-form/components/fields/Select';
 import { Autocomplete } from '@gen-epix/ui-core-form/components/fields/Autocomplete';
 import { useCreateMutation } from '@gen-epix/ui-client-common/hooks/useCreateMutation';
+import { useDataCollectionsMapQuery } from '@gen-epix/ui-client-common/dataHooks/useDataCollectionsQuery';
 
 import {
   useCaseSetOptionsQuery,
   useCaseSetsMapQuery,
 } from '../../../dataHooks/useCaseSetsQuery';
-import { useDataCollectionsMapQuery } from '../../../dataHooks/useDataCollectionsQuery';
 import { DashboardStoreContext } from '../../../stores/dashboardStore';
 import { CaseUtil } from '../../../utils/CaseUtil';
 import { CasesAlreadyInCaseSetWarning } from '../CasesAlreadyInCaseSetWarning';

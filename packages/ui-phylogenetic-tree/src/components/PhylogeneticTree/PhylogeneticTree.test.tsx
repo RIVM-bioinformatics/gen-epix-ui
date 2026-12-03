@@ -1,4 +1,5 @@
 import {
+  afterEach,
   describe,
   expect,
   test,
@@ -55,7 +56,7 @@ const SCALE_INCREMENTS = [1, 2, 5, 10, 20, 50];
 const SUPPORT_LINE_COLOR_LINKED = '#000';
 const SUPPORT_LINE_COLOR_UNLINKED = lighten('#000', 0.75);
 const TREE_COLOR = '#000';
-const TREE_FONT = 'bold 0.7rem "Noto Sans Mono"';
+const TREE_FONT = `bold 0.8rem ${createTheme().typography.fontFamily}`;
 const TREE_PADDING = 20;
 
 const TREE_THEME = createTheme({
@@ -63,7 +64,7 @@ const TREE_THEME = createTheme({
     // eslint-disable-next-line @typescript-eslint/naming-convention
     GenEpixUiPhylogeneticTree: {
       backgroundColor: BACKGROUND_COLOR,
-      labelFont: TREE_FONT,
+      labelFont: undefined,
       regularFillColorSupportLine: REGULAR_FILL_COLOR_SUPPORT_LINE,
       scaleColor: SCALE_COLOR,
       scaleFont: `bold 11px ${FONT_FAMILY}`,
@@ -74,12 +75,17 @@ const TREE_THEME = createTheme({
   },
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 let ariaLabelCounter = 0;
 
 type RenderTreeOptions = {
   dimFn?: ((color: string) => string) | undefined;
   externalScrollSubject?: Subject<PhylogeneticTreeScrollSubjectValue>;
   externalVisibleRangeSubject?: Subject<PhylogeneticTreeVisibleRangeSubjectValue>;
+  getLeafLabel?: (nodeName: string) => string;
   hasLink?: boolean;
   height?: number;
   highlightedNodeNamesSubject?: Subject<PhylogeneticTreeHighlightedNodeNamesSubjectValue>;
@@ -93,6 +99,7 @@ type RenderTreeOptions = {
   onViewStateChange?: (viewState: PhylogeneticTreeViewState) => void;
   ref?: { current: null | PhylogeneticTreeRef };
   shouldShowDistances?: boolean;
+  shouldShowLeafLabels?: boolean;
   shouldShowSupportLinesWhenUnlinked?: boolean;
   sortedLeafNames?: string[];
   tree?: TreeNode;
@@ -247,6 +254,26 @@ const getSupportLine = (layout: TreeLayout, nodeName: string) => {
   return supportLine;
 };
 
+const getLeafLabelSpace = (canvas: HTMLCanvasElement, labels: string[]) => {
+  const context = canvas.getContext('2d');
+
+  if (!context) {
+    throw new Error('Expected the tree canvas to expose a 2D rendering context.');
+  }
+
+  const previousFont = context.font;
+  context.font = TREE_FONT;
+
+  try {
+    const hasLabels = labels.some(label => label.length > 0);
+    const longestLabelWidth = labels.reduce((longest, label) => Math.max(longest, context.measureText(label).width), 0);
+
+    return hasLabels ? longestLabelWidth + (3 * LEAF_DOT_RADIUS) : 0;
+  } finally {
+    context.font = previousFont;
+  }
+};
+
 const createTreeLayout = (params: { itemHeight: number; sortedLeafNames: string[]; tree: TreeNode; width: number }): TreeLayout => {
   const { itemHeight, sortedLeafNames, tree, width } = params;
   const pixelToGeneticDistanceRatio = (width - (2 * TREE_PADDING)) / tree.maxBranchLength.toNumber();
@@ -336,6 +363,7 @@ const createTreeElement = (options: ResolvedRenderTreeOptions) => {
           ancestorDotRadius={ANCESTOR_DOT_RADIUS}
           ariaLabel={options.ariaLabel}
           dimFn={Object.prototype.hasOwnProperty.call(options, 'dimFn') ? options.dimFn : DIM_FN}
+          getLeafLabel={options.getLeafLabel}
           hasLink={options.hasLink}
           headerHeight={HEADER_HEIGHT}
           highlightedNodeNamesSubject={options.highlightedNodeNamesSubject}
@@ -360,6 +388,7 @@ const createTreeElement = (options: ResolvedRenderTreeOptions) => {
           scaleIncrements={SCALE_INCREMENTS}
           scrollSubject={options.externalScrollSubject}
           shouldShowDistances={options.shouldShowDistances ?? false}
+          shouldShowLeafLabels={options.shouldShowLeafLabels ?? false}
           shouldShowSupportLinesWhenUnlinked={options.shouldShowSupportLinesWhenUnlinked ?? false}
           sortedLeafNames={options.sortedLeafNames}
           tree={options.tree}
@@ -401,13 +430,16 @@ const renderTree = async (options: RenderTreeOptions = {}) => {
   }
 
   const canvas = document.querySelector(`canvas[aria-label="${resolvedOptions.ariaLabel}"]`);
+  const leafLabelSpace = canvas instanceof HTMLCanvasElement && options.shouldShowLeafLabels
+    ? getLeafLabelSpace(canvas, sortedLeafNames.map(nodeName => options.getLeafLabel?.(nodeName) ?? nodeName))
+    : 0;
 
   return {
     ariaLabel: resolvedOptions.ariaLabel,
     canvas: canvas instanceof HTMLCanvasElement ? canvas : null,
     height,
     itemHeight,
-    layout: tree ? createTreeLayout({ itemHeight, sortedLeafNames, tree, width }) : null,
+    layout: tree ? createTreeLayout({ itemHeight, sortedLeafNames, tree, width: width - leafLabelSpace }) : null,
     renderResult,
     resolvedOptions,
     tree,
@@ -579,6 +611,85 @@ describe('PhylogeneticTree', () => {
     }
 
     expect(hasDarkPixelAround(rerenderedCanvas, leafA.labelX, toCanvasY(leafA.labelY), 8)).toBe(false);
+  });
+
+  test.each([
+    {
+      getLeafLabel: (nodeName: string) => nodeName === 'LeafA' ? 'WWWW' : 'iiiiii',
+      scenario: 'custom proportional labels',
+    },
+    {
+      getLeafLabel: undefined,
+      scenario: 'node names',
+    },
+  ])('reserves measured width and right padding for the widest $scenario', async ({ getLeafLabel }) => {
+    const { canvas, layout } = await renderTree({
+      getLeafLabel,
+      newick: '(LeafA:1,LeafB:1);',
+      shouldShowLeafLabels: true,
+    });
+
+    expect(canvas).toBeInstanceOf(HTMLCanvasElement);
+
+    if (!(canvas instanceof HTMLCanvasElement) || !layout) {
+      throw new Error('Expected a rendered tree canvas and computed layout.');
+    }
+
+    const context = canvas.getContext('2d');
+
+    if (!context) {
+      throw new Error('Expected the tree canvas to expose a 2D rendering context.');
+    }
+
+    context.font = TREE_FONT;
+    const labels = ['LeafA', 'LeafB'].map(nodeName => ({
+      label: getLeafLabel?.(nodeName) ?? nodeName,
+      nodeName,
+    }));
+    const widestLabel = labels.reduce((widest, current) => {
+      return context.measureText(current.label).width > context.measureText(widest.label).width ? current : widest;
+    });
+    const widestLabelWidth = context.measureText(widestLabel.label).width;
+    const lastCharacterWidth = context.measureText(widestLabel.label.at(-1) ?? '').width;
+    const widestLeaf = getLayoutNode(layout, widestLabel.nodeName);
+    const expectedRightPadding = LEAF_DOT_RADIUS;
+    const expectedDotX = DEFAULT_WIDTH - TREE_PADDING - widestLabelWidth - (3 * LEAF_DOT_RADIUS);
+    const expectedLastCharacterX = widestLeaf.dotX + (2 * LEAF_DOT_RADIUS) + widestLabelWidth - (lastCharacterWidth / 2);
+    const expectedLastCharacterY = toCanvasY(widestLeaf.y);
+
+    expect(widestLeaf.dotX).toBeCloseTo(expectedDotX);
+
+    await waitForCanvasPaint(canvas, () => {
+      return hasDarkPixelAround(canvas, expectedDotX, expectedLastCharacterY, 2) &&
+        hasDarkPixelAround(canvas, expectedLastCharacterX, expectedLastCharacterY, 12);
+    });
+
+    expect(hasDarkPixelAround(canvas, expectedDotX, expectedLastCharacterY, 2)).toBe(true);
+    expect(hasDarkPixelAround(canvas, expectedLastCharacterX, expectedLastCharacterY, 12)).toBe(true);
+    expect(DEFAULT_WIDTH - TREE_PADDING - expectedLastCharacterX - (lastCharacterWidth / 2)).toBeCloseTo(expectedRightPadding);
+  });
+
+  test('does not reserve label width when the displayed leaf labels are empty', async () => {
+    const { canvas, layout } = await renderTree({
+      getLeafLabel: () => '',
+      newick: '(LeafA:1,LeafB:1);',
+      shouldShowLeafLabels: true,
+    });
+
+    expect(canvas).toBeInstanceOf(HTMLCanvasElement);
+
+    if (!(canvas instanceof HTMLCanvasElement) || !layout) {
+      throw new Error('Expected a rendered tree canvas and computed layout.');
+    }
+
+    const leafB = getLayoutNode(layout, 'LeafB');
+    const rightmostDotX = DEFAULT_WIDTH - TREE_PADDING;
+
+    await waitForCanvasPaint(canvas, () => {
+      return hasDarkPixelAround(canvas, rightmostDotX, toCanvasY(leafB.y));
+    });
+
+    expect(hasDarkPixelAround(canvas, rightmostDotX, toCanvasY(leafB.y))).toBe(true);
   });
 
   test('syncs external scroll and imperative link state', async () => {
@@ -1362,6 +1473,7 @@ describe('PhylogeneticTree', () => {
 
   test('reports the internal zoom level guard when the initial zoom level is zero', async () => {
     const onError = vi.fn();
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const tree = parseTree(LARGE_TREE_NEWICK);
     const sortedLeafNames = NewickUtil.getSortedNames(tree);
     const ariaLabel = `Phylogenetic tree ${ariaLabelCounter++}`;
@@ -1384,5 +1496,7 @@ describe('PhylogeneticTree', () => {
     });
 
     await renderResult.unmount();
+
+    expect(consoleErrorSpy).toHaveBeenCalledTimes(1);
   });
 });

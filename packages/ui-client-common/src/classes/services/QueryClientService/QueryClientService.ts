@@ -19,7 +19,7 @@ export class QueryClientService<TQueryKey extends string = string> {
 
   public queryKeyDependencies: Record<TQueryKey, TQueryKey[]>;
 
-  public constructor(kwArgs: { config: Pick<ConfigBase, 'queryClient'>; queryKeyDependencies: Array<Record<TQueryKey, TQueryKey[]>> }) {
+  public constructor(kwArgs: { config: Pick<ConfigBase, 'queryClient'>; queryKeyDependencies: Array<Partial<Record<TQueryKey, TQueryKey[]>>> }) {
     this.queryKeyDependencies = QueryClientService.mergeQueryKeyDependencies<TQueryKey>(kwArgs.queryKeyDependencies);
     const queryCache = new QueryCache({});
     const mutationCache = new MutationCache({});
@@ -41,10 +41,13 @@ export class QueryClientService<TQueryKey extends string = string> {
     this.queryClient = queryClient;
   }
 
-  private static mergeQueryKeyDependencies<TQueryKey extends string>(dependencies: Array<Record<TQueryKey, TQueryKey[]>>): Record<TQueryKey, TQueryKey[]> {
+  private static mergeQueryKeyDependencies<TQueryKey extends string>(dependencies: Array<Partial<Record<TQueryKey, TQueryKey[]>>>): Record<TQueryKey, TQueryKey[]> {
     const merged: Record<TQueryKey, TQueryKey[]> = {} as Record<TQueryKey, TQueryKey[]>;
     dependencies.forEach(dependency => {
-      Object.entries<TQueryKey[]>(dependency).forEach(([key, value]) => {
+      Object.entries<TQueryKey[] | undefined>(dependency).forEach(([key, value]) => {
+        if (!value) {
+          throw new Error(`Missing query-key dependencies for '${key}'.`);
+        }
         if (!merged[key as TQueryKey]) {
           merged[key as TQueryKey] = [];
         }

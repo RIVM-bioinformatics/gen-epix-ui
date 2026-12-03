@@ -43,14 +43,14 @@ description: >-
 - Preserve unrelated user changes and existing public APIs. Use the owning
   package's existing Vitest, TypeScript, and ESLint configuration rather than
   introducing new test infrastructure.
-- This skill may make a minimal production fix when tests or monorepo
-  validation expose a confirmed defect or an affected caller. Keep the public
-  API and all behavior outside the confirmed defect backward-compatible; do not
+- This skill may make a minimal production fix when tests or focused package
+  checks expose a confirmed defect or an affected caller. Keep the public API
+  and all behavior outside the confirmed defect backward-compatible; do not
   change implementation merely to match an incorrect test expectation or reach
-  coverage. After creating all requested tests, run `pnpm run validate` from
-  the repository root. If it fails because another package needs to adapt,
-  update that package with a backward-compatible fix and rerun validation until
-  it passes.
+  coverage. Validate the owning package and any other packages directly
+  affected by the change; do not run repository-wide validation by default.
+  Run root `pnpm run validate` only when the user explicitly requests it or a
+  required release/CI gate calls for it.
 - Never silently introduce a backward-incompatible change. If a necessary fix
   would break a public API or existing supported behavior, stop and ask the
   user to approve that specific change before implementing it. In the final
@@ -370,11 +370,12 @@ Do not commit generated `coverage/` output. Run the package's broader
 `test-run` only when the request requires suite-level validation or when the
 focused change affects shared test infrastructure.
 
-After all requested tests have been created or updated, run `pnpm run validate`
-from the repository root. If validation identifies affected callers or
-implementations in other monorepo packages, fix them without breaking existing
-public contracts and rerun `pnpm run validate`. Do not report the task complete
-until the root validation passes.
+After all requested tests have been created or updated, run focused validation
+for each owning package. If a check identifies an affected caller or
+implementation in another package, fix it without breaking existing public
+contracts and validate that affected package. Do not run root
+`pnpm run validate` unless the user explicitly requests repository-wide
+validation or a required release/CI gate calls for it.
 
 ## Final Checklist
 
@@ -406,8 +407,10 @@ until the root validation passes.
 - The verbose focused run has no `stderr |` or `stdout |` output, no `Uncaught`
   errors, and no "same key" or "two children" warnings. The only exceptions are
   output asserted with a spy and intentional output listed in the final summary.
-- Root `pnpm run validate` passes after all requested tests and any
-  backward-compatible monorepo fixes are complete.
+- Focused validation passes for the owning package and any other packages
+  directly affected by implementation changes.
+- Repository-wide validation is run only when explicitly requested or required
+  by a release/CI gate.
 - No unrelated files, generated reports, package metadata, or configuration
   were changed.
 - Production changes are listed in the final summary, with all

@@ -484,7 +484,10 @@ describe('dashboard data and filters', () => {
     expect(getStratification.mock.calls[0]?.[0].col?.id).toBe('column-1');
   });
 
-  it('updates the tree when a phylogenetic tree is returned', () => {
+  it.each([
+    { fallbackDistance: 10, protocolId: 'protocol-1' },
+    { fallbackDistance: undefined, protocolId: null },
+  ])('updates the tree using protocol $protocolId fallback distance', ({ fallbackDistance, protocolId }) => {
     const { store } = createDashboardHarness();
     const parsedTree = createTreeNode('parsed');
     const sanitizedTree = createTreeNode('sanitized');
@@ -497,14 +500,14 @@ describe('dashboard data and filters', () => {
     vi.spyOn(treeService, 'createTreeAddresses').mockReturnValue({});
     const response: CaseDbPhylogeneticTree = {
       newick_repr: '(case-1,case-2)root;',
-      protocol_id: 'protocol-1',
+      protocol_id: protocolId,
       tree_algorithm_code: CaseDbTreeAlgorithmType.NJ,
     };
 
     store.getState().setPhylogeneticTreeResponse(response);
 
     expect(parse).toHaveBeenCalledWith(response.newick_repr);
-    expect(sanitizeTree).toHaveBeenCalledWith(parsedTree, 10);
+    expect(sanitizeTree).toHaveBeenCalledWith(parsedTree, fallbackDistance);
     expect(getSortedNames).toHaveBeenCalledWith(sanitizedTree);
     expect(store.getState().newick).toBe(response.newick_repr);
     expect(store.getState().sortedIds).toEqual(['case-1', 'case-2']);

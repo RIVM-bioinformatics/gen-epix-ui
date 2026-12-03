@@ -30,12 +30,12 @@ import { useArray } from '@gen-epix/ui-core/hooks/useArray';
 import { GenericForm } from '@gen-epix/ui-core-form/components/helpers/GenericForm';
 import type { FormFieldDefinition } from '@gen-epix/ui-core-form/models/form.models';
 import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.models';
+import { useDataCollectionOptionsQuery } from '@gen-epix/ui-client-common/dataHooks/useDataCollectionsQuery';
 
 import {
   useCaseTypeOptionsQuery,
   useCaseTypesQuery,
 } from '../../../dataHooks/useCaseTypesQuery';
-import { useDataCollectionOptionsQuery } from '../../../dataHooks/useDataCollectionsQuery';
 import { useColsQuery } from '../../../dataHooks/useColsQuery';
 import { UploadUtil } from '../../../utils/UploadUtil';
 import { UploadStoreContext } from '../../../stores/uploadStore';

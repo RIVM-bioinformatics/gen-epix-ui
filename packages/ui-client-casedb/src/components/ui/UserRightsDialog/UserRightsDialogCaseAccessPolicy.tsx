@@ -23,6 +23,10 @@ import {
 import { TableUtil } from '@gen-epix/ui-client-common/utils/TableUtil';
 import { useInitializeTableStore } from '@gen-epix/ui-client-common/hooks/useInitializeTableStore';
 import { useArray } from '@gen-epix/ui-core/hooks/useArray';
+import {
+  useDataCollectionOptionsQuery,
+  useDataCollectionsMapQuery,
+} from '@gen-epix/ui-client-common/dataHooks/useDataCollectionsQuery';
 
 import { useOrganizationAccessCasePoliciesQuery } from '../../../dataHooks/useOrganizationAccessCasePoliciesQuery';
 import { useUserAccessCasePoliciesQuery } from '../../../dataHooks/useUserAccessCasePoliciesQuery';
@@ -30,10 +34,6 @@ import { useCaseTypeSetMembersQuery } from '../../../dataHooks/useCaseTypeSetMem
 import { useCaseTypeMapQuery } from '../../../dataHooks/useCaseTypesQuery';
 import { useColMapQuery } from '../../../dataHooks/useColsQuery';
 import { useColSetMembersQuery } from '../../../dataHooks/useColSetMembersQuery';
-import {
-  useDataCollectionOptionsQuery,
-  useDataCollectionsMapQuery,
-} from '../../../dataHooks/useDataCollectionsQuery';
 
 export type UserRightsDialogCaseAccessPolicyProps = {
   readonly user: CaseDbUser;

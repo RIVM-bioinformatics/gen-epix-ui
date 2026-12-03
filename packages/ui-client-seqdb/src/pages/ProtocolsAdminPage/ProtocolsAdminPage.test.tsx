@@ -93,7 +93,8 @@ const openCreateDialogWithRequiredFields = async (screen: Awaited<ReturnType<typ
   await screen.getByRole('textbox', { name: 'Name' }).fill('New protocol');
   await screen.getByRole('combobox', { name: 'Protocol type' }).click();
   await screen.getByRole('option', { exact: true, name: 'SEQUENCING' }).click();
-  await screen.getByRole('switch', { name: 'Integer distance' }).click();
+  await screen.getByRole('combobox', { name: 'Integer distance' }).click();
+  await screen.getByRole('option', { exact: true, name: 'Yes' }).click();
 };
 
 describe('ProtocolsAdminPage', () => {
@@ -197,7 +198,8 @@ describe('ProtocolsAdminPage', () => {
 
     await screen.getByRole('combobox', { name: 'Protocol type' }).click();
     await screen.getByRole('option', { exact: true, name: 'SEQUENCING' }).click();
-    await screen.getByRole('switch', { name: 'Integer distance' }).click();
+    await screen.getByRole('combobox', { name: 'Integer distance' }).click();
+    await screen.getByRole('option', { exact: true, name: 'Yes' }).click();
     await screen.getByRole('button', { name: 'Save' }).click();
     await expect.poll(() => postBodies.length).toBe(1);
   });

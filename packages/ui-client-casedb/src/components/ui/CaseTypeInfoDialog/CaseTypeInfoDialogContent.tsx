@@ -15,13 +15,13 @@ import type { WithDialogRenderProps } from '@gen-epix/ui-core-components/hoc/wit
 import { ResponseHandler } from '@gen-epix/ui-client-common/components/ui/ResponseHandler';
 import { useArray } from '@gen-epix/ui-core/hooks/useArray';
 import { RichTextEditorContent } from '@gen-epix/ui-core-form/components/fields/RichTextEditor';
-
-import type { CaseTypeAbacContext } from '../../../context/caseTypeAbac';
-import { CaseTypeAbacContextProvider } from '../../../context/caseTypeAbac';
 import {
   useDataCollectionsMapQuery,
   useDataCollectionsQuery,
-} from '../../../dataHooks/useDataCollectionsQuery';
+} from '@gen-epix/ui-client-common/dataHooks/useDataCollectionsQuery';
+
+import type { CaseTypeAbacContext } from '../../../context/caseTypeAbac';
+import { CaseTypeAbacContextProvider } from '../../../context/caseTypeAbac';
 import { useDiseasesMapQuery } from '../../../dataHooks/useDiseasesQuery';
 import { useEtiologicalAgentsMapQuery } from '../../../dataHooks/useEtiologicalAgentsQuery';
 import { DashboardStoreContext } from '../../../stores/dashboardStore';

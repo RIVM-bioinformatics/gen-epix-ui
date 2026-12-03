@@ -15,10 +15,7 @@ import { createElement } from 'react';
 import type { PropsWithChildren } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { I18nextProvider } from 'react-i18next';
-import {
-  CaseDbCaseApi,
-  CaseDbOrganizationApi,
-} from '@gen-epix/api-casedb';
+import { CaseDbCaseApi } from '@gen-epix/api-casedb';
 import type {
   CaseDbCaseTypeSet,
   CaseDbCaseTypeSetCategory,
@@ -105,8 +102,7 @@ const createHookContext = ({
     },
     queryKeyDependencies: [],
   });
-  container.registerInstance(API_ORGANIZATION_TOKEN, { usersGetAll } as unknown as CommonDbOrganizationApi);
-  container.registerInstance(CaseDbOrganizationApi, { dataCollectionsGetAll } as unknown as CaseDbOrganizationApi);
+  container.registerInstance(API_ORGANIZATION_TOKEN, { dataCollectionsGetAll, usersGetAll } as unknown as CommonDbOrganizationApi);
   container.registerInstance(CaseDbCaseApi, { caseTypeSetCategoriesGetAll, caseTypeSetsGetAll } as unknown as CaseDbCaseApi);
 
   const wrapper = ({ children }: PropsWithChildren) => createElement(

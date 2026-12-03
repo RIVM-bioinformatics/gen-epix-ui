@@ -63,7 +63,7 @@ export class TableUtil {
     }
 
     // Frozen columns cannot be hidden, so settings that hide them are invalid
-    const frozenColumnIds = new Set((tableColumns ?? []).filter(c => c.frozen).map(c => c.id));
+    const frozenColumnIds = new Set(tableColumns.filter(c => c.frozen).map(c => c.id));
     return columnVisualSettings.every(c => !frozenColumnIds.has(c.id) || c.isVisible);
   }
 
@@ -631,10 +631,8 @@ export class TableUtil {
       let insertIndex = 0;
       for (let precedingIndex = columnIndex - 1; precedingIndex >= 0; precedingIndex--) {
         const settingIndex = reconciledSettings.findIndex(s => s.id === tableColumns[precedingIndex].id);
-        if (settingIndex !== -1) {
-          insertIndex = settingIndex + 1;
-          break;
-        }
+        insertIndex = settingIndex + 1;
+        break;
       }
       reconciledSettings.splice(insertIndex, 0, TableUtil.createInitialVisualColumnSettings([tableColumn])[0]);
     });

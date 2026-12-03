@@ -21,6 +21,7 @@ import { API_ORGANIZATION_TOKEN } from '../../constants/api.constants';
 
 import {
   useUserOptionsQuery,
+  useUserQuery,
   useUsersMapQuery,
   useUsersQuery,
 } from './useUsersQuery';
@@ -50,7 +51,10 @@ const createHookContext = (users: TestUser[]) => {
   const usersGetAll = vi.fn(
     async (_limit: null | number, _offset: null | number, _options: { signal: AbortSignal }) => Promise.resolve({ data: users }),
   );
-  const api = { usersGetAll };
+  const usersGetOne = vi.fn(
+    async (_userId: string, { signal }: { signal: AbortSignal }) => Promise.resolve({ data: users[0], signal }),
+  );
+  const api = { usersGetAll, usersGetOne };
   const queryClientService = new QueryClientService({
     config: {
       queryClient: {
@@ -70,7 +74,7 @@ const createHookContext = (users: TestUser[]) => {
   );
 
   return {
-    api: { usersGetAll },
+    api: { usersGetAll, usersGetOne },
     dispose: () => queryClientService.queryClient.clear(),
     wrapper,
   };
@@ -123,6 +127,39 @@ describe('useUsersQuery', () => {
     });
 
     expect(result.current.error).toBe(error);
+
+    unmount();
+    dispose();
+  });
+});
+
+describe('useUserQuery', () => {
+  it('loads one user with an abort signal', async () => {
+    const user = { email: 'ada@example.test', id: 'user-1', name: 'Ada' };
+    const { api, dispose, wrapper } = createHookContext([user]);
+    const { result, unmount } = renderHook(() => useUserQuery('user-1'), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.data).toEqual(user);
+    });
+
+    expect(api.usersGetOne).toHaveBeenCalledOnce();
+    expect(api.usersGetOne.mock.calls[0]?.[0]).toBe('user-1');
+    expect(api.usersGetOne.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
+
+    unmount();
+    dispose();
+  });
+
+  it('exposes single-user API errors', async () => {
+    const { api, dispose, wrapper } = createHookContext([]);
+    const error = new Error('User unavailable');
+    api.usersGetOne.mockImplementation(async () => Promise.reject(error));
+    const { result, unmount } = renderHook(() => useUserQuery('user-1'), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.error).toBe(error);
+    });
 
     unmount();
     dispose();

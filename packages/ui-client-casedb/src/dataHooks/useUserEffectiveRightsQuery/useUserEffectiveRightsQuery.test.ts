@@ -12,23 +12,13 @@ import {
 import type {
   CaseDbOrganizationAccessCasePolicy,
   CaseDbOrganizationShareCasePolicy,
-  CaseDbUser,
   CaseDbUserAccessCasePolicy,
   CaseDbUserShareCasePolicy,
 } from '@gen-epix/api-casedb';
-import { CaseDbOrganizationApi } from '@gen-epix/api-casedb';
+import type { CommonDbUser } from '@gen-epix/api-commondb';
 import type { Loadable } from '@gen-epix/ui-client-common/models/data-hooks.models';
-import { container } from 'tsyringe';
 
 import { useUserEffectiveRightsQuery } from './useUserEffectiveRightsQuery';
-
-type UserItemQueryArgs = {
-  baseQueryKey: string;
-  itemId: string;
-  useQueryOptions: {
-    queryFn: (context: { signal: AbortSignal }) => Promise<CaseDbUser>;
-  };
-};
 
 const mocks = vi.hoisted(() => ({
   assembleUserEffectiveRights: vi.fn(),
@@ -39,15 +29,15 @@ const mocks = vi.hoisted(() => ({
   useColSetMembersQuery: vi.fn(),
   useDataCollectionOptionsQuery: vi.fn(),
   useDataCollectionsMapQuery: vi.fn(),
-  useItemQuery: vi.fn<(options: UserItemQueryArgs) => unknown>(),
   useOrganizationAccessCasePoliciesQuery: vi.fn(),
   useOrganizationShareCasePoliciesQuery: vi.fn(),
   useUserAccessCasePoliciesQuery: vi.fn(),
+  useUserQuery: vi.fn(),
   useUserShareCasePoliciesQuery: vi.fn(),
 }));
 
-vi.mock('@gen-epix/ui-client-common/hooks/useItemQuery', () => ({
-  useItemQuery: mocks.useItemQuery,
+vi.mock('@gen-epix/ui-client-common/dataHooks/useUsersQuery', () => ({
+  useUserQuery: mocks.useUserQuery,
 }));
 vi.mock('../useColSetMembersQuery', () => ({
   useColSetMembersQuery: mocks.useColSetMembersQuery,
@@ -62,7 +52,7 @@ vi.mock('../useCaseTypeSetsQuery', () => ({
   useCaseTypeSetNameFactory: mocks.useCaseTypeSetNameFactory,
   useCaseTypeSetsMapQuery: mocks.useCaseTypeSetsMapQuery,
 }));
-vi.mock('../useDataCollectionsQuery', () => ({
+vi.mock('@gen-epix/ui-client-common/dataHooks/useDataCollectionsQuery', () => ({
   useDataCollectionOptionsQuery: mocks.useDataCollectionOptionsQuery,
   useDataCollectionsMapQuery: mocks.useDataCollectionsMapQuery,
 }));
@@ -144,7 +134,7 @@ const createUserSharePolicy = (userId: string): CaseDbUserShareCasePolicy => ({
   user_id: userId,
 });
 
-const createUser = (): CaseDbUser => ({
+const createUser = (): CommonDbUser => ({
   id: 'user-1',
   organization_id: 'organization-1',
   roles: [],
@@ -159,7 +149,7 @@ const selectResult = <TItem>(
   data: select ? select(items) : items,
 });
 
-const configureHooks = (user: CaseDbUser | undefined, userLoading = false, colSetMembersError: Error | null = null): void => {
+const configureHooks = (user: CommonDbUser | undefined, userLoading = false, colSetMembersError: Error | null = null): void => {
   const organizationAccessPolicies = [
     createOrganizationAccessPolicy('organization-1'),
     createOrganizationAccessPolicy('organization-2'),
@@ -177,7 +167,7 @@ const configureHooks = (user: CaseDbUser | undefined, userLoading = false, colSe
     createUserSharePolicy('user-2'),
   ];
 
-  mocks.useItemQuery.mockReturnValue({
+  mocks.useUserQuery.mockReturnValue({
     ...loadable({ isLoading: userLoading }),
     data: user,
   });
@@ -218,7 +208,6 @@ const configureHooks = (user: CaseDbUser | undefined, userLoading = false, colSe
 
 afterEach(() => {
   vi.clearAllMocks();
-  container.clearInstances();
 });
 
 describe('useUserEffectiveRightsQuery', () => {
@@ -238,37 +227,26 @@ describe('useUserEffectiveRightsQuery', () => {
     act(() => unmount());
   });
 
-  it('fetches the requested user with the query abort signal', async () => {
+  it('loads the requested user through the shared user hook', () => {
     const user = createUser();
-    const usersGetOne = vi.fn(async (_userId: string, { signal }: { signal: AbortSignal }) => Promise.resolve({ data: user, signal }));
-    container.registerInstance(CaseDbOrganizationApi, { usersGetOne } as unknown as CaseDbOrganizationApi);
-    configureHooks(undefined, true);
+    configureHooks(user);
     const { unmount } = renderHook(() => useUserEffectiveRightsQuery('user-1'));
-    const itemQueryArgs = mocks.useItemQuery.mock.calls[0]?.[0];
-    if (!itemQueryArgs) {
-      throw new Error('Expected useItemQuery to be called');
-    }
-    const signal = new AbortController().signal;
 
-    await expect(itemQueryArgs.useQueryOptions.queryFn({ signal })).resolves.toEqual(user);
-    expect(usersGetOne).toHaveBeenCalledWith('user-1', { signal });
+    expect(mocks.useUserQuery).toHaveBeenCalledExactlyOnceWith('user-1');
 
     act(() => unmount());
   });
 
-  it('propagates user API failures from its query function', async () => {
+  it('propagates errors from the shared user hook', () => {
     const error = new Error('User unavailable');
-    const usersGetOne = vi.fn().mockRejectedValue(error);
-    container.registerInstance(CaseDbOrganizationApi, { usersGetOne } as unknown as CaseDbOrganizationApi);
-    configureHooks(undefined, true);
-    const { unmount } = renderHook(() => useUserEffectiveRightsQuery('user-1'));
-    const itemQueryArgs = mocks.useItemQuery.mock.calls[0]?.[0];
-    if (!itemQueryArgs) {
-      throw new Error('Expected useItemQuery to be called');
-    }
+    configureHooks(undefined);
+    mocks.useUserQuery.mockReturnValue({
+      ...loadable({ error }),
+      data: undefined,
+    });
+    const { result, unmount } = renderHook(() => useUserEffectiveRightsQuery('user-1'));
 
-    await expect(itemQueryArgs.useQueryOptions.queryFn({ signal: new AbortController().signal })).rejects.toBe(error);
-
+    expect(result.current.error).toBe(error);
     act(() => unmount());
   });
 
