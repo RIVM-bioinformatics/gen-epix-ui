@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 import {
+  afterEach,
   describe,
   expect,
   it,
@@ -17,6 +18,8 @@ import {
 import { userEvent } from 'vitest/browser';
 
 import { BackendVersionService } from '../../../classes/services/BackendVersionService';
+import { AuthorizationService } from '../../../classes/services/AuthorizationService';
+import { createUser } from '../../../test/fixtures/users';
 import {
   mockApiRequest,
   renderComponent,
@@ -61,6 +64,10 @@ const setBackendVersion = (version: string) => {
 };
 
 describe('InfoMenu', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('renders nothing while no anchor element is provided', async () => {
     const screen = await renderComponent(
       <InfoMenu
@@ -138,8 +145,58 @@ describe('InfoMenu', () => {
     await expect.element(screen.getByText('Licenses', { exact: true })).toBeVisible();
   });
 
-  it('copies the version information to the clipboard and shows a confirmation icon', async () => {
+  it.each([
+    {
+      email: 'jane@example.test',
+      expectedEmail: 'jane@example.test',
+      expectedKey: 'jdoe',
+      key: 'jdoe',
+      scenario: 'a user key and email are available',
+      userIsAuthenticated: true,
+    },
+    {
+      email: null,
+      expectedEmail: '-',
+      expectedKey: 'jdoe',
+      key: 'jdoe',
+      scenario: 'only a user key is available',
+      userIsAuthenticated: true,
+    },
+    {
+      email: 'jane@example.test',
+      expectedEmail: 'jane@example.test',
+      expectedKey: '-',
+      key: null,
+      scenario: 'only an email is available',
+      userIsAuthenticated: true,
+    },
+    {
+      email: null,
+      expectedEmail: '-',
+      expectedKey: '-',
+      key: null,
+      scenario: 'neither a user key nor an email is available',
+      userIsAuthenticated: true,
+    },
+    {
+      email: null,
+      expectedEmail: '-',
+      expectedKey: '-',
+      key: null,
+      scenario: 'no user is authenticated',
+      userIsAuthenticated: false,
+    },
+  ])('copies developer information when $scenario', async ({
+    email,
+    expectedEmail,
+    expectedKey,
+    key,
+    userIsAuthenticated,
+  }) => {
     const writeTextSpy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+    if (userIsAuthenticated) {
+      container.resolve(AuthorizationService).user = createUser({ email, key });
+    }
     const screen = await renderComponent(
       <InfoMenuHarness onClose={vi.fn()} />,
       {
@@ -150,14 +207,15 @@ describe('InfoMenu', () => {
     );
 
     await screen.getByText('Open info').click();
-    await screen.getByText('Copy version information to clipboard').click();
+    await screen.getByText('Copy developer information to clipboard').click();
 
     await expect.element(screen.getByTestId('DoneIcon')).toBeVisible();
     expect(writeTextSpy).toHaveBeenCalledTimes(1);
     expect(writeTextSpy.mock.calls[0]?.[0]).toContain('Frontend version: 4.5.6-frontend');
+    expect(writeTextSpy.mock.calls[0]?.[0]).toContain(`User key: ${expectedKey}`);
+    expect(writeTextSpy.mock.calls[0]?.[0]).toContain(`User email: ${expectedEmail}`);
     expect(writeTextSpy.mock.calls[0]?.[0]).toContain('URL: ');
 
     await expect.element(screen.getByTestId('ContentCopyIcon'), { timeout: 4000 }).toBeVisible();
-    writeTextSpy.mockRestore();
   });
 });

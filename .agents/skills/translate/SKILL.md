@@ -2,15 +2,14 @@
 name: translate
 description: >-
   Run the add-missing-translations package script, translate missing locale JSON
-   values marked with the ⚠ missing translation marker, and leave changes
-   unstaged. Use when asked to fill missing translations, resolve ⚠ translation
-   markers, or update locale JSON.
+  values marked with the ⚠ missing translation marker. Use when asked to fill
+  missing translations, resolve ⚠ translation markers, or update locale JSON.
 ---
 
 # Translate Missing Translations
 
-Fill missing translation placeholders in locale JSON files without staging any
-changes.
+Fill missing translation placeholders in locale JSON files. Do not use Git
+commands in this workflow; review the locale files directly.
 
 ## Workflow
 
@@ -61,21 +60,12 @@ changes.
    Run root `pnpm run validate` only when the user explicitly requests it or a
    required release/CI gate calls for it.
 
-6. Review the modified locale JSON files without staging them:
-
-   ```sh
-   git --no-pager diff -- '**/locale/*.json'
-   ```
-
-7. Confirm the worktree changes are left unstaged:
-
-   ```sh
-   git status --short
-   ```
+6. Review the modified locale JSON files directly to confirm that the
+   translations are correct, the JSON structure is preserved, and no
+   placeholders remain.
 
 ## Notes
 
 - Use `pnpm`, not `npm` or `yarn`, in this repository.
 - If `pnpm run add-missing-translations` rewrites files, inspect those changes
   before translating markers.
-- Do not run `git add` or otherwise stage translation changes in this workflow.

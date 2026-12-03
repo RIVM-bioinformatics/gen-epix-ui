@@ -23,6 +23,7 @@ import { StringUtil } from '@gen-epix/ui-core/utils/StringUtil';
 
 import type { LicensesDialogRefMethods } from '../LicensesDialog';
 import { LicensesDialog } from '../LicensesDialog';
+import { AuthorizationService } from '../../../classes/services/AuthorizationService';
 import { BackendVersionService } from '../../../classes/services/BackendVersionService';
 import { useConfig } from '../../../hooks/useConfig';
 
@@ -42,9 +43,17 @@ export const InfoMenu = ({ anchorElement, onClose }: InfoMenuProps): ReactElemen
     licensesDialogRef.current.open();
   }, []);
 
-  const onCopyVersionInformationButtonClick = useCallback(async () => {
-    const versionInformation = `Frontend version: ${config.getSoftwareVersion()}\nBackend version: ${container.resolve(BackendVersionService).version}\nURL: ${window.location.href}\nDate/time: ${new Date().toISOString()}`;
-    await navigator.clipboard.writeText(versionInformation);
+  const onCopyDeveloperInformationButtonClick = useCallback(async () => {
+    const user = container.resolve(AuthorizationService).user;
+    const developerInformation = [
+      `Frontend version: ${config.getSoftwareVersion()}`,
+      `Backend version: ${container.resolve(BackendVersionService).version}`,
+      `User key: ${user?.key ?? '-'}`,
+      `User email: ${user?.email ?? '-'}`,
+      `URL: ${window.location.href}`,
+      `Date/time: ${new Date().toISOString()}`,
+    ].join('\n');
+    await navigator.clipboard.writeText(developerInformation);
     setIsCopied(true);
     setTimeout(() => setIsCopied(false), 2000);
   }, [config]);
@@ -108,13 +117,13 @@ export const InfoMenu = ({ anchorElement, onClose }: InfoMenuProps): ReactElemen
           divider
         >
           <ListItemButton
-            onClick={onCopyVersionInformationButtonClick}
+            onClick={onCopyDeveloperInformationButtonClick}
           >
             <ListItemIcon>
               {isCopied ? <DoneIcon color={'success'} /> : <ContentCopyIcon color={'secondary'} />}
             </ListItemIcon>
             <ListItemText
-              primary={t`Copy version information to clipboard`}
+              primary={t`Copy developer information to clipboard`}
               slotProps={{
                 primary: {
                   sx: {
