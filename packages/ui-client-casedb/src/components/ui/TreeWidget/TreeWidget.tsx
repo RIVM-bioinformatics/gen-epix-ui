@@ -24,7 +24,10 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 import { useDebouncedCallback } from 'use-debounce';
-import type { CaseDbRetrievePhylogeneticTreeRequestBody } from '@gen-epix/api-casedb';
+import type {
+  CaseDbCaseSeqDistance,
+  CaseDbRetrievePhylogeneticTreeRequestBody,
+} from '@gen-epix/api-casedb';
 import { CaseDbCaseApi } from '@gen-epix/api-casedb';
 import type { MenuItemData } from '@gen-epix/ui-core-components/models/nested-menu.models';
 import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
@@ -38,6 +41,7 @@ import type {
   PhylogeneticTreeRef,
   PhylogeneticTreeViewState,
 } from '@gen-epix/ui-phylogenetic-tree/components/PhylogeneticTree';
+import { DistanceLabelUtil } from '@gen-epix/ui-phylogenetic-tree/utils/DistanceLabelUtil';
 import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
 
 import { EventBusService } from '../../../classes/services/EventBusService';
@@ -119,6 +123,24 @@ export const TreeWidget = () => {
     };
   }, [dashboardStore]);
 
+  const maxBranchLength = tree?.maxBranchLength?.toNumber();
+
+  // Rounds the distances to the precision of the edge labels and computes the widest label once, so leaf labels can be padded to align.
+  const selectSeqDistancesForReferenceCaseId = useCallback((data: CaseDbCaseSeqDistance[]) => {
+    const referenceCase = data.find(x => x.id === referenceCaseId);
+    if (!referenceCase?.distances) {
+      return undefined;
+    }
+    const distances: Record<string, number> = {};
+    let maxLabelLength = t`Ref.`.length;
+    for (const [leafId, distance] of Object.entries(referenceCase.distances)) {
+      const roundedDistance = DistanceLabelUtil.roundDistance(distance, maxBranchLength);
+      distances[leafId] = roundedDistance;
+      maxLabelLength = Math.max(maxLabelLength, String(roundedDistance).length);
+    }
+    return { distances, maxLabelLength };
+  }, [maxBranchLength, referenceCaseId, t]);
+
   const { data: seqDistancesForReferenceCaseId, error: seqDistancesForReferenceCaseIdError, isLoading: isSeqDistancesForReferenceCaseIdLoading } = useQueryMemo({
     enabled: baseData.length > 0 && !!referenceCaseId,
     queryFn: async ({ signal }) => {
@@ -131,7 +153,7 @@ export const TreeWidget = () => {
       return response.data;
     },
     queryKey: container.resolve(QueryClientService).getGenericKey(CASEDB_QUERY_KEY.XXX_RETRIEVE_SEQ_DISTANCES_BY_CASES, baseData.map(x => x.id)),
-    select: (data) => data.find(x => x.id === referenceCaseId)?.distances,
+    select: selectSeqDistancesForReferenceCaseId,
   });
 
   const sortedLeafNames = useMemo(() => {
@@ -399,17 +421,23 @@ export const TreeWidget = () => {
   }, [extraLeafInfoId, baseData, completeCaseType.id]);
 
 
-  const getLeafLabel = useCallback((leafId: string) => {
+  // Labels only exist while a reference case with distances is selected; without them no leaf labels are shown
+  const getLeafLabel = useMemo(() => {
     if (!seqDistancesForReferenceCaseId) {
-      return '-';
+      return undefined;
     }
-    if (leafId === referenceCaseId) {
-      return t`Ref.`;
-    }
-    if (isNaN(seqDistancesForReferenceCaseId?.[leafId])) {
-      return '?';
-    }
-    return t('{{distance}}', { distance: seqDistancesForReferenceCaseId[leafId] });
+    return (leafId: string) => {
+      let label: string;
+      if (leafId === referenceCaseId) {
+        label = t`Ref.`;
+      } else if (isNaN(seqDistancesForReferenceCaseId.distances[leafId])) {
+        label = '?';
+      } else {
+        label = t('{{distance}}', { distance: seqDistancesForReferenceCaseId.distances[leafId] });
+      }
+      // Figure spaces are as wide as digits, so left padding with them keeps the numbers aligned
+      return label.padStart(seqDistancesForReferenceCaseId.maxLabelLength, '\u2007');
+    };
   }, [referenceCaseId, seqDistancesForReferenceCaseId, t]);
 
   const onUseAsReferenceCaseMenuItemClick = useCallback((onMenuClose: () => void) => {

@@ -1,7 +1,6 @@
 import { Decimal } from 'decimal.js';
 import first from 'lodash/first';
 import last from 'lodash/last';
-import round from 'lodash/round';
 import { singleton } from 'tsyringe';
 import { NumberUtil } from '@gen-epix/ui-core/utils/NumberUtil';
 
@@ -10,6 +9,7 @@ import type {
   TreeNode,
   TreePathProperties,
 } from '../../../models/tree.models';
+import { DistanceLabelUtil } from '../../../utils/DistanceLabelUtil';
 
 type NodeAssemblyResult = {
   firstLeafY: number;
@@ -1318,14 +1318,13 @@ export class TreeService {
    * @returns A rounded numeric string, or `null` if the label should be hidden.
    */
   private getDistanceLabel(treeAssemblyContext: TreeAssemblyContext, branchLength: Decimal): string {
-    const labelPrecision = treeAssemblyContext.rootNode.maxBranchLength ? Math.max(1, 4 - String(Math.round(treeAssemblyContext.rootNode.maxBranchLength.toNumber())).length) : null;
     if (!treeAssemblyContext.rootNode.maxBranchLength || treeAssemblyContext.rootNode.maxBranchLength.toNumber() === 0 || !branchLength || branchLength.toNumber() === 0) {
       return null;
     }
     if (branchLength.div(treeAssemblyContext.rootNode.maxBranchLength).mul(100).lessThan(treeAssemblyContext.minimumDistancePercentageToShowLabel)) {
       return null;
     }
-    const roundedValue = round(branchLength.toNumber(), labelPrecision);
+    const roundedValue = DistanceLabelUtil.roundDistance(branchLength.toNumber(), treeAssemblyContext.rootNode.maxBranchLength.toNumber());
     return roundedValue === 0 ? '' : String(roundedValue);
   }
 
