@@ -188,6 +188,8 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
     vertical: !isNaN(initialViewState?.verticalScrollPosition) ? initialViewState.verticalScrollPosition : 0,
   }), [initialViewState]);
 
+  console.log({ shouldShowLeafLabels });
+
   const treeCanvasWidth = width;
   const treeCanvasHeight = Math.max(0, height - headerHeight);
   const combinedCanvasHeight = Math.max(0, height);

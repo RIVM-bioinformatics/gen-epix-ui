@@ -513,6 +513,35 @@ describe('TreeWidget', () => {
     eventBus.removeEventListener('openCaseInfoDialog', openCaseInfoListener);
   }, 120_000);
 
+  it('sends the genetic distance col of the tree when a leaf is used as reference', async () => {
+    const completeCaseType = createTreeCompleteCaseType();
+    const seqDistancesRequestBodies: Record<string, unknown>[] = [];
+    mockApiRequest('POST', '/v1/retrieve/seq_distances_by_cases', async (request) => {
+      seqDistancesRequestBodies.push(await request.json() as Record<string, unknown>);
+      return Response.json([]);
+    });
+    const { screen } = await renderTreeWidget({
+      cases: THREE_CASES,
+      completeCaseType,
+      treeResponder: () => Response.json({ newick_repr: NESTED_NEWICK, protocol_id: 'gdp-snp' }),
+    });
+    await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
+    const canvas = screen.getByRole('figure', { name: TREE_FIGURE_NAME }).element() as HTMLCanvasElement;
+
+    const useAsReferenceItem = await openTreeMenuItemBySweep(canvas, 'Use as reference');
+    useAsReferenceItem.click();
+
+    await vi.waitFor(() => {
+      expect(seqDistancesRequestBodies).toHaveLength(1);
+    });
+    expect(seqDistancesRequestBodies[0]).toMatchObject({
+      case_type_id: completeCaseType.id,
+      filter_other_cases: true,
+      genetic_distance_col_id: SNP_COL_ID,
+    });
+    expect((seqDistancesRequestBodies[0].case_ids as string[]).sort()).toEqual(['row-a', 'row-b', 'row-c']);
+  }, 120_000);
+
   it('unlinks the tree from the line list when the line list gets sorted', async () => {
     const { dashboardStore, screen } = await renderTreeWidget();
     await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
