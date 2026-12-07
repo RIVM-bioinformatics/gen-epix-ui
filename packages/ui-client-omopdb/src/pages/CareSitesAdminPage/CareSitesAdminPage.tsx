@@ -27,6 +27,7 @@ import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.m
 import { useSiteOptionsQuery } from '@gen-epix/ui-client-common/dataHooks/useSitesQuery';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 import { useLocationOptionsQuery } from '../../dataHooks/useLocationQuery';
@@ -58,48 +59,12 @@ export const CareSitesAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).careSitesPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const careSiteName = item.care_site_name;
-    if (typeof careSiteName === 'string' && careSiteName.trim().length > 0) {
-      return careSiteName;
-    }
-    if (typeof careSiteName === 'number') {
-      return String(careSiteName);
-    }
-    const careSiteSourceValue = item.care_site_source_value;
-    if (typeof careSiteSourceValue === 'string' && careSiteSourceValue.trim().length > 0) {
-      return careSiteSourceValue;
-    }
-    if (typeof careSiteSourceValue === 'number') {
-      return String(careSiteSourceValue);
-    }
-    const placeOfServiceSourceValue = item.place_of_service_source_value;
-    if (typeof placeOfServiceSourceValue === 'string' && placeOfServiceSourceValue.trim().length > 0) {
-      return placeOfServiceSourceValue;
-    }
-    if (typeof placeOfServiceSourceValue === 'number') {
-      return String(placeOfServiceSourceValue);
-    }
-    const placeOfServiceConceptId = item.place_of_service_concept_id;
-    if (typeof placeOfServiceConceptId === 'string' && placeOfServiceConceptId.length > 0) {
-      const placeOfServiceConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === placeOfServiceConceptId);
-      if (placeOfServiceConceptIdOption?.label) {
-        return placeOfServiceConceptIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is always undefined here (only assigned in this block), so the else arm is unreachable */
-      if (!fallbackValue) {
-        fallbackValue = placeOfServiceConceptId;
-      }
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    return t`New care site`;
-  }, [conceptOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { allowNumber: true, field: 'care_site_name', kind: 'value', trim: true },
+    { allowNumber: true, field: 'care_site_source_value', kind: 'value', trim: true },
+    { allowNumber: true, field: 'place_of_service_source_value', kind: 'value', trim: true },
+    { field: 'place_of_service_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+  ], () => t`New care site`), [conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       care_site_name: string().nullable().notRequired(),

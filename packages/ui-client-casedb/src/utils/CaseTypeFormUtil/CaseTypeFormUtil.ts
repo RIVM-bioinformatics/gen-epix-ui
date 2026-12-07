@@ -121,6 +121,7 @@ export class CaseTypeFormUtil {
               name: col.id,
             } as const satisfies FormFieldDefinition<CaseDbCase['content']>);
           } catch (_error) {
+            // Invalid patterns are allowed so users can still enter values; the warning explains the validation limitation.
             acc.push({
               definition: FORM_FIELD_DEFINITION_TYPE.TEXTFIELD,
               disabled,
@@ -146,9 +147,9 @@ export class CaseTypeFormUtil {
     }, [] as FormFieldDefinition<CaseDbCase['content']>[]);
 
     dimensions.forEach(dim => {
-      const colIds = CaseTypeUtil.getCols(completeCaseType, dim.id).map(col => col.id);
+      const colIds = new Set(CaseTypeUtil.getCols(completeCaseType, dim.id).map(col => col.id));
       fieldDefinitions.forEach(definition => {
-        if (colIds.includes(definition.name)) {
+        if (colIds.has(definition.name)) {
           definition.groupKey = dim.id;
         }
       });

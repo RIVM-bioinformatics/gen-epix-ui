@@ -199,7 +199,7 @@ export class TreeService {
    */
   public drawGuides(params: { canvas: HTMLCanvasElement; devicePixelRatio: number; endY?: number; geneticTreeWidth: Decimal; horizontalScrollPosition: number; paddingBottom?: number; paddingTop?: number; pixelToGeneticDistanceRatio: number; regularFillColorSupportLine: string; startY?: number; tickerMarkScale: TickerMarkScale; treePadding: number; zoomLevel: number }): void {
     const { canvas, devicePixelRatio, endY, geneticTreeWidth, horizontalScrollPosition = 0, paddingBottom = 0, paddingTop = 0, pixelToGeneticDistanceRatio, regularFillColorSupportLine, startY, tickerMarkScale, treePadding, zoomLevel } = params;
-    const canvasHeight = endY === undefined ? canvas.height / devicePixelRatio : endY;
+    const canvasHeight = endY ?? canvas.height / devicePixelRatio;
 
     this.draw(canvas, devicePixelRatio, (ctx) => {
       ctx.strokeStyle = regularFillColorSupportLine;
@@ -638,8 +638,8 @@ export class TreeService {
         newRoot = node;
       }
       if (node.children) {
-        const matchingChild = node.children.find(childNode => childNode.name === nodeName);
-        if (selector === 'parent' && matchingChild) {
+        const hasMatchingChild = node.children.some(childNode => childNode.name === nodeName);
+        if (selector === 'parent' && hasMatchingChild) {
           newRoot = node;
         } else {
           node.children.forEach(childNode => findNewRoot(childNode));
@@ -981,7 +981,7 @@ export class TreeService {
       });
       results.filter(x => !!x).forEach((result) => {
         node.children.splice(node.children.indexOf(result.node), result.node.children.length === result.nodesToMove.length ? 1 : 0, ...result.nodesToMove);
-        node.subTreeNames.splice(node.subTreeNames.indexOf(result.node.name), result.node.children.length === result.nodesToMove.length ? 1 : 0, ...result.nodesToMove.map(n => n.subTreeNames).flat());
+        node.subTreeNames.splice(node.subTreeNames.indexOf(result.node.name), result.node.children.length === result.nodesToMove.length ? 1 : 0, ...result.nodesToMove.flatMap(nodeToMove => nodeToMove.subTreeNames));
       });
 
       if (node.children?.length) {
@@ -1027,7 +1027,7 @@ export class TreeService {
     const ancestorYPx = node.isFakeDistance
       ? (firstChild.firstLeafY + lastChild.lastLeafY) / 2
       : (firstChild.y + lastChild.y) / 2;
-    const nodeNames = childRenderResults.map(r => r.nodeNames).flat();
+    const nodeNames = childRenderResults.flatMap(childRenderResult => childRenderResult.nodeNames);
     const label = node.isFakeDistance ? '' : this.getDistanceLabel(treeAssemblyContext, node.branchLength);
 
     const centerToTopChildRenderResults = childRenderResults.filter(c => c.y < ancestorYPx).sort((a, b) => a.y - b.y);

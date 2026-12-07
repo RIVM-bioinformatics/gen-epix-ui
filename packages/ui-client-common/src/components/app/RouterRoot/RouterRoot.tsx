@@ -56,32 +56,30 @@ export const RouterRoot = () => {
     queryFn: async ({ signal }) => {
       const providers = (await container.resolve(API_AUTH_TOKEN).identityProvidersGetAll({ signal })).data;
       if (!Array.isArray(providers)) {
-        throw new Error('Invalid response for identity providers. Backend is most likely misconfigured.');
+        throw new TypeError('Invalid response for identity providers. Backend is most likely misconfigured.');
       }
 
-      const providersWithAvailability: IdentityProviderWithAvailability[] = [];
-      for (const provider of providers) {
+      return Promise.all(providers.map(async (provider) => {
         try {
           await axios.get(provider.discovery_url, {
             signal,
             timeout: 3000,
           });
-          providersWithAvailability.push({
+          return {
             isAvailable: true,
             provider,
-          });
+          };
         } catch (error: unknown) {
           console.error(`Identity provider ${provider.name} is not available`, error);
           if (oidcConfiguration?.name === provider.name) {
             container.resolve(AuthenticationService).next(undefined);
           }
-          providersWithAvailability.push({
+          return {
             isAvailable: false,
             provider,
-          });
+          };
         }
-      }
-      return providersWithAvailability;
+      }));
     },
     queryKey: container.resolve(QueryClientService).getGenericKey(COMMON_QUERY_KEY.IDENTITY_PROVIDERS),
     staleTime: Infinity,

@@ -29,6 +29,7 @@ import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 import { useOrganizationOptionsQuery } from '@gen-epix/ui-client-common/dataHooks/useOrganizationsQuery';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 import { usePersonOptionsQuery } from '../../dataHooks/usePersonQuery';
@@ -60,56 +61,12 @@ export const DeathsAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).deathsPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const causeSourceValue = item.cause_source_value;
-    if (typeof causeSourceValue === 'string' && causeSourceValue.trim().length > 0) {
-      return causeSourceValue;
-    }
-    if (typeof causeSourceValue === 'number') {
-      return String(causeSourceValue);
-    }
-    const personId = item.person_id;
-    if (typeof personId === 'string' && personId.length > 0) {
-      const personIdOption = personOptionsQuery.options.find(candidate => candidate.value === personId);
-      if (personIdOption?.label) {
-        return personIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is always undefined here, so the check is always true */
-      if (!fallbackValue) {
-        fallbackValue = personId;
-      }
-    }
-    const deathTypeConceptId = item.death_type_concept_id;
-    if (typeof deathTypeConceptId === 'string' && deathTypeConceptId.length > 0) {
-      const deathTypeConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === deathTypeConceptId);
-      if (deathTypeConceptIdOption?.label) {
-        return deathTypeConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = deathTypeConceptId;
-      }
-    }
-    const causeConceptId = item.cause_concept_id;
-    if (typeof causeConceptId === 'string' && causeConceptId.length > 0) {
-      const causeConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === causeConceptId);
-      if (causeConceptIdOption?.label) {
-        return causeConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = causeConceptId;
-      }
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- validated create values always set fallbackValue via the required person_id, and rows always have an id */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable, see the preceding else ignore */
-    return t`New death`;
-  }, [personOptionsQuery.options, conceptOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { allowNumber: true, field: 'cause_source_value', kind: 'value', trim: true },
+    { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
+    { field: 'death_type_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { field: 'cause_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+  ], () => t`New death`), [personOptionsQuery.options, conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       cause_concept_id: string().nullable().notRequired(),

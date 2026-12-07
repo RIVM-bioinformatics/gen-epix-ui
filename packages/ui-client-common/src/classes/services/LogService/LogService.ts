@@ -77,7 +77,7 @@ export class LogService {
     }
     const requestId = StringUtil.createUuid();
     request.headers.set('X-REQUEST-ID', requestId);
-    this.requestMap.set(requestId, new Date().getTime());
+    this.requestMap.set(requestId, Date.now());
 
     this.log([{
       detail: {

@@ -19,10 +19,8 @@ export type ApplicationFooterLinkTheme = {
 export const ApplicationFooterLink = ({ children, href, onClick, ...boxProps }: ApplicationFooterLinkProps) => {
   const theme = useTheme();
   const applicationFooterLinkTheme = useMemo<ApplicationFooterLinkTheme>(() => ({
-    ...{
-      color: theme.palette.primary.contrastText,
-    } satisfies ApplicationFooterLinkTheme,
-    ...(theme.components?.GenEpixUiClientCommonApplicationFooterLink ?? {}),
+    color: theme.palette.primary.contrastText,
+    ...theme.components?.GenEpixUiClientCommonApplicationFooterLink,
   }), [theme]);
 
   return (

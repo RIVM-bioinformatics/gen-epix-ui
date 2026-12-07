@@ -29,6 +29,7 @@ import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 import { useOrganizationOptionsQuery } from '@gen-epix/ui-client-common/dataHooks/useOrganizationsQuery';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 import { usePersonOptionsQuery } from '../../dataHooks/usePersonQuery';
@@ -66,53 +67,12 @@ export const ProcedureOccurrencesAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).procedureOccurrencesPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const procedureSourceValue = item.procedure_source_value;
-    if (typeof procedureSourceValue === 'string' && procedureSourceValue.trim().length > 0) {
-      return procedureSourceValue;
-    }
-    if (typeof procedureSourceValue === 'number') {
-      return String(procedureSourceValue);
-    }
-    const modifierSourceValue = item.modifier_source_value;
-    if (typeof modifierSourceValue === 'string' && modifierSourceValue.trim().length > 0) {
-      return modifierSourceValue;
-    }
-    if (typeof modifierSourceValue === 'number') {
-      return String(modifierSourceValue);
-    }
-    const personId = item.person_id;
-    if (typeof personId === 'string' && personId.length > 0) {
-      const personIdOption = personOptionsQuery.options.find(candidate => candidate.value === personId);
-      if (personIdOption?.label) {
-        return personIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is still undefined here: it is first assigned in this block, so the check is always true */
-      if (!fallbackValue) {
-        fallbackValue = personId;
-      }
-    }
-    const procedureConceptId = item.procedure_concept_id;
-    if (typeof procedureConceptId === 'string' && procedureConceptId.length > 0) {
-      const procedureConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === procedureConceptId);
-      if (procedureConceptIdOption?.label) {
-        return procedureConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = procedureConceptId;
-      }
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- a validated create form always has a non-empty person_id or procedure_concept_id (yup required), which sets fallbackValue; rows always have a non-empty id and return at the id check */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable, see the else ignore above; the fallback always returns */
-    return t`New procedure occurrence`;
-  }, [personOptionsQuery.options, conceptOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { allowNumber: true, field: 'procedure_source_value', kind: 'value', trim: true },
+    { allowNumber: true, field: 'modifier_source_value', kind: 'value', trim: true },
+    { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
+    { field: 'procedure_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+  ], () => t`New procedure occurrence`), [personOptionsQuery.options, conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       modifier_concept_id: string().nullable().notRequired(),

@@ -28,6 +28,7 @@ import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.m
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 import { useNoteOptionsQuery } from '../../dataHooks/useNoteQuery';
@@ -58,59 +59,12 @@ export const NoteNlpsAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).noteNlpsPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const noteId = item.note_id;
-    if (typeof noteId === 'string' && noteId.length > 0) {
-      const noteIdOption = noteOptionsQuery.options.find(candidate => candidate.value === noteId);
-      if (noteIdOption?.label) {
-        return noteIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is always undefined here (only assigned in this block after this check), so the check is always true */
-      if (!fallbackValue) {
-        fallbackValue = noteId;
-      }
-    }
-    const sectionConceptId = item.section_concept_id;
-    if (typeof sectionConceptId === 'string' && sectionConceptId.length > 0) {
-      const sectionConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === sectionConceptId);
-      if (sectionConceptIdOption?.label) {
-        return sectionConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = sectionConceptId;
-      }
-    }
-    const noteNlpConceptId = item.note_nlp_concept_id;
-    if (typeof noteNlpConceptId === 'string' && noteNlpConceptId.length > 0) {
-      const noteNlpConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === noteNlpConceptId);
-      if (noteNlpConceptIdOption?.label) {
-        return noteNlpConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = noteNlpConceptId;
-      }
-    }
-    const noteNlpSourceConceptId = item.note_nlp_source_concept_id;
-    if (typeof noteNlpSourceConceptId === 'string' && noteNlpSourceConceptId.length > 0) {
-      const noteNlpSourceConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === noteNlpSourceConceptId);
-      if (noteNlpSourceConceptIdOption?.label) {
-        return noteNlpSourceConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = noteNlpSourceConceptId;
-      }
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- unreachable: create values are yup-validated so note_id is a non-empty string, which always sets fallbackValue; rows always have a non-empty id and return earlier */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable, see the preceding else ignore */
-    return t`New note nlp`;
-  }, [noteOptionsQuery.options, conceptOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { field: 'note_id', kind: 'option', options: noteOptionsQuery.options },
+    { field: 'section_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { field: 'note_nlp_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { field: 'note_nlp_source_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+  ], () => t`New note nlp`), [noteOptionsQuery.options, conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       lexical_variant: string().required(),

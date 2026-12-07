@@ -185,44 +185,49 @@ export const createUploadStore = (kwArgs: CreateUploadStoreKwArgs) => {
 
         let nextStep = get().findNextStep(activeStep);
 
-        if (nextStep === UPLOAD_STEP.MAP_COLUMNS) {
-          if (shouldResetColumnMapping && mappedColumns.length > 0) {
-            container.resolve(NotificationService).showNotification({
-              isLoading: false,
-              message: t`Column mappings have been reset due to changes in the selected case type or file.`,
-              severity: 'info',
+        switch (nextStep) {
+          case UPLOAD_STEP.MAP_COLUMNS: {
+            if (shouldResetColumnMapping && mappedColumns.length > 0) {
+              container.resolve(NotificationService).showNotification({
+                isLoading: false,
+                message: t`Column mappings have been reset due to changes in the selected case type or file.`,
+                severity: 'info',
+              });
+            }
+            if ((shouldResetColumnMapping && mappedColumns.length > 0) || mappedColumns.length === 0) {
+              await setMappedColumns(UploadUtil.getInitialMappedColumns(completeCaseType, rawData));
+            }
+            break;
+          }
+          case UPLOAD_STEP.MAP_SEQUENCES: {
+            if (shouldResetSequenceMapping && Object.keys(sequenceMapping).length > 0) {
+              container.resolve(NotificationService).showNotification({
+                isLoading: false,
+                message: t`Sequence mappings have been reset due to changes in the selected uploaded files.`,
+                severity: 'info',
+              });
+            }
+            if ((shouldResetSequenceMapping && sequenceMapping) || !sequenceMapping) {
+              set({ sequenceMapping: UploadUtil.getEpiUploadSequenceMapping(completeCaseType, validatedCases, sequenceFilesDataTransfer) });
+            }
+            if (UploadUtil.getSequenceMappingStats(get().sequenceMapping, sequenceFilesDataTransfer).numberOfFilesToMap === 0) {
+              nextStep = get().findNextStep(nextStep);
+            }
+            break;
+          }
+          case UPLOAD_STEP.PREVIEW: {
+            set({
+              casesForVerificationFromSourceData: UploadUtil.getCasesForUpload({
+                caseTypeId: completeCaseType.id,
+                createdInDataCollectionId,
+                mappedColumns,
+                rawData,
+              }),
             });
+            break;
           }
-          if ((shouldResetColumnMapping && mappedColumns.length > 0) || mappedColumns.length === 0) {
-            await setMappedColumns(UploadUtil.getInitialMappedColumns(completeCaseType, rawData));
-          }
-        }
-
-        if (nextStep === UPLOAD_STEP.PREVIEW) {
-          set({
-            casesForVerificationFromSourceData: UploadUtil.getCasesForUpload({
-              caseTypeId: completeCaseType.id,
-              createdInDataCollectionId,
-              mappedColumns,
-              rawData,
-            }),
-          });
-        }
-
-        if (nextStep === UPLOAD_STEP.MAP_SEQUENCES) {
-          if (shouldResetSequenceMapping && Object.keys(sequenceMapping).length > 0) {
-            container.resolve(NotificationService).showNotification({
-              isLoading: false,
-              message: t`Sequence mappings have been reset due to changes in the selected uploaded files.`,
-              severity: 'info',
-            });
-          }
-          if ((shouldResetSequenceMapping && sequenceMapping) || !sequenceMapping) {
-            set({ sequenceMapping: UploadUtil.getEpiUploadSequenceMapping(completeCaseType, validatedCases, sequenceFilesDataTransfer) });
-          }
-          if (UploadUtil.getSequenceMappingStats(get().sequenceMapping, sequenceFilesDataTransfer).numberOfFilesToMap === 0) {
-            nextStep = get().findNextStep(nextStep);
-          }
+          default:
+            break;
         }
 
         if (nextStep !== null) {

@@ -2,27 +2,12 @@ import isEqual from 'lodash/isEqual';
 
 export class ObjectUtil {
   public static deepNullifyEmptyStrings<T>(inputObject: T): T {
-    const clonedObject = JSON.parse(JSON.stringify(inputObject)) as T;
-
-    if (typeof clonedObject === 'string') {
-      return clonedObject === '' ? null : clonedObject;
-    }
-    if (Array.isArray(clonedObject)) {
-      return clonedObject.map(item => ObjectUtil.deepNullifyEmptyStrings<T>(item as unknown as T)) as unknown as T;
-    }
-    if (typeof clonedObject === 'object' && clonedObject !== null) {
-      const newObj: { [key: string]: unknown } = {};
-      Object.entries(clonedObject).forEach(([key, value]) => {
-        newObj[key] = ObjectUtil.deepNullifyEmptyStrings(value);
-      });
-      return newObj as T;
-    }
-    return clonedObject;
+    return ObjectUtil.nullifyEmptyStrings(structuredClone(inputObject));
   }
 
   public static getObjectDiff(obj1: Record<string, unknown>, obj2: Record<string, unknown>) {
     const diff = Object.keys(obj2).reduce((result, key) => {
-      if (!Object.prototype.hasOwnProperty.call(obj1, key)) {
+      if (!Object.hasOwn(obj1, key)) {
         result.push(key);
       } else if (isEqual(obj1[key], obj2[key])) {
         result.splice(result.indexOf(key), 1);
@@ -43,5 +28,38 @@ export class ObjectUtil {
       }
     });
     return final;
+  }
+
+  private static nullifyEmptyStrings<T>(value: T, seenObjects = new WeakSet<object>()): T {
+    if (typeof value === 'string') {
+      return value === '' ? null : value;
+    }
+    if (value === null || typeof value !== 'object') {
+      return value;
+    }
+
+    if (seenObjects.has(value)) {
+      return value;
+    }
+    seenObjects.add(value);
+
+    if (Array.isArray(value)) {
+      const array = value as unknown[];
+      array.forEach((item, index) => {
+        array[index] = ObjectUtil.nullifyEmptyStrings(item, seenObjects);
+      });
+      return array as T;
+    }
+
+    const prototype = Reflect.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) {
+      return value;
+    }
+
+    const objectValue = value as Record<string, unknown>;
+    Object.entries(objectValue).forEach(([key, nestedValue]) => {
+      objectValue[key] = ObjectUtil.nullifyEmptyStrings(nestedValue, seenObjects);
+    });
+    return value;
   }
 }

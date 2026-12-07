@@ -82,7 +82,7 @@ export class NotificationService extends SubscribableAbstract<Notification[]> {
         ...notification,
         autoHideAfterMs,
         key,
-        timestamp: new Date().getTime(),
+        timestamp: Date.now(),
         visible: true,
       },
       ...this.subject.data,

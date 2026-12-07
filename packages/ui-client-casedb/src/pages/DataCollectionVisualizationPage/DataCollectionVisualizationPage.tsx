@@ -684,7 +684,7 @@ export const DataCollectionVisualizationPage = () => {
           if (link.linkType === 'access') {
             return [
               `<strong>${link.organizationName} -> ${link.dataCollectionName}</strong>`,
-              `${t('Type')}: ${t`Organization access`}`,
+              `${t('Type')}: ${t('Organization access')}`,
               `${t('Active access policies')}: ${link.accessPolicyCount}`,
               `${t('Enabled access rights')}: ${formatAccessRights(link.accessRights)}`,
               `${t('Share source collections')}: ${formatList(link.sourceDataCollectionNames)}`,
@@ -693,7 +693,7 @@ export const DataCollectionVisualizationPage = () => {
 
           return [
             `<strong>${link.sourceDataCollectionName} -> ${link.targetDataCollectionName}</strong>`,
-            `${t('Type')}: ${t`Organization share`}`,
+            `${t('Type')}: ${t('Organization share')}`,
             `${t('Active share policies')}: ${link.sharePolicyCount}`,
             `${t('Organizations')}: ${formatList(link.organizationNames)}`,
           ].join('<br/>');

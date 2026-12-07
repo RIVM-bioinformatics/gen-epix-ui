@@ -3,8 +3,6 @@ import {
   QueryCache,
   QueryClient,
 } from '@tanstack/react-query';
-import remove from 'lodash/remove';
-import uniq from 'lodash/uniq';
 import uniqBy from 'lodash/uniqBy';
 import { singleton } from 'tsyringe';
 
@@ -55,16 +53,14 @@ export class QueryClientService<TQueryKey extends string = string> {
       });
     });
     Object.keys(merged).forEach(key => {
-      merged[key as TQueryKey] = uniq(merged[key as TQueryKey]);
+      merged[key as TQueryKey] = [...new Set(merged[key as TQueryKey])];
     });
     return merged;
   }
 
   public async cancelQueries(queryKeys: string[][]) {
     const queryClient = this.queryClient;
-    for (const queryKey of this.getUniqueQueryKeys(queryKeys ?? [])) {
-      await queryClient.cancelQueries({ queryKey });
-    }
+    await Promise.all(this.getUniqueQueryKeys(queryKeys ?? []).map(async queryKey => queryClient.cancelQueries({ queryKey })));
   }
 
   public getGenericKey(key: TQueryKey, arg?: unknown) {
@@ -108,10 +104,10 @@ export class QueryClientService<TQueryKey extends string = string> {
   }
 
   public async invalidateQueryKeys(queryKeys: string[][]) {
-    for (const queryKey of this.getUniqueQueryKeys(queryKeys ?? [])) {
+    await Promise.all(this.getUniqueQueryKeys(queryKeys ?? []).map(async (queryKey) => {
       await this.queryClient.cancelQueries({ queryKey });
       await this.queryClient.invalidateQueries({ queryKey });
-    }
+    }));
   }
 
   public removeQueries(queryKeys: string[][]) {
@@ -130,10 +126,10 @@ export class QueryClientService<TQueryKey extends string = string> {
     const keys: TQueryKey[] = [...currentKeys];
     this.getDirectQueryKeyDependents(key).forEach(dependentKey => {
       if (!keys.includes(dependentKey)) {
-        keys.push(dependentKey);
-        keys.push(...this.getQueryKeyDependenciesInternal(dependentKey, [...keys], originalKey ?? key));
+        const dependentKeys = this.getQueryKeyDependenciesInternal(dependentKey, [...keys, dependentKey], originalKey ?? key);
+        keys.push(dependentKey, ...dependentKeys);
       }
     });
-    return remove(uniq(keys), x => x !== originalKey);
+    return [...new Set(keys)].filter(dependentKey => dependentKey !== originalKey);
   }
 }

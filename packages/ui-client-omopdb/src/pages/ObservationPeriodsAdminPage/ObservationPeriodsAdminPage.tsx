@@ -29,6 +29,7 @@ import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 import { useOrganizationOptionsQuery } from '@gen-epix/ui-client-common/dataHooks/useOrganizationsQuery';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 import { usePersonOptionsQuery } from '../../dataHooks/usePersonQuery';
@@ -60,56 +61,12 @@ export const ObservationPeriodsAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).observationPeriodsPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const personId = item.person_id;
-    if (typeof personId === 'string' && personId.length > 0) {
-      const personIdOption = personOptionsQuery.options.find(candidate => candidate.value === personId);
-      if (personIdOption?.label) {
-        return personIdOption.label;
-      }
-      /* v8 ignore else -- person is the first reference checked, so fallbackValue is always unset here */
-      if (!fallbackValue) {
-        fallbackValue = personId;
-      }
-    }
-    const periodTypeConceptId = item.period_type_concept_id;
-    if (typeof periodTypeConceptId === 'string' && periodTypeConceptId.length > 0) {
-      const periodTypeConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === periodTypeConceptId);
-      if (periodTypeConceptIdOption?.label) {
-        return periodTypeConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = periodTypeConceptId;
-      }
-    }
-    const providedByOrganizationId = item.provided_by_organization_id;
-    if (typeof providedByOrganizationId === 'string' && providedByOrganizationId.length > 0) {
-      const providedByOrganizationIdOption = organizationOptionsQuery.options.find(candidate => candidate.value === providedByOrganizationId);
-      if (providedByOrganizationIdOption?.label) {
-        return providedByOrganizationIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = providedByOrganizationId;
-      }
-    }
-    const provenanceId = item.provenance_id;
-    if (typeof provenanceId === 'string' && provenanceId.trim().length > 0) {
-      return provenanceId;
-    }
-    if (typeof provenanceId === 'number') {
-      return String(provenanceId);
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- a create item always has a non-empty person_id (yup required), so fallbackValue is set */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable: rows always have an id, and create items always set fallbackValue via person_id */
-    return t`New observation period`;
-  }, [personOptionsQuery.options, conceptOptionsQuery.options, organizationOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
+    { field: 'period_type_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { field: 'provided_by_organization_id', kind: 'option', options: organizationOptionsQuery.options },
+    { allowNumber: true, field: 'provenance_id', kind: 'value', trim: true },
+  ], () => t`New observation period`), [personOptionsQuery.options, conceptOptionsQuery.options, organizationOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       observation_period_end_date: SchemaUtil.isoString.required(),

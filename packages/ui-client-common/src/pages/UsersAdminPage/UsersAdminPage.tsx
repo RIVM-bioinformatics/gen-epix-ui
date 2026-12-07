@@ -233,7 +233,8 @@ export const UsersAdminPage = ({
         container.resolve(QueryClientService).getQueryKeyDependencies([COMMON_QUERY_KEY.USERS], true),
       );
       container.resolve(NotificationService).fulfillNotification(notificationId, t('User anonymized successfully: {{userName}}', { userName }), 'success');
-    } catch (_error) {
+    } catch (error: unknown) {
+      console.error('Failed to anonymize user', error);
       container.resolve(NotificationService).fulfillNotification(notificationId, t('Error anonymizing user: {{userName}}', { userName }), 'error');
     }
   }, [t]);

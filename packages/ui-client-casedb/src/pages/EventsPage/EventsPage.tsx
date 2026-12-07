@@ -266,7 +266,7 @@ export const EventsPage = () => {
                   />
                 </Box>
                 <TableSidebarMenu
-                  downloadAsFileName={`${StringUtil.createSlug(config.applicationName)}-${t`events`}`}
+                  downloadAsFileName={`${StringUtil.createSlug(config.applicationName)}-${t('events')}`}
                 />
               </>
             )}

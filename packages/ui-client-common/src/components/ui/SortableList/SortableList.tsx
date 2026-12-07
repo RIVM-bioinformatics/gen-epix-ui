@@ -100,9 +100,9 @@ export const SortableList = <T extends SortableListBaseItem>({
   }, []);
 
   const onCheckBoxChange = useCallback((event: ReactChangeEvent<HTMLInputElement>) => {
-    const itemId = event.target.getAttribute('data-id');
+    const itemId = event.target.dataset.id;
     /* v8 ignore next 3 -- the checkbox input always receives data-id from slotProps */
-    if (itemId === null) {
+    if (itemId === undefined) {
       return;
     }
     const isSelected = event.target.checked;
@@ -115,6 +115,7 @@ export const SortableList = <T extends SortableListBaseItem>({
   }, [onChange, items]);
 
   const renderItem = useCallback((item: T) => {
+    const checkboxInputProps = { 'data-id': item.id as string };
     return (
       <SortableListItem
         id={item.id}
@@ -130,9 +131,7 @@ export const SortableList = <T extends SortableListBaseItem>({
                 onChange={onCheckBoxChange}
                 size={'small'}
                 slotProps={{
-                  input: {
-                    ...{ 'data-id': (item.id as string) },
-                  },
+                  input: checkboxInputProps,
                 }}
               />
             )}

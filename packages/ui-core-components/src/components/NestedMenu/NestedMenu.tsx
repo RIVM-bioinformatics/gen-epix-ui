@@ -72,7 +72,7 @@ export const NestedDropdown = ({ ref, ...props }: NestedDropdownProps) => {
       {...ButtonProps}
       aria-expanded={open ? 'true' : 'false'}
       sx={{
-        ...(ButtonProps.sx ?? {}),
+        ...ButtonProps.sx,
         '& .MuiButton-endIcon': {
           display: 'inline-block',
           position: 'absolute',

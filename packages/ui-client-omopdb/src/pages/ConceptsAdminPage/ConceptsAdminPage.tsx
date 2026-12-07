@@ -28,6 +28,7 @@ import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.m
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptClassOptionsQuery } from '../../dataHooks/useConceptClassQuery';
 import { useDomainOptionsQuery } from '../../dataHooks/useDomainQuery';
@@ -60,53 +61,12 @@ export const ConceptsAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).conceptsPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const conceptName = item.concept_name;
-    if (typeof conceptName === 'string' && conceptName.trim().length > 0) {
-      return conceptName;
-    }
-    if (typeof conceptName === 'number') {
-      return String(conceptName);
-    }
-    const conceptCode = item.concept_code;
-    if (typeof conceptCode === 'string' && conceptCode.trim().length > 0) {
-      return conceptCode;
-    }
-    if (typeof conceptCode === 'number') {
-      return String(conceptCode);
-    }
-    const domainId = item.domain_id;
-    if (typeof domainId === 'string' && domainId.length > 0) {
-      const domainIdOption = domainOptionsQuery.options.find(candidate => candidate.value === domainId);
-      if (domainIdOption?.label) {
-        return domainIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is always undefined here: it is first assigned in this block, so the else arm is unreachable */
-      if (!fallbackValue) {
-        fallbackValue = domainId;
-      }
-    }
-    const vocabularyId = item.vocabulary_id;
-    if (typeof vocabularyId === 'string' && vocabularyId.length > 0) {
-      const vocabularyIdOption = vocabularyOptionsQuery.options.find(candidate => candidate.value === vocabularyId);
-      if (vocabularyIdOption?.label) {
-        return vocabularyIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = vocabularyId;
-      }
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- domain_id is required on create, so a non-empty domain_id always sets fallbackValue; rows return on their id first */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable, see the else ignore above */
-    return t`New concept`;
-  }, [domainOptionsQuery.options, vocabularyOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { allowNumber: true, field: 'concept_name', kind: 'value', trim: true },
+    { allowNumber: true, field: 'concept_code', kind: 'value', trim: true },
+    { field: 'domain_id', kind: 'option', options: domainOptionsQuery.options },
+    { field: 'vocabulary_id', kind: 'option', options: vocabularyOptionsQuery.options },
+  ], () => t`New concept`), [domainOptionsQuery.options, vocabularyOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       concept_class_id: string().required(),

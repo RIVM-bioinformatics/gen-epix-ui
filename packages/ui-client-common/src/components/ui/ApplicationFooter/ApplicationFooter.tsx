@@ -30,10 +30,8 @@ export type ApplicationFooterTheme = {
 export const ApplicationFooter = ({ fullWidth }: ApplicationFooterProps) => {
   const theme = useTheme();
   const applicationFooterTheme = useMemo<ApplicationFooterTheme>(() => ({
-    ...{
-      background: theme.palette.primary.main,
-    } satisfies ApplicationFooterTheme,
-    ...(theme.components?.GenEpixUiClientCommonApplicationFooter ?? {}),
+    background: theme.palette.primary.main,
+    ...theme.components?.GenEpixUiClientCommonApplicationFooter,
   }), [theme]);
 
   const navId = useId();

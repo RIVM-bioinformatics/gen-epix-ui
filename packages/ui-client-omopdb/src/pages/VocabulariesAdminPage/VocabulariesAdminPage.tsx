@@ -26,6 +26,7 @@ import type { FormFieldDefinition } from '@gen-epix/ui-core-form/models/form.mod
 import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.models';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 
@@ -54,50 +55,12 @@ export const VocabulariesAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).vocabulariesPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const vocabularyName = item.vocabulary_name;
-    if (typeof vocabularyName === 'string' && vocabularyName.trim().length > 0) {
-      return vocabularyName;
-    }
-    if (typeof vocabularyName === 'number') {
-      return String(vocabularyName);
-    }
-    const vocabularyStrId = item.vocabulary_str_id;
-    if (typeof vocabularyStrId === 'string' && vocabularyStrId.trim().length > 0) {
-      return vocabularyStrId;
-    }
-    if (typeof vocabularyStrId === 'number') {
-      return String(vocabularyStrId);
-    }
-    const vocabularyConceptId = item.vocabulary_concept_id;
-    if (typeof vocabularyConceptId === 'string' && vocabularyConceptId.length > 0) {
-      const vocabularyConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === vocabularyConceptId);
-      if (vocabularyConceptIdOption?.label) {
-        return vocabularyConceptIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is only assigned in this block, so it is always undefined here and the else arm is unreachable */
-      if (!fallbackValue) {
-        fallbackValue = vocabularyConceptId;
-      }
-    }
-    const vocabularyReference = item.vocabulary_reference;
-    if (typeof vocabularyReference === 'string' && vocabularyReference.trim().length > 0) {
-      return vocabularyReference;
-    }
-    if (typeof vocabularyReference === 'number') {
-      return String(vocabularyReference);
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- rows always have a non-empty id (withId throws otherwise), and yup-validated create values always have a non-empty vocabulary_concept_id, so fallbackValue is set */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable, see the preceding else ignore */
-    return t`New vocabulary`;
-  }, [conceptOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { allowNumber: true, field: 'vocabulary_name', kind: 'value', trim: true },
+    { allowNumber: true, field: 'vocabulary_str_id', kind: 'value', trim: true },
+    { field: 'vocabulary_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { allowNumber: true, field: 'vocabulary_reference', kind: 'value', trim: true },
+  ], () => t`New vocabulary`), [conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       vocabulary_concept_id: string().required(),

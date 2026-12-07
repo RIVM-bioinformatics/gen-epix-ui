@@ -25,10 +25,10 @@ export class OutageUtil {
         return false;
       }
     });
-    const activeOutageIds = activeOutages.map((outage) => outage.id);
+    const activeOutageIds = new Set(activeOutages.map((outage) => outage.id));
 
     const visibleOutages = outages.filter((outage) => {
-      if (activeOutageIds.includes(outage.id)) {
+      if (activeOutageIds.has(outage.id)) {
         return false;
       }
       if (outage.is_visible) {
@@ -50,7 +50,7 @@ export class OutageUtil {
     });
 
     const soonActiveOutages = outages.filter((outage) => {
-      if (activeOutageIds.includes(outage.id)) {
+      if (activeOutageIds.has(outage.id)) {
         return false;
       }
       if (outage.active_from || outage.active_to) {

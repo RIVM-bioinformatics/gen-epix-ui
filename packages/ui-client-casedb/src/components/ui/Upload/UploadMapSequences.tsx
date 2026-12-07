@@ -300,10 +300,10 @@ export const UploadMapSequences = () => {
       Object.keys(vc.validated_content || {}).forEach((colId) => uniqueColIds.add(colId));
     });
 
-    const colIdsToIgnore = [...completeCaseTypeColStats.sequenceColumns.map(x => x.id), ...completeCaseTypeColStats.readsColumns.map(x => x.id), sampleIdCol?.id];
+    const colIdsToIgnore = new Set([...completeCaseTypeColStats.sequenceColumns.map(x => x.id), ...completeCaseTypeColStats.readsColumns.map(x => x.id), sampleIdCol?.id]);
 
     completeCaseType.ordered_col_ids.forEach((colId) => {
-      if (colIdsToIgnore.includes(colId) || !uniqueColIds.has(colId) || columnsUsedForMapping.find(c => c.id === colId)) {
+      if (colIdsToIgnore.has(colId) || !uniqueColIds.has(colId) || columnsUsedForMapping.some(c => c.id === colId)) {
         return;
       }
 

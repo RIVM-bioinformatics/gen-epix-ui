@@ -20,7 +20,6 @@ import {
   useRef,
 } from 'react';
 import type { ObjectSchema } from 'yup';
-import isArray from 'lodash/isArray';
 import type {
   FieldValues,
   UseFormReturn,
@@ -215,7 +214,7 @@ export const CrudPage = <
   }), [defaultSortByField, defaultSortDirection, resourceQueryKeyBase, tableStoreStorageNamePostFix, tableStoreStorageVersion]);
 
   const isLoadablesLoading = useMemo(() => {
-    if (isArray(loadables)) {
+    if (Array.isArray(loadables)) {
       return LoadableUtil.isSomeLoading(loadables);
     }
     return false;
@@ -245,7 +244,7 @@ export const CrudPage = <
     if (rowsError) {
       return rowsError;
     }
-    if (isArray(loadables)) {
+    if (Array.isArray(loadables)) {
       return loadables.find((loadable) => loadable.error)?.error as Error;
     }
     return null;
@@ -509,9 +508,8 @@ export const CrudPage = <
         widthPx: 300,
       });
     }
-    internalColumns.push(...tableColumns);
-
     internalColumns.push(
+      ...tableColumns,
       TableUtil.createActionsColumn({
         getActions: (params) => {
           const actions: ReactElement[] = [];
@@ -623,7 +621,7 @@ export const CrudPage = <
   }, [contentActions, userCanCreate, isLoading, isCreating, onCreateItemButtonClick, createItemButtonText, t, theme]);
 
   const normalizedTitle = useMemo<string>(() => {
-    if (isArray(title)) {
+    if (Array.isArray(title)) {
       return title.join(' -> ');
     }
     return title;

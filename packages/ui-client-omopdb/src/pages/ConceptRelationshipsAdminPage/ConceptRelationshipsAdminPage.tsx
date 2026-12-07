@@ -28,6 +28,7 @@ import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.m
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 import { useRelationshipOptionsQuery } from '../../dataHooks/useRelationshipQuery';
@@ -58,57 +59,12 @@ export const ConceptRelationshipsAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).conceptRelationshipsPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const conceptId1 = item.concept_id_1;
-    if (typeof conceptId1 === 'string' && conceptId1.length > 0) {
-      const conceptId1Option = conceptOptionsQuery.options.find(candidate => candidate.value === conceptId1);
-      if (conceptId1Option?.label) {
-        return conceptId1Option.label;
-      }
-      /* v8 ignore else -- fallbackValue is always undefined here (no earlier assignment), so the false arm is unreachable */
-      if (!fallbackValue) {
-        fallbackValue = conceptId1;
-      }
-    }
-    const conceptId2 = item.concept_id_2;
-    if (typeof conceptId2 === 'string' && conceptId2.length > 0) {
-      const conceptId2Option = conceptOptionsQuery.options.find(candidate => candidate.value === conceptId2);
-      if (conceptId2Option?.label) {
-        return conceptId2Option.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = conceptId2;
-      }
-    }
-    const relationshipId = item.relationship_id;
-    if (typeof relationshipId === 'string' && relationshipId.length > 0) {
-      const relationshipIdOption = relationshipOptionsQuery.options.find(candidate => candidate.value === relationshipId);
-      if (relationshipIdOption?.label) {
-        return relationshipIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = relationshipId;
-      }
-    }
-    const validStartDate = item.valid_start_date;
-    if (typeof validStartDate === 'string' && validStartDate.trim().length > 0) {
-      return validStartDate;
-    }
-    if (typeof validStartDate === 'number') {
-      return String(validStartDate);
-    }
-    /* v8 ignore else -- rows always have an id; create values always return at the start date check (yup casts the DATE value to a non-blank string) */
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore next 3 -- needs a blank start date and no id; create values always return at the start date check and rows always have an id */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable, see the block above */
-    return t`New concept relationship`;
-  }, [conceptOptionsQuery.options, relationshipOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { field: 'concept_id_1', kind: 'option', options: conceptOptionsQuery.options },
+    { field: 'concept_id_2', kind: 'option', options: conceptOptionsQuery.options },
+    { field: 'relationship_id', kind: 'option', options: relationshipOptionsQuery.options },
+    { allowNumber: true, field: 'valid_start_date', kind: 'value', trim: true },
+  ], () => t`New concept relationship`), [conceptOptionsQuery.options, relationshipOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       concept_id_1: string().required(),

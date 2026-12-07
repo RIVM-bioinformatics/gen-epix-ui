@@ -19,7 +19,7 @@ export const createdAtMetaDataKey = Symbol('createdAt');
 
 @singleton()
 export class AuthenticationService extends SubscribableAbstract<CommonDbIdentityProvider> {
-  public static autoLoginSkew = 500;
+  public static readonly autoLoginSkew = 500;
 
   public authContextProps: AuthContextProps;
 
@@ -51,7 +51,7 @@ export class AuthenticationService extends SubscribableAbstract<CommonDbIdentity
 
   public next(oidcConfiguration: CommonDbIdentityProvider) {
     if (oidcConfiguration) {
-      Reflect.defineMetadata(createdAtMetaDataKey, new Date().getTime(), oidcConfiguration);
+      Reflect.defineMetadata(createdAtMetaDataKey, Date.now(), oidcConfiguration);
       oidcStore.getState().setConfiguration(oidcConfiguration);
     } else {
       oidcStore.getState().setConfiguration(undefined);

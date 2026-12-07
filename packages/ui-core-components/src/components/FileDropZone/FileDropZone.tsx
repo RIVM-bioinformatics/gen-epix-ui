@@ -55,7 +55,7 @@ export const FileDropZone = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const descriptionId = useId();
 
-  const translatedLabel = t('{{label}} ({{accept}})', { accept: accept.split(',').join(', '), label });
+  const translatedLabel = t('{{label}} ({{accept}})', { accept: accept.replaceAll(',', ', '), label });
 
   useEffect(() => {
     // allows re-selecting the same file after it was cleared externally
@@ -82,8 +82,9 @@ export const FileDropZone = ({
     if (disabled) {
       return;
     }
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      onFilesSelected(e.dataTransfer.files);
+    const droppedFiles = e.dataTransfer.files;
+    if (droppedFiles.length > 0) {
+      onFilesSelected(droppedFiles);
     }
   }, [disabled, onFilesSelected]);
 

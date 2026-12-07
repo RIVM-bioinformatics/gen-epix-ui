@@ -97,6 +97,7 @@ export const GenericForm = <TFormFields extends FieldValues>({
           />
         );
       case FORM_FIELD_DEFINITION_TYPE.BOOLEAN_SWITCH:
+      case FORM_FIELD_DEFINITION_TYPE.SWITCH:
         return (
           <Switch
             {...formFieldDefinition}
@@ -150,14 +151,6 @@ export const GenericForm = <TFormFields extends FieldValues>({
         return (
           <Select
             {...formFieldDefinition as SelectProps<TFormFields, Path<TFormFields>, false>}
-            disabled={formFieldDefinition.disabled || disableAll}
-            required={isFormFieldRequired(formFieldDefinition.name)}
-          />
-        );
-      case FORM_FIELD_DEFINITION_TYPE.SWITCH:
-        return (
-          <Switch
-            {...formFieldDefinition}
             disabled={formFieldDefinition.disabled || disableAll}
             required={isFormFieldRequired(formFieldDefinition.name)}
           />

@@ -163,7 +163,7 @@ export const EpiCurveWidget = () => {
       }
       completeCaseType.ordered_col_ids_by_dim[dim.id].map(id => completeCaseType.cols[id]).forEach((c) => {
         dataMenuItem.items.push({
-          active: !!(c.id === col?.id),
+          active: c.id === col?.id,
           callback: () => {
             updateWidgetData<EpiCurveWidgetData>(DASHBOARD_COMPONENT_NAME.EPI_CURVE, { columnId: c.id });
             setCol(c);

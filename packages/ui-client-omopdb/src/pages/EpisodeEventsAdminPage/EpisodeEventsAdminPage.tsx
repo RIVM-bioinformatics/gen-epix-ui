@@ -26,6 +26,7 @@ import type { FormFieldDefinition } from '@gen-epix/ui-core-form/models/form.mod
 import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.models';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 import { useEpisodeOptionsQuery } from '../../dataHooks/useEpisodeQuery';
@@ -56,53 +57,12 @@ export const EpisodeEventsAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).episodeEventsPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const episodeId = item.episode_id;
-    if (typeof episodeId === 'string' && episodeId.length > 0) {
-      const episodeIdOption = episodeOptionsQuery.options.find(candidate => candidate.value === episodeId);
-      if (episodeIdOption?.label) {
-        return episodeIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is still undefined here: it is first assigned in this block, so the else arm is unreachable */
-      if (!fallbackValue) {
-        fallbackValue = episodeId;
-      }
-    }
-    const episodeEventFieldConceptId = item.episode_event_field_concept_id;
-    if (typeof episodeEventFieldConceptId === 'string' && episodeEventFieldConceptId.length > 0) {
-      const episodeEventFieldConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === episodeEventFieldConceptId);
-      if (episodeEventFieldConceptIdOption?.label) {
-        return episodeEventFieldConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = episodeEventFieldConceptId;
-      }
-    }
-    const provenanceId = item.provenance_id;
-    if (typeof provenanceId === 'string' && provenanceId.trim().length > 0) {
-      return provenanceId;
-    }
-    if (typeof provenanceId === 'number') {
-      return String(provenanceId);
-    }
-    const sourceTraceback = item.source_traceback;
-    if (typeof sourceTraceback === 'string' && sourceTraceback.trim().length > 0) {
-      return sourceTraceback;
-    }
-    if (typeof sourceTraceback === 'number') {
-      return String(sourceTraceback);
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- validated create data always has a non-empty episode_id, and rows always have an id, so fallbackValue is always set here */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable, see the else comment above; the fallback always returns */
-    return t`New episode event`;
-  }, [episodeOptionsQuery.options, conceptOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { field: 'episode_id', kind: 'option', options: episodeOptionsQuery.options },
+    { field: 'episode_event_field_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { allowNumber: true, field: 'provenance_id', kind: 'value', trim: true },
+    { allowNumber: true, field: 'source_traceback', kind: 'value', trim: true },
+  ], () => t`New episode event`), [episodeOptionsQuery.options, conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       episode_event_field_concept_id: string().required(),

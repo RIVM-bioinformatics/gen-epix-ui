@@ -15,7 +15,7 @@ export const Breadcrumbs = () => {
     // remove hidden routes
     .filter((match) => !match.handle.hidden)
     // remove equal routes (must be in separate filter)
-    .filter((match, index, originalMatches) => !originalMatches.slice(index + 1).find(m => m.pathname === `${match.pathname}/`));
+    .filter((match, index, originalMatches) => !originalMatches.slice(index + 1).some(m => m.pathname === `${match.pathname}/`));
   const theme = useTheme();
 
   return (

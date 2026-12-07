@@ -13,8 +13,8 @@ export class NumberUtil {
       .replace(/[^0-9,.-\s]/g, ''); // Remove all except digits, commas, periods, minus signs, and whitespace
 
     // if multiple commas or periods exist, assume they are thousands separators and remove them
-    const periodMatchesLength = (sanitizedValue.match(/[.]/g) || []).length;
-    const commaMatchesLength = (sanitizedValue.match(/[,]/g) || []).length;
+    const periodMatchesLength = (sanitizedValue.match(/\./g) || []).length;
+    const commaMatchesLength = (sanitizedValue.match(/,/g) || []).length;
     const spaceMatchesLength = (sanitizedValue.match(/[\s]/g) || []).length;
 
     if ([periodMatchesLength, commaMatchesLength, spaceMatchesLength].filter(count => count > 1).length > 1) {
@@ -46,7 +46,7 @@ export class NumberUtil {
 
 
   public static toStringWithPrecision(value: number, base: number): string {
-    if (typeof value !== 'number' || !isFinite(value)) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
       return '';
     }
     if (value === 0) {

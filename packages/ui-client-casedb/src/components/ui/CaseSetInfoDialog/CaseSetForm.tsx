@@ -39,6 +39,8 @@ export type CaseSetFormProps = {
 
 type FormFields = OmitWithMetaData<CaseDbCaseSet, 'case_set_category' | 'case_set_date' | 'case_set_status' | 'case_type' | 'created_in_data_collection_id' | 'created_in_data_collection'>;
 
+const getCaseSetSuccessNotificationMessage = (item: CaseDbCaseSet) => <CreateEventDialogSuccessNotificationMessage caseSet={item} />;
+
 export const CaseSetForm = ({ caseSet, formId, onFinish, onIsSavingChange }: CaseSetFormProps) => {
   const caseTypeOptionsQuery = useCaseTypeOptionsQuery();
   const caseSetCategoryOptionsQuery = useCaseSetCategoryOptionsQuery();
@@ -108,7 +110,7 @@ export const CaseSetForm = ({ caseSet, formId, onFinish, onIsSavingChange }: Cas
     getErrorNotificationMessage: (data) => t('Failed to edit event: {{name}}', { name: data.name }),
     getIntermediateItem: (variables: FormFields, previousItem: CaseDbCaseSet) => ({ ...previousItem, ...variables }),
     getProgressNotificationMessage: (data) => t('Saving event: {{name}}', { name: data.name }),
-    getSuccessNotificationMessage: (item) => <CreateEventDialogSuccessNotificationMessage caseSet={item} />,
+    getSuccessNotificationMessage: getCaseSetSuccessNotificationMessage,
     onError,
     onSuccess,
     queryFn: async (formData: FormFields, item: CaseDbCaseSet): Promise<CaseDbCaseSet> => {

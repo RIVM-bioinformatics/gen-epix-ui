@@ -26,6 +26,7 @@ import type { FormFieldDefinition } from '@gen-epix/ui-core-form/models/form.mod
 import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.models';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 import { useMeasurementOptionsQuery } from '../../dataHooks/useMeasurementQuery';
@@ -58,59 +59,12 @@ export const MeasurementRelationsAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).measurementRelationsPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const personId = item.person_id;
-    if (typeof personId === 'string' && personId.length > 0) {
-      const personIdOption = personOptionsQuery.options.find(candidate => candidate.value === personId);
-      if (personIdOption?.label) {
-        return personIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is still unassigned for the first reference, so !fallbackValue is always true */
-      if (!fallbackValue) {
-        fallbackValue = personId;
-      }
-    }
-    const fromMeasurementId = item.from_measurement_id;
-    if (typeof fromMeasurementId === 'string' && fromMeasurementId.length > 0) {
-      const fromMeasurementIdOption = measurementOptionsQuery.options.find(candidate => candidate.value === fromMeasurementId);
-      if (fromMeasurementIdOption?.label) {
-        return fromMeasurementIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = fromMeasurementId;
-      }
-    }
-    const toMeasurementId = item.to_measurement_id;
-    if (typeof toMeasurementId === 'string' && toMeasurementId.length > 0) {
-      const toMeasurementIdOption = measurementOptionsQuery.options.find(candidate => candidate.value === toMeasurementId);
-      if (toMeasurementIdOption?.label) {
-        return toMeasurementIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = toMeasurementId;
-      }
-    }
-    const measurementRelationConceptId = item.measurement_relation_concept_id;
-    if (typeof measurementRelationConceptId === 'string' && measurementRelationConceptId.length > 0) {
-      const measurementRelationConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === measurementRelationConceptId);
-      if (measurementRelationConceptIdOption?.label) {
-        return measurementRelationConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = measurementRelationConceptId;
-      }
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- id-less items are validated form values whose required person_id always sets fallbackValue */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable: the preceding if always returns for id-less items */
-    return t`New measurement relation`;
-  }, [personOptionsQuery.options, measurementOptionsQuery.options, conceptOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
+    { field: 'from_measurement_id', kind: 'option', options: measurementOptionsQuery.options },
+    { field: 'to_measurement_id', kind: 'option', options: measurementOptionsQuery.options },
+    { field: 'measurement_relation_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+  ], () => t`New measurement relation`), [personOptionsQuery.options, measurementOptionsQuery.options, conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       from_measurement_id: string().required(),

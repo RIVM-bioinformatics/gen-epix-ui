@@ -29,6 +29,7 @@ import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 import { useOrganizationOptionsQuery } from '@gen-epix/ui-client-common/dataHooks/useOrganizationsQuery';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 import { usePersonOptionsQuery } from '../../dataHooks/usePersonQuery';
@@ -66,53 +67,12 @@ export const ConditionOccurrencesAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).conditionOccurrencesPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const conditionSourceValue = item.condition_source_value;
-    if (typeof conditionSourceValue === 'string' && conditionSourceValue.trim().length > 0) {
-      return conditionSourceValue;
-    }
-    if (typeof conditionSourceValue === 'number') {
-      return String(conditionSourceValue);
-    }
-    const conditionStatusSourceValue = item.condition_status_source_value;
-    if (typeof conditionStatusSourceValue === 'string' && conditionStatusSourceValue.trim().length > 0) {
-      return conditionStatusSourceValue;
-    }
-    if (typeof conditionStatusSourceValue === 'number') {
-      return String(conditionStatusSourceValue);
-    }
-    const personId = item.person_id;
-    if (typeof personId === 'string' && personId.length > 0) {
-      const personIdOption = personOptionsQuery.options.find(candidate => candidate.value === personId);
-      if (personIdOption?.label) {
-        return personIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is always unset when the person block runs, so the else arm is unreachable */
-      if (!fallbackValue) {
-        fallbackValue = personId;
-      }
-    }
-    const conditionConceptId = item.condition_concept_id;
-    if (typeof conditionConceptId === 'string' && conditionConceptId.length > 0) {
-      const conditionConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === conditionConceptId);
-      if (conditionConceptIdOption?.label) {
-        return conditionConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = conditionConceptId;
-      }
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- create values always have a required, non-empty person_id, which sets fallbackValue */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable: yup requires non-empty person_id and condition_concept_id, and rows always have an id, so fallbackValue is always set here */
-    return t`New condition occurrence`;
-  }, [personOptionsQuery.options, conceptOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { allowNumber: true, field: 'condition_source_value', kind: 'value', trim: true },
+    { allowNumber: true, field: 'condition_status_source_value', kind: 'value', trim: true },
+    { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
+    { field: 'condition_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+  ], () => t`New condition occurrence`), [personOptionsQuery.options, conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       condition_concept_id: string().required(),

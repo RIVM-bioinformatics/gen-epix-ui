@@ -16,7 +16,6 @@ import {
 } from 'yup';
 import { t } from 'i18next';
 import difference from 'lodash/difference';
-import uniq from 'lodash/uniq';
 import { format } from 'date-fns';
 import type {
   CaseDbCaseBatchUploadResult,
@@ -60,6 +59,23 @@ import type {
 } from '../../models/upload.models';
 import { UploadError } from '../../classes/errors';
 import { CASEDB_QUERY_KEY } from '../../constants/query.constants';
+
+type CaseFileUploadTask = ReadSetFileUploadTask | SequenceFileUploadTask;
+
+type ReadSetFileUploadTask = {
+  caseId: string;
+  colId: string;
+  fileName: string;
+  is_fwd: boolean;
+  kind: 'readSet';
+};
+
+type SequenceFileUploadTask = {
+  caseId: string;
+  colId: string;
+  fileName: string;
+  kind: 'sequence';
+};
 
 export class UploadUtil {
   public static readonly caseDateColumnAliases = ['_timed_at', 'timed at', 'timed_at', 'timedat', 'case.timed_at', 'timed_at_date'];
@@ -346,8 +362,7 @@ export class UploadUtil {
             if (fieldValue !== 'case_id') {
               return true;
             }
-            const values = rawData.slice(1).map(row => row[fieldIndex]);
-            return values.every(value => !value || ValidationUtil.validate('UUID4', value));
+            return UploadUtil.hasValidCaseIdValues(rawData, fieldIndex);
           });
       }));
     });
@@ -393,7 +408,7 @@ export class UploadUtil {
     const stats = UploadUtil.getCompleteCaseTypeColStats(completeCaseType);
     const result: UploadSequenceMapping = {};
 
-    (JSON.parse(JSON.stringify(validatedCases)) as CaseDbCaseUploadResult[]).forEach((vc) => {
+    validatedCases.forEach((vc) => {
       const caseSequenceMapping: UploadSequenceMappingForCaseId = {
         readsFileNames: {},
         sequenceFileNames: {},
@@ -432,7 +447,7 @@ export class UploadUtil {
       Array.from(sequenceFilesDataTransfer.files).forEach((file) => {
         const fileName = file.name;
         const lowerName = fileName.toLowerCase();
-        const matchesId = sampleIdColumnIds.some((id) => lowerName.match(UploadUtil.idToRegex(id.toLowerCase())));
+        const matchesId = sampleIdColumnIds.some((id) => UploadUtil.idToRegex(id.toLowerCase()).exec(lowerName) !== null);
         if (matchesId) {
           if (UploadUtil.isGenomeFile(fileName)) {
             sequenceFiles.push(fileName);
@@ -450,7 +465,7 @@ export class UploadUtil {
           caseSequenceMapping.readsFileNames[stats.readsColumns[0].id].fwd = readsFiles[0];
         }
         if (readsFiles.length === 2) {
-          const sortedReadsFiles = readsFiles.sort((a, b) => a.localeCompare(b));
+          const sortedReadsFiles = readsFiles.toSorted((a, b) => a.localeCompare(b));
           caseSequenceMapping.readsFileNames[stats.readsColumns[0].id].fwd = sortedReadsFiles[0];
           caseSequenceMapping.readsFileNames[stats.readsColumns[0].id].rev = sortedReadsFiles[1];
         }
@@ -556,8 +571,8 @@ export class UploadUtil {
     const files = [...sequenceFiles, ...readsFiles];
     const numberOfFilesToMap = files.length;
 
-    const mappedSequenceFiles = uniq(Object.values(sequenceMapping).flatMap(mapping => Object.values(mapping.sequenceFileNames)).filter(x => x));
-    const mappedReadsFiles = uniq(Object.values(sequenceMapping).flatMap(mapping => Object.values(mapping.readsFileNames).flatMap(reads => [reads.fwd, reads.rev])).filter(x => x));
+    const mappedSequenceFiles = [...new Set(Object.values(sequenceMapping).flatMap(mapping => Object.values(mapping.sequenceFileNames)).filter(Boolean))];
+    const mappedReadsFiles = [...new Set(Object.values(sequenceMapping).flatMap(mapping => Object.values(mapping.readsFileNames).flatMap(reads => [reads.fwd, reads.rev])).filter(Boolean))];
     const mappedFiles = [...mappedSequenceFiles, ...mappedReadsFiles];
 
     const unmappedSequenceFiles = difference(sequenceFiles, mappedSequenceFiles);
@@ -659,7 +674,7 @@ export class UploadUtil {
         resolve(base64);
       };
       reader.onerror = (_) => {
-        reject(Error('File read error'));
+        reject(new Error('File read error'));
       };
       reader.readAsDataURL(file);
     });
@@ -671,37 +686,7 @@ export class UploadUtil {
     let result: string[][];
 
     if (UploadUtil.isTextFile(fileName)) {
-      // Parse CSV file
-      let text = await file.text();
-      if (fileName.endsWith('.tsv')) {
-        // Convert TSV to CSV by replacing tabs with commas
-        text = text.replace(/\t/g, ',');
-      }
-      if (fileName.endsWith('.txt')) {
-        // Attempt to auto-detect delimiter (comma, tab, semicolon)
-        const lines = text.split(/\r?\n/).filter(line => line.trim() !== '');
-        if (lines.length > 0) {
-          const delimiters = [',', '\t', ';'];
-          let bestDelimiter = ',';
-          let maxFields = 0;
-          delimiters.forEach(delimiter => {
-            const fieldsCount = lines[0].split(delimiter).length;
-            if (fieldsCount > maxFields) {
-              maxFields = fieldsCount;
-              bestDelimiter = delimiter;
-            }
-          });
-          if (bestDelimiter !== ',') {
-            const regex = new RegExp(bestDelimiter.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&'), 'g');
-            text = text.replace(regex, ',');
-          }
-        }
-      }
-      result = parse(text, {
-        columns: false, // Keep as array of arrays
-        skip_empty_lines: true,
-        trim: true,
-      });
+      result = UploadUtil.parseTextData(fileName, await file.text());
     } else if (UploadUtil.isXlsxFile(fileName)) {
       // Parse Excel file
       const excelData = sheet
@@ -770,95 +755,22 @@ export class UploadUtil {
       signal,
       startPercentage,
     } = kwArgs;
+    const files = Array.from(sequenceFilesDataTransfer.files);
+    const sequenceTasks = UploadUtil.getSequenceFileUploadTasks(caseBatchUploadResult, kwArgs.selectedValidatedCases, sequenceMapping, files);
+    const readSetTasks = UploadUtil.getReadSetFileUploadTasks(caseBatchUploadResult, kwArgs.selectedValidatedCases, sequenceMapping, files);
+    const totalFileSizeToUpload = [...sequenceTasks, ...readSetTasks].reduce((total, task) => {
+      return total + (files.find(file => file.name === task.fileName)?.size ?? 0);
+    }, 0);
+    const orderedTasks = UploadUtil.getOrderedFileUploadTasks(caseBatchUploadResult, sequenceTasks, readSetTasks);
 
-    const seqsToBeUploaded: Array<{ caseId: string; colId: string; fileName: string }> = [];
-    const readSetsToBeUploaded: Array<{ caseId: string; colId: string; fileName: string; is_fwd: boolean }> = [];
-    let totalFileSizeToUpload = 0;
-
-    for (const [index, caseUploadResult] of caseBatchUploadResult.cases.entries()) {
-      const { id } = kwArgs.selectedValidatedCases[index];
-      if (sequenceMapping[id]) {
-        const caseId = caseUploadResult.id;
-        for (const [colId, fileName] of Object.entries(sequenceMapping[id].sequenceFileNames)) {
-          if (fileName) {
-            const file = Array.from(sequenceFilesDataTransfer.files).find(f => f.name === fileName);
-            if (file) {
-              seqsToBeUploaded.push({ caseId, colId, fileName });
-              totalFileSizeToUpload = totalFileSizeToUpload + (file?.size || 0);
-            }
-          }
-        }
-        for (const [colId, fileNames] of Object.entries(sequenceMapping[id].readsFileNames)) {
-          if (fileNames.fwd) {
-            const file = Array.from(sequenceFilesDataTransfer.files).find(f => f.name === fileNames.fwd);
-            if (file) {
-              readSetsToBeUploaded.push({ caseId, colId, fileName: fileNames.fwd, is_fwd: true });
-              totalFileSizeToUpload = totalFileSizeToUpload + (file?.size || 0);
-            }
-          }
-          if (fileNames.rev) {
-            const file = Array.from(sequenceFilesDataTransfer.files).find(f => f.name === fileNames.rev);
-            if (file) {
-              readSetsToBeUploaded.push({ caseId, colId, fileName: fileNames.rev, is_fwd: false });
-              totalFileSizeToUpload = totalFileSizeToUpload + (file?.size || 0);
-            }
-          }
-        }
-      }
-    }
-
-    // upload in order of cases
-    let uploadedFileSize = 0;
-    for (const caseUploadResult of caseBatchUploadResult.cases) {
-      const caseSeqToBeUploaded = seqsToBeUploaded.find(s => s.caseId === caseUploadResult.id);
-      const caseReadSetsToBeUploaded = readSetsToBeUploaded.filter(rs => rs.caseId === caseUploadResult.id);
-
-      if (caseSeqToBeUploaded) {
-        const file = Array.from(sequenceFilesDataTransfer.files).find(f => f.name === caseSeqToBeUploaded.fileName);
-        if (file) {
-          const fileSize = file.size;
-          const base64Data = await UploadUtil.readFileAsBase64(file);
-          await container.resolve(CaseDbCaseApi).createFileForSeq(caseSeqToBeUploaded.caseId, caseSeqToBeUploaded.colId, {
-            file_compression: UploadUtil.getFileCompressionFromFileName(caseSeqToBeUploaded.fileName),
-            file_content: base64Data,
-            file_format: CaseDbSeqFileFormat.FASTA,
-          }, { signal });
-          UploadUtil.reportFileUploadProgress({
-            endPercentage,
-            fileSize,
-            message: t('Uploading sequence file "{{fileName}}" for case ID "{{caseId}}"...', { caseId: caseSeqToBeUploaded.caseId, fileName: caseSeqToBeUploaded.fileName }),
-            onProgress,
-            startPercentage,
-            totalFileSizeToUpload,
-            uploadedFileSize,
-          });
-          uploadedFileSize += fileSize;
-        }
-      }
-      for (const caseReadSetToBeUploaded of caseReadSetsToBeUploaded) {
-        const file = Array.from(sequenceFilesDataTransfer.files).find(f => f.name === caseReadSetToBeUploaded.fileName);
-        if (file) {
-          const fileSize = file.size;
-          const base64Data = await UploadUtil.readFileAsBase64(file);
-          await container.resolve(CaseDbCaseApi).createFileForReadSet(caseReadSetToBeUploaded.caseId, caseReadSetToBeUploaded.colId, {
-            file_compression: UploadUtil.getFileCompressionFromFileName(caseReadSetToBeUploaded.fileName),
-            file_content: base64Data,
-            file_format: CaseDbReadsFileFormat.FASTQ,
-            is_fwd: caseReadSetToBeUploaded.is_fwd,
-          }, { signal });
-          UploadUtil.reportFileUploadProgress({
-            endPercentage,
-            fileSize,
-            message: t('Uploading read set file "{{fileName}}" for case ID "{{caseId}}"...', { caseId: caseReadSetToBeUploaded.caseId, fileName: caseReadSetToBeUploaded.fileName }),
-            onProgress,
-            startPercentage,
-            totalFileSizeToUpload,
-            uploadedFileSize,
-          });
-          uploadedFileSize += fileSize;
-        }
-      }
-    }
+    return UploadUtil.uploadFileTasksInOrder(orderedTasks, {
+      endPercentage,
+      onProgress,
+      sequenceFilesDataTransfer,
+      signal,
+      startPercentage,
+      totalFileSizeToUpload,
+    });
   }
 
   private static getFileCompressionFromFileName(fileName: string): CaseDbFileCompression {
@@ -869,9 +781,77 @@ export class UploadUtil {
     return CaseDbFileCompression.NONE;
   }
 
+  private static getOrderedFileUploadTasks(
+    caseBatchUploadResult: CaseDbCaseBatchUploadResult,
+    sequenceTasks: SequenceFileUploadTask[],
+    readSetTasks: ReadSetFileUploadTask[],
+  ): CaseFileUploadTask[] {
+    return caseBatchUploadResult.cases.flatMap((caseUploadResult) => {
+      const sequenceTask = sequenceTasks.find(task => task.caseId === caseUploadResult.id);
+      const caseReadSetTasks = readSetTasks.filter(task => task.caseId === caseUploadResult.id);
+      return sequenceTask ? [sequenceTask, ...caseReadSetTasks] : caseReadSetTasks;
+    });
+  }
+
+  private static getReadSetFileUploadTasks(
+    caseBatchUploadResult: CaseDbCaseBatchUploadResult,
+    selectedValidatedCases: CaseDbCaseUploadResult[],
+    sequenceMapping: UploadSequenceMapping,
+    files: File[],
+  ): ReadSetFileUploadTask[] {
+    const tasks: ReadSetFileUploadTask[] = [];
+    for (const [index, caseUploadResult] of caseBatchUploadResult.cases.entries()) {
+      const { id } = selectedValidatedCases[index];
+      const caseMapping = sequenceMapping[id];
+      if (!caseMapping) {
+        continue;
+      }
+      for (const [colId, fileNames] of Object.entries(caseMapping.readsFileNames)) {
+        const forwardFileName = fileNames.fwd;
+        if (forwardFileName && files.some(file => file.name === forwardFileName)) {
+          tasks.push({ caseId: caseUploadResult.id, colId, fileName: forwardFileName, is_fwd: true, kind: 'readSet' });
+        }
+        const reverseFileName = fileNames.rev;
+        if (reverseFileName && files.some(file => file.name === reverseFileName)) {
+          tasks.push({ caseId: caseUploadResult.id, colId, fileName: reverseFileName, is_fwd: false, kind: 'readSet' });
+        }
+      }
+    }
+    return tasks;
+  }
+
+  private static getSequenceFileUploadTasks(
+    caseBatchUploadResult: CaseDbCaseBatchUploadResult,
+    selectedValidatedCases: CaseDbCaseUploadResult[],
+    sequenceMapping: UploadSequenceMapping,
+    files: File[],
+  ): SequenceFileUploadTask[] {
+    const tasks: SequenceFileUploadTask[] = [];
+    for (const [index, caseUploadResult] of caseBatchUploadResult.cases.entries()) {
+      const { id } = selectedValidatedCases[index];
+      const caseMapping = sequenceMapping[id];
+      if (!caseMapping) {
+        continue;
+      }
+      for (const [colId, fileName] of Object.entries(caseMapping.sequenceFileNames)) {
+        if (fileName && files.some(file => file.name === fileName)) {
+          tasks.push({ caseId: caseUploadResult.id, colId, fileName, kind: 'sequence' });
+        }
+      }
+    }
+    return tasks;
+  }
+
+  private static hasValidCaseIdValues(rawData: string[][], fieldIndex: number): boolean {
+    return rawData.slice(1).every((row) => {
+      const value = row[fieldIndex];
+      return !value || ValidationUtil.validate('UUID4', value);
+    });
+  }
+
   private static idToRegex(id: string): RegExp {
     // Create regex that matches the id somewhere in a string
-    return new RegExp(id.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&'));
+    return new RegExp(id.replace(/[-/\\^$*+?.()|[\]{}]/g, String.raw`\$&`));
   }
 
   private static mapExcelCellToString(cell: CellValue | null): string {
@@ -886,5 +866,84 @@ export class UploadUtil {
 
   private static mapExcelSheetData(sheetData: SheetData): string[][] {
     return sheetData.map(row => row.map(cell => UploadUtil.mapExcelCellToString(cell)));
+  }
+
+  private static parseTextData(fileName: string, text: string): string[][] {
+    if (fileName.endsWith('.tsv')) {
+      text = text.replaceAll('\t', ',');
+    }
+    if (fileName.endsWith('.txt')) {
+      const lines = text.split(/\r?\n/).filter(line => line.trim() !== '');
+      if (lines.length > 0) {
+        const delimiters = [',', '\t', ';'];
+        let bestDelimiter = ',';
+        let maxFields = 0;
+        delimiters.forEach(delimiter => {
+          const fieldsCount = lines[0].split(delimiter).length;
+          if (fieldsCount > maxFields) {
+            maxFields = fieldsCount;
+            bestDelimiter = delimiter;
+          }
+        });
+        if (bestDelimiter !== ',') {
+          const regex = new RegExp(bestDelimiter.replace(/[-/\\^$*+?.()|[\]{}]/g, String.raw`\$&`), 'g');
+          text = text.replace(regex, ',');
+        }
+      }
+    }
+    return parse(text, {
+      columns: false,
+      skip_empty_lines: true,
+      trim: true,
+    });
+  }
+
+  private static async uploadFileTasksInOrder(
+    tasks: CaseFileUploadTask[],
+    kwArgs: {
+      endPercentage: number;
+      onProgress: (progress: number, message: string) => void;
+      sequenceFilesDataTransfer: DataTransfer;
+      signal: AbortSignal;
+      startPercentage: number;
+      totalFileSizeToUpload: number;
+    },
+  ): Promise<void> {
+    let uploadedFileSize = 0;
+    return tasks.reduce(async (uploadPromise, task) => uploadPromise.then(async () => {
+      const file = Array.from(kwArgs.sequenceFilesDataTransfer.files).find(uploadFile => uploadFile.name === task.fileName);
+      if (!file) {
+        return;
+      }
+      const fileSize = file.size;
+      const base64Data = await UploadUtil.readFileAsBase64(file);
+      let message: string;
+      if (task.kind === 'sequence') {
+        await container.resolve(CaseDbCaseApi).createFileForSeq(task.caseId, task.colId, {
+          file_compression: UploadUtil.getFileCompressionFromFileName(task.fileName),
+          file_content: base64Data,
+          file_format: CaseDbSeqFileFormat.FASTA,
+        }, { signal: kwArgs.signal });
+        message = t('Uploading sequence file "{{fileName}}" for case ID "{{caseId}}"...', { caseId: task.caseId, fileName: task.fileName });
+      } else {
+        await container.resolve(CaseDbCaseApi).createFileForReadSet(task.caseId, task.colId, {
+          file_compression: UploadUtil.getFileCompressionFromFileName(task.fileName),
+          file_content: base64Data,
+          file_format: CaseDbReadsFileFormat.FASTQ,
+          is_fwd: task.is_fwd,
+        }, { signal: kwArgs.signal });
+        message = t('Uploading read set file "{{fileName}}" for case ID "{{caseId}}"...', { caseId: task.caseId, fileName: task.fileName });
+      }
+      UploadUtil.reportFileUploadProgress({
+        endPercentage: kwArgs.endPercentage,
+        fileSize,
+        message,
+        onProgress: kwArgs.onProgress,
+        startPercentage: kwArgs.startPercentage,
+        totalFileSizeToUpload: kwArgs.totalFileSizeToUpload,
+        uploadedFileSize,
+      });
+      uploadedFileSize += fileSize;
+    }), Promise.resolve());
   }
 }

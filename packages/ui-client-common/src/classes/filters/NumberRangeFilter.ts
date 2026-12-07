@@ -33,7 +33,11 @@ export class NumberRangeFilter extends FilterAbstract<[number, number]> implemen
     const usedValue = value as [number, number] ?? this.filterValue;
     const left = Number.isFinite(usedValue[0]) ? `[${usedValue[0]}` : '';
     const middle = usedValue.every(Number.isFinite) ? ',' : '';
-    const right = Number.isFinite(usedValue[1]) ? `${usedValue[1]}${usedValue[0] === usedValue[1] ? ']' : '['}` : '';
+    let right = '';
+    if (Number.isFinite(usedValue[1])) {
+      const closingBracket = usedValue[0] === usedValue[1] ? ']' : '[';
+      right = `${usedValue[1]}${closingBracket}`;
+    }
 
     return `${left}${middle}${right}`;
   }

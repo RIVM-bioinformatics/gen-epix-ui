@@ -53,7 +53,7 @@ export const SortableListItem = ({ children, id, sx }: SortableListItemProps) =>
         role={'row'}
         style={style}
         sx={{
-          ...(sx ?? {}),
+          ...sx,
           '&:hover': {
             backgroundColor: isDragging ? theme.palette.background.paper : theme.palette.action.hover,
           },

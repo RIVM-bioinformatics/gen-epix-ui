@@ -23,6 +23,17 @@ import type { FormFieldDefinition } from '../../models/form.models';
 import { FORM_FIELD_DEFINITION_TYPE } from '../../models/form.models';
 import { SchemaUtil } from '../SchemaUtil';
 
+const getValidDate = (value: unknown): Date | null => {
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  const dateValue = parseISO(value);
+  return isValid(dateValue) ? dateValue : null;
+};
+
+const createNullableStringSchema = () => string().nullable().transform((_val: unknown, orig: string) => orig || null);
+
 export class FormUtil {
   public static areFormValuesValid<TFormFields extends FieldValues>(formFieldDefinitions: FormFieldDefinition<TFormFields>[], values: unknown): boolean {
     if (typeof values !== 'object' || values === null) {
@@ -76,12 +87,7 @@ export class FormUtil {
           itemValues[formFieldDefinition.name] = item?.[formFieldDefinition.name as unknown as keyof typeof item] ?? '';
           break;
         case FORM_FIELD_DEFINITION_TYPE.DATE:
-          try {
-            const dateValue = parseISO(item?.[formFieldDefinition.name as unknown as keyof typeof item] as string);
-            itemValues[formFieldDefinition.name] = isValid(dateValue) ? dateValue : null;
-          } catch (_error) {
-            itemValues[formFieldDefinition.name] = null;
-          }
+          itemValues[formFieldDefinition.name] = getValidDate(item?.[formFieldDefinition.name as unknown as keyof typeof item]);
           break;
         case FORM_FIELD_DEFINITION_TYPE.NUMBER:
           itemValues[formFieldDefinition.name] = item?.[formFieldDefinition.name as unknown as keyof typeof item] ?? null;
@@ -106,14 +112,11 @@ export class FormUtil {
         case FORM_FIELD_DEFINITION_TYPE.NUMBER:
           content[formFieldDefinition.name] = value === null || value === undefined ? value : String(value);
           break;
-        case FORM_FIELD_DEFINITION_TYPE.DATE:
-          try {
-            const dateValue = parseISO(value);
-            content[formFieldDefinition.name] = isValid(dateValue) ? format(dateValue, formFieldDefinition.dateFormat ?? DATE_FORMAT.DATE) : null;
-          } catch (_error) {
-            content[formFieldDefinition.name] = null;
-          }
+        case FORM_FIELD_DEFINITION_TYPE.DATE: {
+          const dateValue = getValidDate(value);
+          content[formFieldDefinition.name] = dateValue ? format(dateValue, formFieldDefinition.dateFormat ?? DATE_FORMAT.DATE) : null;
           break;
+        }
         case FORM_FIELD_DEFINITION_TYPE.RICH_TEXT:
         case FORM_FIELD_DEFINITION_TYPE.SELECT:
         case FORM_FIELD_DEFINITION_TYPE.TEXTFIELD:
@@ -131,13 +134,14 @@ export class FormUtil {
     return formFieldDefinitions.reduce((s, fieldDefinition) => {
       switch (fieldDefinition.definition) {
         case FORM_FIELD_DEFINITION_TYPE.AUTOCOMPLETE:
+        case FORM_FIELD_DEFINITION_TYPE.SELECT:
           if (fieldDefinition.multiple) {
             return s.concat(object().shape({
               [fieldDefinition.name]: array().of(string().nullable()).nullable().transform((_val: unknown, orig: unknown[]) => orig?.length ? orig : null),
             }));
           }
           return s.concat(object().shape({
-            [fieldDefinition.name]: string().nullable().transform((_val: unknown, orig: string) => orig || null),
+            [fieldDefinition.name]: createNullableStringSchema(),
           }));
         case FORM_FIELD_DEFINITION_TYPE.BOOLEAN:
           return s.concat(object().shape({
@@ -150,27 +154,15 @@ export class FormUtil {
         case FORM_FIELD_DEFINITION_TYPE.FILE:
           return s;
         case FORM_FIELD_DEFINITION_TYPE.HIDDEN:
+        case FORM_FIELD_DEFINITION_TYPE.RADIO_GROUP:
         case FORM_FIELD_DEFINITION_TYPE.RICH_TEXT:
         case FORM_FIELD_DEFINITION_TYPE.TEXTFIELD:
           return s.concat(object().shape({
-            [fieldDefinition.name]: string().nullable().transform((_val: unknown, orig: string) => orig || null),
+            [fieldDefinition.name]: createNullableStringSchema(),
           }));
         case FORM_FIELD_DEFINITION_TYPE.NUMBER:
           return s.concat(object().shape({
             [fieldDefinition.name]: number().nullable().transform((_val: unknown, orig: unknown) => orig ?? null),
-          }));
-        case FORM_FIELD_DEFINITION_TYPE.RADIO_GROUP:
-          return s.concat(object().shape({
-            [fieldDefinition.name]: string().nullable().transform((_val: unknown, orig: string) => orig || null),
-          }));
-        case FORM_FIELD_DEFINITION_TYPE.SELECT:
-          if (fieldDefinition.multiple) {
-            return s.concat(object().shape({
-              [fieldDefinition.name]: array().of(string().nullable()).nullable().transform((_val: unknown, orig: unknown[]) => orig?.length ? orig : null),
-            }));
-          }
-          return s.concat(object().shape({
-            [fieldDefinition.name]: string().nullable().transform((_val: unknown, orig: string) => orig || null),
           }));
         case FORM_FIELD_DEFINITION_TYPE.TRANSFER_LIST:
           return s.concat(object().shape({

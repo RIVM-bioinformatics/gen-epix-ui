@@ -28,6 +28,7 @@ import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.m
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 
@@ -56,59 +57,12 @@ export const DrugStrengthsAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).drugStrengthsPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const drugConceptId = item.drug_concept_id;
-    if (typeof drugConceptId === 'string' && drugConceptId.length > 0) {
-      const drugConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === drugConceptId);
-      if (drugConceptIdOption?.label) {
-        return drugConceptIdOption.label;
-      }
-      /* v8 ignore else -- first fallback check: fallbackValue is still undefined here, so the else arm is unreachable */
-      if (!fallbackValue) {
-        fallbackValue = drugConceptId;
-      }
-    }
-    const ingredientConceptId = item.ingredient_concept_id;
-    if (typeof ingredientConceptId === 'string' && ingredientConceptId.length > 0) {
-      const ingredientConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === ingredientConceptId);
-      if (ingredientConceptIdOption?.label) {
-        return ingredientConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = ingredientConceptId;
-      }
-    }
-    const amountUnitConceptId = item.amount_unit_concept_id;
-    if (typeof amountUnitConceptId === 'string' && amountUnitConceptId.length > 0) {
-      const amountUnitConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === amountUnitConceptId);
-      if (amountUnitConceptIdOption?.label) {
-        return amountUnitConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = amountUnitConceptId;
-      }
-    }
-    const numeratorUnitConceptId = item.numerator_unit_concept_id;
-    if (typeof numeratorUnitConceptId === 'string' && numeratorUnitConceptId.length > 0) {
-      const numeratorUnitConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === numeratorUnitConceptId);
-      if (numeratorUnitConceptIdOption?.label) {
-        return numeratorUnitConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = numeratorUnitConceptId;
-      }
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- validated create data always has a non-empty drug_concept_id, and items with an id return above, so fallbackValue is always set here */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable, see the else comment above; the fallback always returns */
-    return t`New drug strength`;
-  }, [conceptOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { field: 'drug_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { field: 'ingredient_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { field: 'amount_unit_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { field: 'numerator_unit_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+  ], () => t`New drug strength`), [conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       amount_unit_concept_id: string().nullable().notRequired(),

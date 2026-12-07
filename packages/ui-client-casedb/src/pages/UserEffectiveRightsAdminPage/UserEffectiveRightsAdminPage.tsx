@@ -317,7 +317,7 @@ export const UserEffectiveRightsAdminPage = () => {
             loadables={loadables}
           >
             <TableSidebarMenu
-              downloadAsFileName={`${StringUtil.createSlug(config.applicationName)}-${t`user-effective-rights`}`}
+              downloadAsFileName={`${StringUtil.createSlug(config.applicationName)}-${t('user-effective-rights')}`}
             />
             <Box
               sx={{

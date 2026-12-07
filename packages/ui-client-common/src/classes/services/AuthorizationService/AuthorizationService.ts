@@ -48,7 +48,7 @@ export class AuthorizationService {
       return false;
     }
     return permissions.every(permission => {
-      return !!(this.apiPermissions).find(({ command_name, permission_type }) => {
+      return this.apiPermissions.some(({ command_name, permission_type }) => {
         return command_name === (permission as CommonDbApiPermission).command_name && permission_type === (permission as CommonDbApiPermission).permission_type;
       });
     });

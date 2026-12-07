@@ -29,6 +29,7 @@ import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 import { useOrganizationOptionsQuery } from '@gen-epix/ui-client-common/dataHooks/useOrganizationsQuery';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 import { usePersonOptionsQuery } from '../../dataHooks/usePersonQuery';
@@ -66,50 +67,12 @@ export const DrugExposuresAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).drugExposuresPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const drugSourceValue = item.drug_source_value;
-    if (typeof drugSourceValue === 'string' && drugSourceValue.trim().length > 0) {
-      return drugSourceValue;
-    }
-    if (typeof drugSourceValue === 'number') {
-      return String(drugSourceValue);
-    }
-    const routeSourceValue = item.route_source_value;
-    if (typeof routeSourceValue === 'string' && routeSourceValue.trim().length > 0) {
-      return routeSourceValue;
-    }
-    if (typeof routeSourceValue === 'number') {
-      return String(routeSourceValue);
-    }
-    const doseUnitSourceValue = item.dose_unit_source_value;
-    if (typeof doseUnitSourceValue === 'string' && doseUnitSourceValue.trim().length > 0) {
-      return doseUnitSourceValue;
-    }
-    if (typeof doseUnitSourceValue === 'number') {
-      return String(doseUnitSourceValue);
-    }
-    const personId = item.person_id;
-    if (typeof personId === 'string' && personId.length > 0) {
-      const personIdOption = personOptionsQuery.options.find(candidate => candidate.value === personId);
-      if (personIdOption?.label) {
-        return personIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is always undefined here (only assigned in this block), so the false arm is unreachable */
-      if (!fallbackValue) {
-        fallbackValue = personId;
-      }
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- fallbackValue is always set here: every caller passes an item with an id or validated form values with a non-empty person_id, so the false arm is unreachable */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable, see the else comment above; the fallback always returns */
-    return t`New drug exposure`;
-  }, [personOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { allowNumber: true, field: 'drug_source_value', kind: 'value', trim: true },
+    { allowNumber: true, field: 'route_source_value', kind: 'value', trim: true },
+    { allowNumber: true, field: 'dose_unit_source_value', kind: 'value', trim: true },
+    { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
+  ], () => t`New drug exposure`), [personOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       days_supply: SchemaUtil.number.notRequired().transform((value: number, orig: number | string) => orig === '' ? undefined : value),

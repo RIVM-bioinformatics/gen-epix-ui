@@ -71,7 +71,6 @@ export const ContextMenu = ({ config, getExtraItems, onMenuClose }: ContextMenuP
     if (CaseSelectionUtil.canRemoveFromSelection(componentCaseIds, selectedIds)) {
       setSelectedIds(CaseSelectionUtil.removeComponentCaseIdsFromSelection(componentCaseIds, selectedIds));
       onMenuClose();
-      return;
     }
   }, [componentCaseIds, config?.mouseEvent, selectedIds, setSelectedIds, onMenuClose]);
 

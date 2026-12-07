@@ -14,8 +14,8 @@ export const useScrollbarSize = () => {
     win.document.body.appendChild(div1);
     win.document.body.appendChild(div2);
     const size = div1.offsetHeight - div2.offsetHeight;
-    win.document.body.removeChild(div1);
-    win.document.body.removeChild(div2);
+    div1.remove();
+    div2.remove();
     return size;
   }, []);
 

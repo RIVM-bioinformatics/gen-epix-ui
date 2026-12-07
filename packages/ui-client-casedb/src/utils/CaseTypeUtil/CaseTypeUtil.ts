@@ -1,4 +1,3 @@
-import uniq from 'lodash/uniq';
 import type {
   CaseDbCaseType,
   CaseDbCol,
@@ -157,7 +156,7 @@ export class CaseTypeUtil {
     Object.values(completeCaseType.case_type_access_abacs).forEach((abac) => {
       writableColIds.push(...abac.write_col_ids);
     });
-    return uniq(writableColIds);
+    return [...new Set(writableColIds)];
   }
 
 
@@ -177,6 +176,6 @@ export class CaseTypeUtil {
   }
 
   public static isGeneticDistanceDim(refDim: CaseDbRefDim, refCols: CaseDbRefCol[]): boolean {
-    return refDim.dim_type === CaseDbDimType.OTHER && refCols.find(refCol => refCol.col_type === CaseDbColType.GENETIC_DISTANCE) !== undefined;
+    return refDim.dim_type === CaseDbDimType.OTHER && refCols.some(refCol => refCol.col_type === CaseDbColType.GENETIC_DISTANCE);
   }
 }

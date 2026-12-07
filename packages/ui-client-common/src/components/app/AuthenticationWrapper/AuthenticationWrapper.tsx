@@ -89,7 +89,7 @@ export const AuthenticationWrapper = ({ children }: PropsWithChildren) => {
     container.resolve(AuthenticationService).next(undefined);
   }, []);
 
-  const now = useMemo(() => new Date().getTime(), []);
+  const now = useMemo(() => new Date().valueOf(), []);
 
   const loginElement = useMemo(
     () => (

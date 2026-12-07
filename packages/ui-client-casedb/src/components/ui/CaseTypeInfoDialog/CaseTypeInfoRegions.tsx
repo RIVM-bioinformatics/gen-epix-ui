@@ -12,7 +12,6 @@ import {
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useTranslation } from 'react-i18next';
-import uniq from 'lodash/uniq';
 import type { CaseDbCompleteCaseType } from '@gen-epix/api-casedb';
 
 import { DataService } from '../../../classes/services/DataService';
@@ -24,7 +23,7 @@ export type CaseTypeInfoRegionsProps = {
 export const CaseTypeInfoRegions = ({ completeCaseType }: CaseTypeInfoRegionsProps) => {
   const { t } = useTranslation();
 
-  const regionSetIds = uniq(Object.values(completeCaseType.ref_cols).map(refCol => refCol.region_set_id).filter(x => !!x));
+  const regionSetIds = [...new Set(Object.values(completeCaseType.ref_cols).map(refCol => refCol.region_set_id).filter(x => !!x))];
 
   return (
     <>

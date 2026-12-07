@@ -206,8 +206,8 @@ export class DataService {
 
   private getMissingRegionSetIds(completeCaseType: CaseDbCompleteCaseType): string[] {
     const regionSetIds = CaseTypeUtil.getRegionSetIds(completeCaseType);
-    const currentRegionSetsIds = (this.queryClientService.getValidQueryData<CaseDbRegionSet[]>(this.queryClientService.getGenericKey(CASEDB_QUERY_KEY.REGION_SETS_LAZY)) ?? []).map(x => x.id);
-    return regionSetIds.filter(regionSetId => !currentRegionSetsIds.includes(regionSetId));
+    const currentRegionSetsIds = new Set((this.queryClientService.getValidQueryData<CaseDbRegionSet[]>(this.queryClientService.getGenericKey(CASEDB_QUERY_KEY.REGION_SETS_LAZY)) ?? []).map(x => x.id));
+    return regionSetIds.filter(regionSetId => !currentRegionSetsIds.has(regionSetId));
   }
 
 }

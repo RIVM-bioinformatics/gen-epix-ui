@@ -1,7 +1,6 @@
 import IndeterminateCheckBoxIcon from '@mui/icons-material/IndeterminateCheckBox';
 import { Checkbox } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import uniq from 'lodash/uniq';
 import { useCallback } from 'react';
 import type { ChangeEvent } from 'react';
 import { useStore } from 'zustand';
@@ -48,7 +47,7 @@ export const TableCheckboxHeader = <TRowData, TDataContext = null>({ tableColumn
       setSelectedIds(selectedIds.filter(s => !visibleRowIds.includes(s)));
     } else {
       // not all visible rows are selected, select them
-      setSelectedIds(uniq([...selectedIds, ...visibleRowIds]));
+      setSelectedIds([...new Set([...selectedIds, ...visibleRowIds])]);
     }
   }, [enabledRows, idSelectorCallback, isAllChecked, selectedIds, setSelectedIds]);
 

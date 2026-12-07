@@ -33,10 +33,10 @@ export const useOsxScrollbarAlwaysVisible = (nonce?: string) => {
     document.body.appendChild(outer);
 
     const isAlwaysVisible = (outer.offsetWidth - outer.clientWidth) > 0;
-    document.body.removeChild(outer);
+    outer.remove();
 
     const detectedSetting = isAlwaysVisible ? 'always' : 'overlay';
-    document.documentElement.setAttribute('data-scrollbar-setting', detectedSetting);
+    document.documentElement.dataset.scrollbarSetting = detectedSetting;
     return () => {
       style.remove();
     };

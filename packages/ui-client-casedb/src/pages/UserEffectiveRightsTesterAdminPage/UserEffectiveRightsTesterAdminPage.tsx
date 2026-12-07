@@ -147,11 +147,11 @@ export const UserEffectiveRightsTesterAdminPage = () => {
       return null;
     }
     const effectiveRight = effectiveRights.find(right => {
-      return right.data_collection_id === formValues.dataCollectionId && right.categorized_case_type_ids.some(x => x === formValues.caseTypeId);
+      return right.data_collection_id === formValues.dataCollectionId && right.categorized_case_type_ids.includes(formValues.caseTypeId);
     });
 
     const shareCaseRight = formValues.fromDataCollectionId && effectiveRight?.effective_share_case_rights?.find(shareRight => {
-      return shareRight.categorized_case_type_ids.some(x => x === formValues.caseTypeId) && shareRight.from_data_collection_id === formValues.fromDataCollectionId;
+      return shareRight.categorized_case_type_ids.includes(formValues.caseTypeId) && shareRight.from_data_collection_id === formValues.fromDataCollectionId;
     });
 
     return {

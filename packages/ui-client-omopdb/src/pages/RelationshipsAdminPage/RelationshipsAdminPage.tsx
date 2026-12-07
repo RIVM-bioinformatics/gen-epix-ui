@@ -26,6 +26,7 @@ import type { FormFieldDefinition } from '@gen-epix/ui-core-form/models/form.mod
 import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.models';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 import { useRelationshipOptionsQuery } from '../../dataHooks/useRelationshipQuery';
@@ -56,50 +57,12 @@ export const RelationshipsAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).relationshipsPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const relationshipName = item.relationship_name;
-    if (typeof relationshipName === 'string' && relationshipName.trim().length > 0) {
-      return relationshipName;
-    }
-    if (typeof relationshipName === 'number') {
-      return String(relationshipName);
-    }
-    const relationshipStrId = item.relationship_str_id;
-    if (typeof relationshipStrId === 'string' && relationshipStrId.trim().length > 0) {
-      return relationshipStrId;
-    }
-    if (typeof relationshipStrId === 'number') {
-      return String(relationshipStrId);
-    }
-    const reverseRelationshipStrId = item.reverse_relationship_str_id;
-    if (typeof reverseRelationshipStrId === 'string' && reverseRelationshipStrId.trim().length > 0) {
-      return reverseRelationshipStrId;
-    }
-    if (typeof reverseRelationshipStrId === 'number') {
-      return String(reverseRelationshipStrId);
-    }
-    const reverseRelationshipId = item.reverse_relationship_id;
-    if (typeof reverseRelationshipId === 'string' && reverseRelationshipId.length > 0) {
-      const reverseRelationshipIdOption = relationshipOptionsQuery.options.find(candidate => candidate.value === reverseRelationshipId);
-      if (reverseRelationshipIdOption?.label) {
-        return reverseRelationshipIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is always undefined here, so the check is always true */
-      if (!fallbackValue) {
-        fallbackValue = reverseRelationshipId;
-      }
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- reverse_relationship_id is required by the yup schema, so fallbackValue is always set when reached */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable, see the preceding else ignore */
-    return t`New relationship`;
-  }, [relationshipOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { allowNumber: true, field: 'relationship_name', kind: 'value', trim: true },
+    { allowNumber: true, field: 'relationship_str_id', kind: 'value', trim: true },
+    { allowNumber: true, field: 'reverse_relationship_str_id', kind: 'value', trim: true },
+    { field: 'reverse_relationship_id', kind: 'option', options: relationshipOptionsQuery.options },
+  ], () => t`New relationship`), [relationshipOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       defines_ancestry: string().required(),

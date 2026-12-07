@@ -35,9 +35,7 @@ export const ChooseIdentityProviderPage = ({
 
   const onIdentityProviderButtonClick = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
-      const name = (event.target as HTMLButtonElement).getAttribute(
-        'data-name',
-      );
+      const name = (event.target as HTMLButtonElement).dataset.name;
 
       container.resolve(AuthenticationService).next(
         identityProvidersWithAvailability.find(

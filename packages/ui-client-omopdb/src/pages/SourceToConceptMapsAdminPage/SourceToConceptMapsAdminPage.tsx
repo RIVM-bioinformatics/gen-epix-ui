@@ -28,6 +28,7 @@ import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.m
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 import { useVocabularyOptionsQuery } from '../../dataHooks/useVocabularyQuery';
@@ -58,53 +59,12 @@ export const SourceToConceptMapsAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).sourceToConceptMapsPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const sourceCode = item.source_code;
-    if (typeof sourceCode === 'string' && sourceCode.trim().length > 0) {
-      return sourceCode;
-    }
-    if (typeof sourceCode === 'number') {
-      return String(sourceCode);
-    }
-    const sourceCodeDescription = item.source_code_description;
-    if (typeof sourceCodeDescription === 'string' && sourceCodeDescription.trim().length > 0) {
-      return sourceCodeDescription;
-    }
-    if (typeof sourceCodeDescription === 'number') {
-      return String(sourceCodeDescription);
-    }
-    const sourceConceptId = item.source_concept_id;
-    if (typeof sourceConceptId === 'string' && sourceConceptId.length > 0) {
-      const sourceConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === sourceConceptId);
-      if (sourceConceptIdOption?.label) {
-        return sourceConceptIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is always undefined at this point, so the check is always true */
-      if (!fallbackValue) {
-        fallbackValue = sourceConceptId;
-      }
-    }
-    const sourceVocabularyId = item.source_vocabulary_id;
-    if (typeof sourceVocabularyId === 'string' && sourceVocabularyId.length > 0) {
-      const sourceVocabularyIdOption = vocabularyOptionsQuery.options.find(candidate => candidate.value === sourceVocabularyId);
-      if (sourceVocabularyIdOption?.label) {
-        return sourceVocabularyIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = sourceVocabularyId;
-      }
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- a create always sets fallbackValue from source_concept_id or returns earlier, and edit rows return via id */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable: same proof as the preceding else ignore, so the translated fallback is never returned */
-    return t`New source to concept map`;
-  }, [conceptOptionsQuery.options, vocabularyOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { allowNumber: true, field: 'source_code', kind: 'value', trim: true },
+    { allowNumber: true, field: 'source_code_description', kind: 'value', trim: true },
+    { field: 'source_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { field: 'source_vocabulary_id', kind: 'option', options: vocabularyOptionsQuery.options },
+  ], () => t`New source to concept map`), [conceptOptionsQuery.options, vocabularyOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       invalid_reason: string().nullable().notRequired(),

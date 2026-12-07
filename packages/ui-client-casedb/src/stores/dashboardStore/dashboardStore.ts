@@ -3,7 +3,6 @@ import { createStore } from 'zustand';
 import { produce } from 'immer';
 import { t } from 'i18next';
 import difference from 'lodash/difference';
-import uniq from 'lodash/uniq';
 import last from 'lodash/last';
 import { persist } from 'zustand/middleware';
 import type {
@@ -244,7 +243,7 @@ export const createDashboardStore = (kwArgs: CreateDashboardStoreKwArgs) => {
 
               // Note:  Combine the case ids from the query with similar case ids from the "find similar cases" feature, to make sure the similar cases are included in the data even if they do not match the current filters.
               //        It's possible the user added similar cases to the current case_set after. Then the case will be included in the query AND the similar case result. So we need to make sure to only include unique case ids.
-              const caseIds = uniq([...currentCaseIdsByQueryResponse.case_ids, ...similarCaseIds]);
+              const caseIds = [...new Set([...currentCaseIdsByQueryResponse.case_ids, ...similarCaseIds])];
 
               const currentCases = container.resolve(QueryClientService).getValidQueryData<CaseDbCase[]>(container.resolve(QueryClientService).getGenericKey(CASEDB_QUERY_KEY.CASES_LAZY));
               const currentCaseIds = (currentCases ?? []).map(x => x.id);

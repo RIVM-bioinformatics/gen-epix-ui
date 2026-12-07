@@ -28,6 +28,7 @@ import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.m
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 
@@ -56,53 +57,12 @@ export const CohortDefinitionsAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).cohortDefinitionsPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const cohortDefinitionName = item.cohort_definition_name;
-    if (typeof cohortDefinitionName === 'string' && cohortDefinitionName.trim().length > 0) {
-      return cohortDefinitionName;
-    }
-    if (typeof cohortDefinitionName === 'number') {
-      return String(cohortDefinitionName);
-    }
-    const definitionTypeConceptId = item.definition_type_concept_id;
-    if (typeof definitionTypeConceptId === 'string' && definitionTypeConceptId.length > 0) {
-      const definitionTypeConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === definitionTypeConceptId);
-      if (definitionTypeConceptIdOption?.label) {
-        return definitionTypeConceptIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is still undefined at this first assignment, so the check is always true */
-      if (!fallbackValue) {
-        fallbackValue = definitionTypeConceptId;
-      }
-    }
-    const subjectConceptId = item.subject_concept_id;
-    if (typeof subjectConceptId === 'string' && subjectConceptId.length > 0) {
-      const subjectConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === subjectConceptId);
-      if (subjectConceptIdOption?.label) {
-        return subjectConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = subjectConceptId;
-      }
-    }
-    const cohortDefinitionDescription = item.cohort_definition_description;
-    if (typeof cohortDefinitionDescription === 'string' && cohortDefinitionDescription.trim().length > 0) {
-      return cohortDefinitionDescription;
-    }
-    if (typeof cohortDefinitionDescription === 'number') {
-      return String(cohortDefinitionDescription);
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- create values always have non-empty definition_type_concept_id and subject_concept_id (yup required), which set fallbackValue, and rows always have an id, so fallbackValue is always set here */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable: an edit row always has an id, and a create submit has non-empty required concept ids, so fallbackValue is set above */
-    return t`New cohort definition`;
-  }, [conceptOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { allowNumber: true, field: 'cohort_definition_name', kind: 'value', trim: true },
+    { field: 'definition_type_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { field: 'subject_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { allowNumber: true, field: 'cohort_definition_description', kind: 'value', trim: true },
+  ], () => t`New cohort definition`), [conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       cohort_definition_description: string().nullable().notRequired(),

@@ -29,6 +29,7 @@ import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 import { useOrganizationOptionsQuery } from '@gen-epix/ui-client-common/dataHooks/useOrganizationsQuery';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 import { usePersonOptionsQuery } from '../../dataHooks/usePersonQuery';
@@ -68,50 +69,12 @@ export const MeasurementsAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).measurementsPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const measurementSourceValue = item.measurement_source_value;
-    if (typeof measurementSourceValue === 'string' && measurementSourceValue.trim().length > 0) {
-      return measurementSourceValue;
-    }
-    if (typeof measurementSourceValue === 'number') {
-      return String(measurementSourceValue);
-    }
-    const unitSourceValue = item.unit_source_value;
-    if (typeof unitSourceValue === 'string' && unitSourceValue.trim().length > 0) {
-      return unitSourceValue;
-    }
-    if (typeof unitSourceValue === 'number') {
-      return String(unitSourceValue);
-    }
-    const valueSourceValue = item.value_source_value;
-    if (typeof valueSourceValue === 'string' && valueSourceValue.trim().length > 0) {
-      return valueSourceValue;
-    }
-    if (typeof valueSourceValue === 'number') {
-      return String(valueSourceValue);
-    }
-    const personId = item.person_id;
-    if (typeof personId === 'string' && personId.length > 0) {
-      const personIdOption = personOptionsQuery.options.find(candidate => candidate.value === personId);
-      if (personIdOption?.label) {
-        return personIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is always unset here; it is only assigned in this block */
-      if (!fallbackValue) {
-        fallbackValue = personId;
-      }
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- id-less items are validated form values with a required person_id, so fallbackValue is set */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable: see the fallbackValue guard above; rows always have an id and form values always have a person_id */
-    return t`New measurement`;
-  }, [personOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { allowNumber: true, field: 'measurement_source_value', kind: 'value', trim: true },
+    { allowNumber: true, field: 'unit_source_value', kind: 'value', trim: true },
+    { allowNumber: true, field: 'value_source_value', kind: 'value', trim: true },
+    { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
+  ], () => t`New measurement`), [personOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       derived_from_specimen_id: string().nullable().notRequired(),

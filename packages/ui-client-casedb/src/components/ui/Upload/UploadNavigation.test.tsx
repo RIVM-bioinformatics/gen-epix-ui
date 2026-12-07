@@ -43,6 +43,18 @@ const renderNavigation = async (props: UploadNavigationProps, options: RenderOpt
 };
 
 describe('UploadNavigation', () => {
+  it('forwards root container props', async () => {
+    const { screen } = await renderNavigation({
+      containerProps: { sx: { opacity: 0.5 } },
+      onProceedButtonClick: vi.fn(),
+      proceedLabel: NEXT_LABEL,
+    });
+
+    const navigationContainer = screen.getByRole('button', { name: NEXT_LABEL }).element().parentElement;
+    expect(navigationContainer).not.toBeNull();
+    expect(navigationContainer ? window.getComputedStyle(navigationContainer).opacity : undefined).toBe('0.5');
+  });
+
   it('uses the props go back handler and back label on the first step without a store callback', async () => {
     const onGoBack = vi.fn();
     const { screen } = await renderNavigation({ backLabel: 'Back', onGoBackButtonClick: onGoBack }, { activeStep: UPLOAD_STEP.SELECT_FILE });

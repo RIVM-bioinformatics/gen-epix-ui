@@ -4,7 +4,7 @@ export class DownloadUtil {
     const bytes = new Uint8Array(buffer);
     const len = bytes.byteLength;
     for (let i = 0; i < len; i++) {
-      binary += String.fromCharCode(bytes[i]);
+      binary += String.fromCodePoint(bytes[i]);
     }
     return window.btoa(binary);
   }
@@ -15,7 +15,7 @@ export class DownloadUtil {
     link.href = url;
     document.body.appendChild(link);
     link.click();
-    document.body.removeChild(link);
+    link.remove();
   }
 
   public static downloadAsMultiPartForm(kwArgs: { accessToken: string; action: string; data: Record<string, string | string[]> }): void {
@@ -49,7 +49,7 @@ export class DownloadUtil {
     document.body.appendChild(formElement);
 
     formElement.submit();
-    document.body.removeChild(formElement);
+    formElement.remove();
   }
 
   public static async fetchAsDataUrl(kwArgs: { accessToken: string; action: string; data: Record<string, string | string[]> }): Promise<string> {

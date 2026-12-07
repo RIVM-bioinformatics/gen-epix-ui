@@ -29,6 +29,7 @@ import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 import { useOrganizationOptionsQuery } from '@gen-epix/ui-client-common/dataHooks/useOrganizationsQuery';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 import { usePersonOptionsQuery } from '../../dataHooks/usePersonQuery';
@@ -66,53 +67,12 @@ export const DeviceExposuresAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).deviceExposuresPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const deviceSourceValue = item.device_source_value;
-    if (typeof deviceSourceValue === 'string' && deviceSourceValue.trim().length > 0) {
-      return deviceSourceValue;
-    }
-    if (typeof deviceSourceValue === 'number') {
-      return String(deviceSourceValue);
-    }
-    const unitSourceValue = item.unit_source_value;
-    if (typeof unitSourceValue === 'string' && unitSourceValue.trim().length > 0) {
-      return unitSourceValue;
-    }
-    if (typeof unitSourceValue === 'number') {
-      return String(unitSourceValue);
-    }
-    const personId = item.person_id;
-    if (typeof personId === 'string' && personId.length > 0) {
-      const personIdOption = personOptionsQuery.options.find(candidate => candidate.value === personId);
-      if (personIdOption?.label) {
-        return personIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is still undefined at this first assignment, so the check is always true */
-      if (!fallbackValue) {
-        fallbackValue = personId;
-      }
-    }
-    const deviceConceptId = item.device_concept_id;
-    if (typeof deviceConceptId === 'string' && deviceConceptId.length > 0) {
-      const deviceConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === deviceConceptId);
-      if (deviceConceptIdOption?.label) {
-        return deviceConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = deviceConceptId;
-      }
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- person_id and device_concept_id are yup-required (non-empty) in create and rows always have an id, so fallbackValue is always set here */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable, see the else skip above */
-    return t`New device exposure`;
-  }, [personOptionsQuery.options, conceptOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { allowNumber: true, field: 'device_source_value', kind: 'value', trim: true },
+    { allowNumber: true, field: 'unit_source_value', kind: 'value', trim: true },
+    { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
+    { field: 'device_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+  ], () => t`New device exposure`), [personOptionsQuery.options, conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       device_concept_id: string().required(),

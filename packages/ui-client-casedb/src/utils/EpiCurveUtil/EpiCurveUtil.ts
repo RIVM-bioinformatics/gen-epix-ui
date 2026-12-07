@@ -43,6 +43,8 @@ export interface EpiCurveNormalizedAreaChartDataPoint {
 
 type EpiCurveChartTarget = { dataIndex: number; seriesIndex: number };
 
+type EpiCurveSeries = Array<{ caseIds: string[]; date: Date; value: number }>;
+
 type IntervalBucket = {
   byColor: { [color: string]: { caseIds: string[]; value: number } };
   caseIds: string[];
@@ -374,7 +376,7 @@ export class EpiCurveUtil {
     const buckets = EpiCurveUtil.getIntervalBuckets(items, xAxisIntervals, stratification.caseIdColors);
 
     // Matrix: seriesIndex -> array of {date, value, caseIds}
-    const seriesMatrix: Array<Array<{ caseIds: string[]; date: Date; value: number }>> = seriesNames.map((_, seriesIndex) => {
+    const seriesMatrix: EpiCurveSeries[] = seriesNames.map((_, seriesIndex) => {
       const seriesColor = seriesColors[seriesIndex];
       return xAxisIntervals.map((interval, intervalIndex) => {
         const byColorBucket = buckets[intervalIndex].byColor[seriesColor] ?? { caseIds: [], value: 0 };
@@ -387,52 +389,10 @@ export class EpiCurveUtil {
     });
 
     // Step 2: Interpolate missing values for each series
-    for (let seriesIndex = 0; seriesIndex < seriesNames.length; seriesIndex++) {
-      const arr = seriesMatrix[seriesIndex];
-      // Find all indices with value > 0
-      let lastKnownIdx = -1;
-      for (let i = 0; i < arr.length; i++) {
-        if (arr[i].value > 0) {
-          if (lastKnownIdx >= 0 && i - lastKnownIdx > 1) {
-            // Interpolate between lastKnownIdx and i
-            const v1 = arr[lastKnownIdx].value;
-            const v2 = arr[i].value;
-            const d1 = arr[lastKnownIdx].date.getTime();
-            const d2 = arr[i].date.getTime();
-            for (let j = lastKnownIdx + 1; j < i; j++) {
-              const dj = arr[j].date.getTime();
-              const t = (dj - d1) / (d2 - d1);
-              arr[j].value = v1 + (v2 - v1) * t;
-              arr[j].caseIds = [];
-            }
-          }
-          lastKnownIdx = i;
-        }
-      }
-    }
+    seriesMatrix.forEach(series => EpiCurveUtil.interpolateSeriesValues(series));
 
     // Step 3: For each interval, collect values for all series and normalize to 100%
-    const normalizedDataPoints: EpiCurveNormalizedAreaChartDataPoint[] = xAxisIntervals.map((interval, idx) => {
-      const values: { [seriesName: string]: number } = {};
-      const caseIds: { [seriesName: string]: string[] } = {};
-      let total = 0;
-      for (let seriesIndex = 0; seriesIndex < seriesNames.length; seriesIndex++) {
-        total += seriesMatrix[seriesIndex][idx].value;
-      }
-      for (let seriesIndex = 0; seriesIndex < seriesNames.length; seriesIndex++) {
-        const v = seriesMatrix[seriesIndex][idx].value;
-        const seriesName = seriesNames[seriesIndex];
-        values[seriesName] = total > 0 ? (v / total) * 100 : 0;
-        caseIds[seriesName] = seriesMatrix[seriesIndex][idx].caseIds;
-      }
-      return {
-        caseIds,
-        date: interval,
-        values,
-      };
-    });
-
-    return normalizedDataPoints;
+    return xAxisIntervals.map((interval, index) => EpiCurveUtil.createNormalizedAreaChartDataPoint(interval, index, seriesNames, seriesMatrix));
   }
 
   /**
@@ -450,7 +410,7 @@ export class EpiCurveUtil {
     }
 
     const duration: Duration = intervalToDuration({
-      end: items[items.length - 1].date,
+      end: items.at(-1).date,
       start: items[0].date,
     });
     const years = duration.years ?? 0;
@@ -499,7 +459,7 @@ export class EpiCurveUtil {
     });
 
     const items: EpiCurveChartItem[] = cases.map(row => {
-      const dates = cols.map(col => {
+      const date = cols.map(col => {
         const columnDate = row.content[col.id];
         if (!columnDate) {
           return null;
@@ -509,10 +469,10 @@ export class EpiCurveUtil {
           return null;
         }
         return parsedColumnDate;
-      }).filter(d => !!d);
+      }).find(d => !!d) ?? null;
 
       return {
-        date: dates[0] ?? null,
+        date,
         row,
         // when count is null, 1 should be assumed
         value: row.count ?? 1,
@@ -539,7 +499,7 @@ export class EpiCurveUtil {
     }
 
     const start = items[0].date;
-    const end = items[items.length - 1].date;
+    const end = items.at(-1).date;
 
     switch (colType) {
       case CaseDbColType.TIME_DAY:
@@ -572,6 +532,30 @@ export class EpiCurveUtil {
       default:
         throw new Error(`unknown col_type ${colType}`);
     }
+  }
+
+  private static createNormalizedAreaChartDataPoint(
+    date: Date,
+    intervalIndex: number,
+    seriesNames: string[],
+    seriesMatrix: EpiCurveSeries[],
+  ): EpiCurveNormalizedAreaChartDataPoint {
+    const values: { [seriesName: string]: number } = {};
+    const caseIds: { [seriesName: string]: string[] } = {};
+    let total = 0;
+    for (const series of seriesMatrix) {
+      total += series[intervalIndex].value;
+    }
+    for (const [seriesIndex, seriesName] of seriesNames.entries()) {
+      const seriesPoint = seriesMatrix[seriesIndex][intervalIndex];
+      values[seriesName] = total > 0 ? (seriesPoint.value / total) * 100 : 0;
+      caseIds[seriesName] = seriesPoint.caseIds;
+    }
+    return {
+      caseIds,
+      date,
+      values,
+    };
   }
 
   private static getIntervalBuckets(
@@ -623,6 +607,27 @@ export class EpiCurveUtil {
     }
 
     return buckets;
+  }
+
+  private static interpolateSeriesValues(series: EpiCurveSeries): void {
+    let lastKnownIndex = -1;
+    for (let index = 0; index < series.length; index++) {
+      if (series[index].value > 0) {
+        if (lastKnownIndex >= 0 && index - lastKnownIndex > 1) {
+          const previousValue = series[lastKnownIndex].value;
+          const nextValue = series[index].value;
+          const previousTime = series[lastKnownIndex].date.getTime();
+          const nextTime = series[index].date.getTime();
+          for (let missingIndex = lastKnownIndex + 1; missingIndex < index; missingIndex++) {
+            const missingTime = series[missingIndex].date.getTime();
+            const interpolationRatio = (missingTime - previousTime) / (nextTime - previousTime);
+            series[missingIndex].value = previousValue + (nextValue - previousValue) * interpolationRatio;
+            series[missingIndex].caseIds = [];
+          }
+        }
+        lastKnownIndex = index;
+      }
+    }
   }
 
   // interpolateAreaChartData is now inlined in getNormalizedAreaChartData for per-series interpolation

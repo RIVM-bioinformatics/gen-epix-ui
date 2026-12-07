@@ -27,6 +27,7 @@ import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.m
 import { SchemaUtil } from '@gen-epix/ui-core-form/utils/SchemaUtil';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 
@@ -55,48 +56,12 @@ export const LocationsAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).locationsPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const locationSourceValue = item.location_source_value;
-    if (typeof locationSourceValue === 'string' && locationSourceValue.trim().length > 0) {
-      return locationSourceValue;
-    }
-    if (typeof locationSourceValue === 'number') {
-      return String(locationSourceValue);
-    }
-    const countrySourceValue = item.country_source_value;
-    if (typeof countrySourceValue === 'string' && countrySourceValue.trim().length > 0) {
-      return countrySourceValue;
-    }
-    if (typeof countrySourceValue === 'number') {
-      return String(countrySourceValue);
-    }
-    const countryConceptId = item.country_concept_id;
-    if (typeof countryConceptId === 'string' && countryConceptId.length > 0) {
-      const countryConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === countryConceptId);
-      if (countryConceptIdOption?.label) {
-        return countryConceptIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is always undefined here (only assigned in this block), so the else arm is unreachable */
-      if (!fallbackValue) {
-        fallbackValue = countryConceptId;
-      }
-    }
-    const address1 = item.address_1;
-    if (typeof address1 === 'string' && address1.trim().length > 0) {
-      return address1;
-    }
-    if (typeof address1 === 'number') {
-      return String(address1);
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    return t`New location`;
-  }, [conceptOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { allowNumber: true, field: 'location_source_value', kind: 'value', trim: true },
+    { allowNumber: true, field: 'country_source_value', kind: 'value', trim: true },
+    { field: 'country_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { allowNumber: true, field: 'address_1', kind: 'value', trim: true },
+  ], () => t`New location`), [conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       address_1: string().nullable().notRequired(),

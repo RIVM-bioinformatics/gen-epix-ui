@@ -36,12 +36,10 @@ export type ApplicationBarActionsTheme = {
 export const ApplicationBarActions = ({ fullWidth }: ApplicationBarActionsProps) => {
   const theme = useTheme();
   const applicationBarActionsTheme = useMemo<ApplicationBarActionsTheme>(() => ({
-    ...{
-      background: theme.palette.primary.main,
-      environmentMessageColor: '#ffea00',
-      primaryColor: theme.palette.primary.contrastText,
-    } satisfies ApplicationBarActionsTheme,
-    ...(theme.components?.GenEpixUiClientCommonApplicationBarActions ?? {}),
+    background: theme.palette.primary.main,
+    environmentMessageColor: '#ffea00',
+    primaryColor: theme.palette.primary.contrastText,
+    ...theme.components?.GenEpixUiClientCommonApplicationBarActions,
   }), [theme]);
   const { t } = useTranslation();
   const config = useConfig();

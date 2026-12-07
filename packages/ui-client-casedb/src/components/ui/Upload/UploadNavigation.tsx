@@ -20,8 +20,9 @@ export type UploadNavigationProps = {
 
 export const UploadNavigation = ({
   backLabel,
+  containerProps,
   onGoBackButtonClick: onGoBack,
-  onProceedButtonClick: onProceedButtonClick,
+  onProceedButtonClick,
   proceedDisabled,
   proceedLabel,
 }: UploadNavigationProps) => {
@@ -46,6 +47,7 @@ export const UploadNavigation = ({
         marginTop: 1,
         paddingTop: 1,
       }}
+      {...containerProps}
     >
       {onClickGoBack && (
         <Button

@@ -7,7 +7,7 @@ import type { TreeNode } from '../../models/tree.models';
 export class NewickUtil {
   public static getSortedNames(node: TreeNode): string[] {
     return [
-      ...(node.children ?? []).map(child => NewickUtil.getSortedNames(child)).flat(),
+      ...(node.children ?? []).flatMap(child => NewickUtil.getSortedNames(child)),
       ...(!node.children ? [node.name] : []),
     ];
   }
@@ -15,14 +15,14 @@ export class NewickUtil {
   public static parse(newick: string): TreeNode {
     const ancestors: Array<Partial<TreeNode>> = [];
     let tree: Partial<TreeNode> = {};
-    const tokens = newick.split(/(;|\(|\)|,|:)/).map(x => x.trim()).filter(x => x);
+    const tokens = newick.split(/([;(),:])/).map(token => token.trim()).filter(Boolean);
     for (let i = 0; i < tokens.length; i++) {
       const token = tokens[i];
       const subtree: Partial<TreeNode> = {};
       const x = tokens[i - 1];
       switch (token) {
         case ',': // another branch
-          ancestors[ancestors.length - 1].children.push(subtree);
+          ancestors.at(-1).children.push(subtree);
           tree = subtree;
           break;
         case ';': // end of tree, nothing to do
@@ -45,8 +45,8 @@ export class NewickUtil {
             }
           });
           tree.size = sum(tree.children.map(child => child.size));
-          tree.subTreeNames = tree.children.map(child => child.subTreeNames).flat().filter(n => n);
-          tree.subTreeLeaveNames = tree.children.map(child => child.subTreeLeaveNames).flat().filter(n => n);
+          tree.subTreeNames = tree.children.flatMap(child => child.subTreeNames).filter(Boolean);
+          tree.subTreeLeaveNames = tree.children.flatMap(child => child.subTreeLeaveNames).filter(Boolean);
           tree.maxBranchLength = Decimal.max(...tree.children.map(child => child.maxBranchLength));
           break;
         default:
@@ -54,8 +54,8 @@ export class NewickUtil {
             tree.name = token;
           } else if (x === ':') {
             tree.branchLength = new Decimal(token);
-            tree.subTreeNames = (tree.children ?? []).map(child => [child.name, ...child.subTreeNames]).flat().filter(n => n);
-            tree.subTreeLeaveNames = (tree.children ?? []).map(child => child.subTreeLeaveNames).flat().filter(n => n);
+            tree.subTreeNames = (tree.children ?? []).flatMap(child => [child.name, ...child.subTreeNames]).filter(Boolean);
+            tree.subTreeLeaveNames = (tree.children ?? []).flatMap(child => child.subTreeLeaveNames).filter(Boolean);
             tree.maxBranchLength = tree.branchLength.add(tree.children?.length ? Decimal.max(...tree.children.map(child => child.maxBranchLength)) : 0);
             tree.name = tree.name || `Generated-${StringUtil.createHash(tree.subTreeNames.join(','))}`;
           }

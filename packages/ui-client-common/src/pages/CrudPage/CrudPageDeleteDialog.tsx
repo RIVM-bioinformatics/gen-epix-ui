@@ -48,22 +48,24 @@ export const CrudPageDeleteDialog = withDialog<CrudPageDeleteDialogProps<any>, C
 
   useEffect(() => {
     const actions: DialogAction[] = [];
-    actions.push({
-      ...TestIdUtil.createAttributes('CrudPageDeleteDialog-closeButton'),
-      autoFocus: true,
-      color: 'primary',
-      label: t`Cancel`,
-      onClick: onClose,
-      variant: 'outlined',
-    });
-    actions.push({
-      ...TestIdUtil.createAttributes('CrudPageDeleteDialog-confirmButton'),
-      color: 'secondary',
-      label: t`Confirm`,
-      onClick: onConfirmButtonClick,
-      startIcon: <SaveIcon />,
-      variant: 'contained',
-    });
+    actions.push(
+      {
+        ...TestIdUtil.createAttributes('CrudPageDeleteDialog-closeButton'),
+        autoFocus: true,
+        color: 'primary',
+        label: t`Cancel`,
+        onClick: onClose,
+        variant: 'outlined',
+      },
+      {
+        ...TestIdUtil.createAttributes('CrudPageDeleteDialog-confirmButton'),
+        color: 'secondary',
+        label: t`Confirm`,
+        onClick: onConfirmButtonClick,
+        startIcon: <SaveIcon />,
+        variant: 'contained',
+      },
+    );
 
     onActionsChange(actions);
   }, [onActionsChange, t, openProps, onConfirmButtonClick, onClose]);

@@ -46,14 +46,11 @@ export const ApplicationBarNavigationMenu = ({ fullWidth }: ApplicationBarNaviga
   const { t } = useTranslation();
   const theme = useTheme();
   const applicationBarNavigationMenuTheme = useMemo<ApplicationBarNavigationMenuTheme>(() => ({
-    ...{
-      activeBackground: theme.palette.primary.contrastText,
-      activeColor: theme.palette.primary.main,
-      background: theme.palette.primary.main,
-      primaryColor: theme.palette.primary.contrastText,
-    } satisfies ApplicationBarNavigationMenuTheme,
-    // createTheme always sets components, so the optional-chaining fallback is unreachable in practice
-    ...(theme.components?.GenEpixUiClientCommonApplicationBarNavigationMenu ?? {}),
+    activeBackground: theme.palette.primary.contrastText,
+    activeColor: theme.palette.primary.main,
+    background: theme.palette.primary.main,
+    primaryColor: theme.palette.primary.contrastText,
+    ...theme.components?.GenEpixUiClientCommonApplicationBarNavigationMenu,
   }), [theme]);
   const authorizationService = useMemo(() => container.resolve(AuthorizationService), []);
   const navId = useId();

@@ -62,7 +62,9 @@ export const LegendaItem = ({ children, item, tooltip, tooltipProps }: LegendaIt
     }
 
     const caseIds: string[] = [];
-    const color = element.getAttribute('data-color');
+    const color = element instanceof HTMLElement || element instanceof SVGElement
+      ? element.dataset.color
+      : element.attributes.getNamedItem('data-color')?.value;
 
     Object.entries(stratification.caseIdColors).forEach(([caseId, rowColor]) => {
       if (rowColor === color) {

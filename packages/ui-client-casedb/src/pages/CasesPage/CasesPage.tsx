@@ -338,7 +338,7 @@ export const CasesPage = () => {
             {caseTypes?.length > 0 && (
               <>
                 <TableSidebarMenu
-                  downloadAsFileName={`${StringUtil.createSlug(config.applicationName)}-${t`cases`}`}
+                  downloadAsFileName={`${StringUtil.createSlug(config.applicationName)}-${t('cases')}`}
                 />
                 <Box
                   sx={{

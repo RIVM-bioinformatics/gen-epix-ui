@@ -28,6 +28,7 @@ import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.m
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 import { usePersonOptionsQuery } from '../../dataHooks/usePersonQuery';
@@ -58,53 +59,12 @@ export const DrugErasAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).drugErasPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const personId = item.person_id;
-    if (typeof personId === 'string' && personId.length > 0) {
-      const personIdOption = personOptionsQuery.options.find(candidate => candidate.value === personId);
-      if (personIdOption?.label) {
-        return personIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is always undefined at the first check, so the else arm is unreachable */
-      if (!fallbackValue) {
-        fallbackValue = personId;
-      }
-    }
-    const drugConceptId = item.drug_concept_id;
-    if (typeof drugConceptId === 'string' && drugConceptId.length > 0) {
-      const drugConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === drugConceptId);
-      if (drugConceptIdOption?.label) {
-        return drugConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = drugConceptId;
-      }
-    }
-    const provenanceId = item.provenance_id;
-    if (typeof provenanceId === 'string' && provenanceId.trim().length > 0) {
-      return provenanceId;
-    }
-    if (typeof provenanceId === 'number') {
-      return String(provenanceId);
-    }
-    const sourceTraceback = item.source_traceback;
-    if (typeof sourceTraceback === 'string' && sourceTraceback.trim().length > 0) {
-      return sourceTraceback;
-    }
-    if (typeof sourceTraceback === 'number') {
-      return String(sourceTraceback);
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- person_id is required (rejects '', so length > 0 holds) and rows always have an id */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable: same reason as the else above */
-    return t`New drug era`;
-  }, [personOptionsQuery.options, conceptOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
+    { field: 'drug_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { allowNumber: true, field: 'provenance_id', kind: 'value', trim: true },
+    { allowNumber: true, field: 'source_traceback', kind: 'value', trim: true },
+  ], () => t`New drug era`), [personOptionsQuery.options, conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       drug_concept_id: string().required(),

@@ -29,6 +29,7 @@ import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 import { useOrganizationOptionsQuery } from '@gen-epix/ui-client-common/dataHooks/useOrganizationsQuery';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useCareSiteOptionsQuery } from '../../dataHooks/useCareSiteQuery';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
@@ -68,50 +69,12 @@ export const VisitDetailsAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).visitDetailsPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const visitDetailSourceValue = item.visit_detail_source_value;
-    if (typeof visitDetailSourceValue === 'string' && visitDetailSourceValue.trim().length > 0) {
-      return visitDetailSourceValue;
-    }
-    if (typeof visitDetailSourceValue === 'number') {
-      return String(visitDetailSourceValue);
-    }
-    const admittedFromSourceValue = item.admitted_from_source_value;
-    if (typeof admittedFromSourceValue === 'string' && admittedFromSourceValue.trim().length > 0) {
-      return admittedFromSourceValue;
-    }
-    if (typeof admittedFromSourceValue === 'number') {
-      return String(admittedFromSourceValue);
-    }
-    const dischargedToSourceValue = item.discharged_to_source_value;
-    if (typeof dischargedToSourceValue === 'string' && dischargedToSourceValue.trim().length > 0) {
-      return dischargedToSourceValue;
-    }
-    if (typeof dischargedToSourceValue === 'number') {
-      return String(dischargedToSourceValue);
-    }
-    const personId = item.person_id;
-    if (typeof personId === 'string' && personId.length > 0) {
-      const personIdOption = personOptionsQuery.options.find(candidate => candidate.value === personId);
-      if (personIdOption?.label) {
-        return personIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is only assigned in this block, so it is always undefined here and the else arm is unreachable */
-      if (!fallbackValue) {
-        fallbackValue = personId;
-      }
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- rows always have a non-empty id (withId throws otherwise), and yup-validated create values always have a non-empty person_id, so fallbackValue is set */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable, see the preceding else ignore */
-    return t`New visit detail`;
-  }, [personOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { allowNumber: true, field: 'visit_detail_source_value', kind: 'value', trim: true },
+    { allowNumber: true, field: 'admitted_from_source_value', kind: 'value', trim: true },
+    { allowNumber: true, field: 'discharged_to_source_value', kind: 'value', trim: true },
+    { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
+  ], () => t`New visit detail`), [personOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       admitted_from_concept_id: string().nullable().notRequired(),

@@ -35,7 +35,8 @@ export class CaseDbDownloadUtil {
     const csv = stringify(data, {
       defaultEncoding: 'utf-8',
     });
-    const fileName = `${CaseDbDownloadUtil.getExportFileName(t`Line list`, completeCaseType, t)}.csv`;
+    const lineListLabel = t`Line list`;
+    const fileName = `${CaseDbDownloadUtil.getExportFileName(lineListLabel, completeCaseType, t)}.csv`;
     const base64 = DownloadUtil.arrayBufferToBase64(new TextEncoder().encode(csv).buffer);
     DownloadUtil.createDownloadUrl(`data:text/csv;base64,${base64}`, fileName);
   }
@@ -56,7 +57,8 @@ export class CaseDbDownloadUtil {
       ...rows.map(row => row.map(cell => ({ type: String, value: cell }))),
     ];
 
-    const fileName = `${CaseDbDownloadUtil.getExportFileName(t`Line list`, completeCaseType, t)}.xlsx`;
+    const lineListLabel = t`Line list`;
+    const fileName = `${CaseDbDownloadUtil.getExportFileName(lineListLabel, completeCaseType, t)}.xlsx`;
 
     // Generate Excel file as a Blob and download it
     const blob = await writeXlsxFile(data, {

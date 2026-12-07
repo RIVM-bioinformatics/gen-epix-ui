@@ -40,7 +40,8 @@ export const CopyToClipboardButton = ({ baseIcon, buttonProps, buttonText, butto
           <DoneIcon />,
         );
         setTooltipText(tooltipSuccessText ?? t`Copied to clipboard`);
-      } catch (_error: unknown) {
+      } catch {
+        // Clipboard permission and browser policy failures are represented by the existing error state.
         setCopyToClipBoardButtonColor('error');
         setCopyToClipBoardIcon(
           <ErrorIcon />,

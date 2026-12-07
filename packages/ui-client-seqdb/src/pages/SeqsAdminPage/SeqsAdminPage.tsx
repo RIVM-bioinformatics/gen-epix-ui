@@ -73,7 +73,7 @@ const isSeqDbContig = (item: unknown): item is SeqDbContig => {
   }
 
   const seqFormat = item.seq_format;
-  if (seqFormat !== undefined && !Object.values(SeqDbSeqFormat).some(value => value === seqFormat)) {
+  if (seqFormat !== undefined && !Object.values(SeqDbSeqFormat).includes(seqFormat as SeqDbSeqFormat)) {
     return false;
   }
 

@@ -27,6 +27,7 @@ import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.m
 import { useIdentifierIssuerOptionsQuery } from '@gen-epix/ui-client-common/dataHooks/useIdentifierIssuerQuery';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useVisitOccurrenceOptionsQuery } from '../../dataHooks/useVisitOccurrenceQuery';
 
@@ -56,46 +57,11 @@ export const VisitOccurrenceIdentifiersAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).visitOccurrenceIdentifiersPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const identifierIssuerId = item.identifier_issuer_id;
-    if (typeof identifierIssuerId === 'string' && identifierIssuerId.length > 0) {
-      const identifierIssuerIdOption = identifierIssuerOptionsQuery.options.find(candidate => candidate.value === identifierIssuerId);
-      if (identifierIssuerIdOption?.label) {
-        return identifierIssuerIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is always undefined here; it is only assigned in this block */
-      if (!fallbackValue) {
-        fallbackValue = identifierIssuerId;
-      }
-    }
-    const internalId = item.internal_id;
-    if (typeof internalId === 'string' && internalId.length > 0) {
-      const internalIdOption = visitOccurrenceOptionsQuery.options.find(candidate => candidate.value === internalId);
-      if (internalIdOption?.label) {
-        return internalIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = internalId;
-      }
-    }
-    const externalId = item.external_id;
-    if (typeof externalId === 'string' && externalId.trim().length > 0) {
-      return externalId;
-    }
-    if (typeof externalId === 'number') {
-      return String(externalId);
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- rows always have a non-empty id (returned above); validated create values always set identifier_issuer_id, so fallbackValue is set */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable, see the preceding else ignore */
-    return t`New visit occurrence identifier`;
-  }, [identifierIssuerOptionsQuery.options, visitOccurrenceOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { field: 'identifier_issuer_id', kind: 'option', options: identifierIssuerOptionsQuery.options },
+    { field: 'internal_id', kind: 'option', options: visitOccurrenceOptionsQuery.options },
+    { allowNumber: true, field: 'external_id', kind: 'value', trim: true },
+  ], () => t`New visit occurrence identifier`), [identifierIssuerOptionsQuery.options, visitOccurrenceOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       external_id: string().required(),

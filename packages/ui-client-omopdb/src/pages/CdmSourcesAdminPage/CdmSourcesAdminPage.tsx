@@ -28,6 +28,7 @@ import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.m
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 
@@ -56,50 +57,12 @@ export const CdmSourcesAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).cdmSourcesPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const cdmSourceName = item.cdm_source_name;
-    if (typeof cdmSourceName === 'string' && cdmSourceName.trim().length > 0) {
-      return cdmSourceName;
-    }
-    if (typeof cdmSourceName === 'number') {
-      return String(cdmSourceName);
-    }
-    const cdmVersionConceptId = item.cdm_version_concept_id;
-    if (typeof cdmVersionConceptId === 'string' && cdmVersionConceptId.length > 0) {
-      const cdmVersionConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === cdmVersionConceptId);
-      if (cdmVersionConceptIdOption?.label) {
-        return cdmVersionConceptIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is only assigned in this block, so it is always undefined here */
-      if (!fallbackValue) {
-        fallbackValue = cdmVersionConceptId;
-      }
-    }
-    const cdmSourceAbbreviation = item.cdm_source_abbreviation;
-    if (typeof cdmSourceAbbreviation === 'string' && cdmSourceAbbreviation.trim().length > 0) {
-      return cdmSourceAbbreviation;
-    }
-    if (typeof cdmSourceAbbreviation === 'number') {
-      return String(cdmSourceAbbreviation);
-    }
-    const cdmHolder = item.cdm_holder;
-    if (typeof cdmHolder === 'string' && cdmHolder.trim().length > 0) {
-      return cdmHolder;
-    }
-    if (typeof cdmHolder === 'number') {
-      return String(cdmHolder);
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- only yup-validated create values lack an id, and they always have a non-empty cdm_version_concept_id, so fallbackValue is set */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable: fallbackValue is always set here (see the if above) */
-    return t`New cdm source`;
-  }, [conceptOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { allowNumber: true, field: 'cdm_source_name', kind: 'value', trim: true },
+    { field: 'cdm_version_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { allowNumber: true, field: 'cdm_source_abbreviation', kind: 'value', trim: true },
+    { allowNumber: true, field: 'cdm_holder', kind: 'value', trim: true },
+  ], () => t`New cdm source`), [conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       cdm_etl_reference: string().nullable().notRequired(),

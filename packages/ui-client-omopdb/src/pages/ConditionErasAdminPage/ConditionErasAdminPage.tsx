@@ -28,6 +28,7 @@ import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.m
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 import { usePersonOptionsQuery } from '../../dataHooks/usePersonQuery';
@@ -58,53 +59,12 @@ export const ConditionErasAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).conditionErasPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const personId = item.person_id;
-    if (typeof personId === 'string' && personId.length > 0) {
-      const personIdOption = personOptionsQuery.options.find(candidate => candidate.value === personId);
-      if (personIdOption?.label) {
-        return personIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is still undefined here: it is only assigned in this block, so the false arm is unreachable */
-      if (!fallbackValue) {
-        fallbackValue = personId;
-      }
-    }
-    const conditionConceptId = item.condition_concept_id;
-    if (typeof conditionConceptId === 'string' && conditionConceptId.length > 0) {
-      const conditionConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === conditionConceptId);
-      if (conditionConceptIdOption?.label) {
-        return conditionConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = conditionConceptId;
-      }
-    }
-    const provenanceId = item.provenance_id;
-    if (typeof provenanceId === 'string' && provenanceId.trim().length > 0) {
-      return provenanceId;
-    }
-    if (typeof provenanceId === 'number') {
-      return String(provenanceId);
-    }
-    const sourceTraceback = item.source_traceback;
-    if (typeof sourceTraceback === 'string' && sourceTraceback.trim().length > 0) {
-      return sourceTraceback;
-    }
-    if (typeof sourceTraceback === 'number') {
-      return String(sourceTraceback);
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- reaching here without fallbackValue needs no non-empty person_id or condition_concept_id, no provenance or source traceback, and no row id; every caller passes an item with an id or validated form values with a required person_id and condition_concept_id, so the false arm is unreachable */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable, see the else comment above; the fallback always returns */
-    return t`New condition era`;
-  }, [personOptionsQuery.options, conceptOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
+    { field: 'condition_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { allowNumber: true, field: 'provenance_id', kind: 'value', trim: true },
+    { allowNumber: true, field: 'source_traceback', kind: 'value', trim: true },
+  ], () => t`New condition era`), [personOptionsQuery.options, conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       condition_concept_id: string().required(),

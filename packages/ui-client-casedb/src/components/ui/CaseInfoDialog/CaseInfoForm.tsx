@@ -91,6 +91,7 @@ export const CaseInfoForm = ({ caseDbCase, caseRights, formId, onFinish, onIsSav
         mutateCachedCase(caseDbCase.id, caseDbCase);
         container.resolve(NotificationService).fulfillNotification(notificationKey, t('Successfully saved case data.'), 'success');
       } catch (_error) {
+        // Keep the notification generic so server details cannot expose case data.
         container.resolve(NotificationService).fulfillNotification(notificationKey, t('Could not save case data.'), 'error');
       } finally {
         await container.resolve(QueryClientService).invalidateQueryKeys(queryKeys);

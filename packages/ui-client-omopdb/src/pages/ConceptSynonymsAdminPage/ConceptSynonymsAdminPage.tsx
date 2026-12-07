@@ -26,6 +26,7 @@ import type { FormFieldDefinition } from '@gen-epix/ui-core-form/models/form.mod
 import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.models';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 
@@ -54,46 +55,11 @@ export const ConceptSynonymsAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).conceptSynonymsPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const conceptSynonymName = item.concept_synonym_name;
-    if (typeof conceptSynonymName === 'string' && conceptSynonymName.trim().length > 0) {
-      return conceptSynonymName;
-    }
-    if (typeof conceptSynonymName === 'number') {
-      return String(conceptSynonymName);
-    }
-    const conceptId = item.concept_id;
-    if (typeof conceptId === 'string' && conceptId.length > 0) {
-      const conceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === conceptId);
-      if (conceptIdOption?.label) {
-        return conceptIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is always undefined here (only assigned in this block), so the false arm is unreachable */
-      if (!fallbackValue) {
-        fallbackValue = conceptId;
-      }
-    }
-    const languageConceptId = item.language_concept_id;
-    if (typeof languageConceptId === 'string' && languageConceptId.length > 0) {
-      const languageConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === languageConceptId);
-      if (languageConceptIdOption?.label) {
-        return languageConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = languageConceptId;
-      }
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- the false arm needs an item without id and without a non-empty concept_id or language_concept_id; rows always have an id and validated create values always have both (required) */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable for the same reason as the fallback check above */
-    return t`New concept synonym`;
-  }, [conceptOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { allowNumber: true, field: 'concept_synonym_name', kind: 'value', trim: true },
+    { field: 'concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { field: 'language_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+  ], () => t`New concept synonym`), [conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       concept_id: string().required(),

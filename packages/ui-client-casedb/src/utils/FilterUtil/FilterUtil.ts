@@ -124,18 +124,20 @@ export class FilterUtil {
 
   public static createFilters(completeCaseType: CaseDbCompleteCaseType): Filters {
     const filters: Filters<SelectionFilter | TreeFilter> = [];
-    filters.push(new SelectionFilter({
-      filterMode: FILTER_MODE.FRONTEND,
-      filterPriority: SELECTION_FILTER_GROUP,
-      id: 'selected',
-      label: t`Selected rows`,
-    }));
-    filters.push(new TreeFilter({
-      filterMode: FILTER_MODE.FRONTEND,
-      filterPriority: TREE_FILTER_GROUP,
-      id: 'sequence_id',
-      label: t`Tree`,
-    }));
+    filters.push(
+      new SelectionFilter({
+        filterMode: FILTER_MODE.FRONTEND,
+        filterPriority: SELECTION_FILTER_GROUP,
+        id: 'selected',
+        label: t`Selected rows`,
+      }),
+      new TreeFilter({
+        filterMode: FILTER_MODE.FRONTEND,
+        filterPriority: TREE_FILTER_GROUP,
+        id: 'sequence_id',
+        label: t`Tree`,
+      }),
+    );
 
     completeCaseType.ordered_dim_ids.forEach((dimId) => {
       const dim = completeCaseType.dims[dimId];

@@ -81,7 +81,7 @@ export abstract class LineListServiceAbstract {
   public async query(caseId: string): Promise<boolean> {
     const cacheResult = this.getItemFromCache(caseId);
     if (cacheResult !== undefined) {
-      return Promise.resolve(cacheResult);
+      return cacheResult;
     }
     if (this.queuedCases[caseId]) {
       return this.queuedCases[caseId].promise;

@@ -238,9 +238,9 @@ export const HomePageTrends = withPermissions<CaseDbApiPermission>(() => {
               },
             }}
           >
-            {[...new Array<string>(8)].map((_, index) => (
+            {Array.from({ length: 8 }, (_, index) => (
               <Box
-                // eslint-disable-next-line @eslint-react/no-array-index-key
+
                 key={index}
                 sx={{
                   alignItems: 'center',

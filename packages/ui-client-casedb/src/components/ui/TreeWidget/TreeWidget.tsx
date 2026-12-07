@@ -698,12 +698,10 @@ export const TreeWidget = () => {
         }}
       >
         {isTreeUnavailable && (
-          <>
-            <WidgetUnavailable
-              reason={widgetUnavailableReason}
-              widgetLabel={t`phylogenetic tree`}
-            />
-          </>
+          <WidgetUnavailable
+            reason={widgetUnavailableReason}
+            widgetLabel={t`phylogenetic tree`}
+          />
         )}
         {(isLoading && !isTreeUnavailable) && (
           <Spinner

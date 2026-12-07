@@ -91,6 +91,7 @@ export class CaseUtil {
       container.resolve(NotificationService).fulfillNotification(notificationKey, t('Sharing has been applied to the cases'), 'success');
 
     } catch (_error) {
+      // Keep the notification generic so server details cannot expose case identifiers.
       container.resolve(NotificationService).fulfillNotification(notificationKey, t('Sharing could not be applied to selected cases due to an error.'), 'error');
     }
   }

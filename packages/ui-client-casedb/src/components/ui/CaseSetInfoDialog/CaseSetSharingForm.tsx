@@ -83,6 +83,7 @@ export const CaseSetSharingForm = ({ caseSet, caseTypeId, formId, onFinish, onIs
         }
         container.resolve(NotificationService).fulfillNotification(notificationKey, t('Successfully saved case set data collections.'), 'success');
       } catch (_error) {
+        // Keep the notification generic so server details cannot expose sharing data.
         container.resolve(NotificationService).fulfillNotification(notificationKey, t('Could not save case set data collections.'), 'error');
       } finally {
         await container.resolve(QueryClientService).invalidateQueryKeys(queryKeys);

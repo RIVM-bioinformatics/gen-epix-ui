@@ -29,6 +29,7 @@ import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 import { useOrganizationOptionsQuery } from '@gen-epix/ui-client-common/dataHooks/useOrganizationsQuery';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 import { usePersonOptionsQuery } from '../../dataHooks/usePersonQuery';
@@ -66,56 +67,12 @@ export const NotesAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).notesPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const noteSourceValue = item.note_source_value;
-    if (typeof noteSourceValue === 'string' && noteSourceValue.trim().length > 0) {
-      return noteSourceValue;
-    }
-    if (typeof noteSourceValue === 'number') {
-      return String(noteSourceValue);
-    }
-    const personId = item.person_id;
-    if (typeof personId === 'string' && personId.length > 0) {
-      const personIdOption = personOptionsQuery.options.find(candidate => candidate.value === personId);
-      if (personIdOption?.label) {
-        return personIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is always undefined here (only assigned later in this function), so the check is always true */
-      if (!fallbackValue) {
-        fallbackValue = personId;
-      }
-    }
-    const noteTypeConceptId = item.note_type_concept_id;
-    if (typeof noteTypeConceptId === 'string' && noteTypeConceptId.length > 0) {
-      const noteTypeConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === noteTypeConceptId);
-      if (noteTypeConceptIdOption?.label) {
-        return noteTypeConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = noteTypeConceptId;
-      }
-    }
-    const noteClassConceptId = item.note_class_concept_id;
-    if (typeof noteClassConceptId === 'string' && noteClassConceptId.length > 0) {
-      const noteClassConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === noteClassConceptId);
-      if (noteClassConceptIdOption?.label) {
-        return noteClassConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = noteClassConceptId;
-      }
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- unreachable: create values are yup-validated so person_id, note_type_concept_id and note_class_concept_id are non-empty, which always sets fallbackValue; rows always have a non-empty id and return earlier */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable, see the preceding else ignore */
-    return t`New note`;
-  }, [personOptionsQuery.options, conceptOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { allowNumber: true, field: 'note_source_value', kind: 'value', trim: true },
+    { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
+    { field: 'note_type_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { field: 'note_class_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+  ], () => t`New note`), [personOptionsQuery.options, conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       encoding_concept_id: string().required(),

@@ -28,6 +28,7 @@ import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.m
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 import { usePersonOptionsQuery } from '../../dataHooks/usePersonQuery';
@@ -58,56 +59,12 @@ export const DoseErasAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).doseErasPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const personId = item.person_id;
-    if (typeof personId === 'string' && personId.length > 0) {
-      const personIdOption = personOptionsQuery.options.find(candidate => candidate.value === personId);
-      if (personIdOption?.label) {
-        return personIdOption.label;
-      }
-      /* v8 ignore else -- fallbackValue is always undefined at the first check, so the else arm is unreachable */
-      if (!fallbackValue) {
-        fallbackValue = personId;
-      }
-    }
-    const drugConceptId = item.drug_concept_id;
-    if (typeof drugConceptId === 'string' && drugConceptId.length > 0) {
-      const drugConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === drugConceptId);
-      if (drugConceptIdOption?.label) {
-        return drugConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = drugConceptId;
-      }
-    }
-    const unitConceptId = item.unit_concept_id;
-    if (typeof unitConceptId === 'string' && unitConceptId.length > 0) {
-      const unitConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === unitConceptId);
-      if (unitConceptIdOption?.label) {
-        return unitConceptIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = unitConceptId;
-      }
-    }
-    const provenanceId = item.provenance_id;
-    if (typeof provenanceId === 'string' && provenanceId.trim().length > 0) {
-      return provenanceId;
-    }
-    if (typeof provenanceId === 'number') {
-      return String(provenanceId);
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- fallbackValue is always set here in create, since yup requires non-empty person, drug and unit ids, and rows always have an id */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable: see the fallbackValue ignore above */
-    return t`New dose era`;
-  }, [personOptionsQuery.options, conceptOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
+    { field: 'drug_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { field: 'unit_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { allowNumber: true, field: 'provenance_id', kind: 'value', trim: true },
+  ], () => t`New dose era`), [personOptionsQuery.options, conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       dose_era_end_date: SchemaUtil.isoString.required(),

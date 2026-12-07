@@ -28,6 +28,7 @@ import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.m
 import { useOrganizationOptionsQuery } from '@gen-epix/ui-client-common/dataHooks/useOrganizationsQuery';
 
 import { OMOPDB_QUERY_KEY } from '../../constants/query.constants';
+import { getAdminPageItemName } from '../adminPageName';
 import { OmopDbAdminUtil } from '../../utils/OmopDbAdminUtil';
 import { useConceptOptionsQuery } from '../../dataHooks/useConceptQuery';
 import { useDomainOptionsQuery } from '../../dataHooks/useDomainQuery';
@@ -61,50 +62,12 @@ export const CostsAdminPage = () => {
     const response = await container.resolve(OmopDbOmopApi).costsPostOne(variables);
     return toTableRow(response.data);
   }, []);
-  const getName = useCallback((item: FormFields | Row) => {
-    let fallbackValue: string | undefined;
-    const revenueCodeConceptId = item.revenue_code_concept_id;
-    if (typeof revenueCodeConceptId === 'string' && revenueCodeConceptId.length > 0) {
-      const revenueCodeConceptIdOption = conceptOptionsQuery.options.find(candidate => candidate.value === revenueCodeConceptId);
-      if (revenueCodeConceptIdOption?.label) {
-        return revenueCodeConceptIdOption.label;
-      }
-      fallbackValue = revenueCodeConceptId;
-    }
-    const revenueCodeSourceValue = item.revenue_code_source_value;
-    if (typeof revenueCodeSourceValue === 'string' && revenueCodeSourceValue.trim().length > 0) {
-      return revenueCodeSourceValue;
-    }
-    if (typeof revenueCodeSourceValue === 'number') {
-      return String(revenueCodeSourceValue);
-    }
-    const drgSourceValue = item.drg_source_value;
-    if (typeof drgSourceValue === 'string' && drgSourceValue.trim().length > 0) {
-      return drgSourceValue;
-    }
-    if (typeof drgSourceValue === 'number') {
-      return String(drgSourceValue);
-    }
-    const costDomainId = item.cost_domain_id;
-    if (typeof costDomainId === 'string' && costDomainId.length > 0) {
-      const costDomainIdOption = domainOptionsQuery.options.find(candidate => candidate.value === costDomainId);
-      if (costDomainIdOption?.label) {
-        return costDomainIdOption.label;
-      }
-      if (!fallbackValue) {
-        fallbackValue = costDomainId;
-      }
-    }
-    if ('id' in item && typeof item.id === 'string' && item.id.length > 0) {
-      return item.id;
-    }
-    /* v8 ignore else -- cost_domain_id is required on create, so a non-empty cost_domain_id always sets fallbackValue; rows return on their id first */
-    if (fallbackValue) {
-      return fallbackValue;
-    }
-    /* v8 ignore next -- unreachable, see the else ignore above */
-    return t`New cost`;
-  }, [conceptOptionsQuery.options, domainOptionsQuery.options, t]);
+  const getName = useCallback((item: FormFields | Row) => getAdminPageItemName(item, [
+    { field: 'revenue_code_concept_id', kind: 'option', options: conceptOptionsQuery.options },
+    { allowNumber: true, field: 'revenue_code_source_value', kind: 'value', trim: true },
+    { allowNumber: true, field: 'drg_source_value', kind: 'value', trim: true },
+    { field: 'cost_domain_id', kind: 'option', options: domainOptionsQuery.options },
+  ], () => t`New cost`), [conceptOptionsQuery.options, domainOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       amount_allowed: SchemaUtil.number.notRequired().transform((value: number, orig: number | string) => orig === '' ? undefined : value),

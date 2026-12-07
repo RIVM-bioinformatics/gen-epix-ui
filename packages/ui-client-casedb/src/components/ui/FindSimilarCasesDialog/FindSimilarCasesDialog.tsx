@@ -266,10 +266,10 @@ export const FindSimilarCasesDialog = withDialog<FindSimilarCasesDialogProps, Fi
   }, [formValues.dateRange, organizationFilteredCases]);
 
   const similarCaseIdsNotInLineListWithDateFilter = useMemo<string[]>(() => {
-    const allRowIds = openProps.allRows.map(x => x.id);
+    const allRowIds = new Set(openProps.allRows.map(x => x.id));
     return filteredCases.reduce<string[]>((acc, caseIdAndDate) => {
       const caseId = caseIdAndDate.id;
-      if (!allRowIds.includes(caseId)) {
+      if (!allRowIds.has(caseId)) {
         acc.push(caseId);
       }
       return acc;
@@ -277,10 +277,10 @@ export const FindSimilarCasesDialog = withDialog<FindSimilarCasesDialogProps, Fi
   }, [filteredCases, openProps.allRows]);
 
   const similarCaseIdsAlreadyInLineListWithDateFilter = useMemo<string[]>(() => {
-    const allRowIds = openProps.allRows.map(x => x.id);
+    const allRowIds = new Set(openProps.allRows.map(x => x.id));
     return filteredCases.reduce<string[]>((acc, caseIdAndDate) => {
       const caseId = caseIdAndDate.id;
-      if (allRowIds.includes(caseId)) {
+      if (allRowIds.has(caseId)) {
         acc.push(caseId);
       }
       return acc;
@@ -307,21 +307,23 @@ export const FindSimilarCasesDialog = withDialog<FindSimilarCasesDialogProps, Fi
 
   useEffect(() => {
     const actions: DialogAction[] = [];
-    actions.push({
-      ...TestIdUtil.createAttributes('FindSimilarCasesDialog-closeButton'),
-      color: 'primary',
-      label: t`Close`,
-      onClick: onClose,
-      variant: 'outlined',
-    });
-    actions.push({
-      ...TestIdUtil.createAttributes('FindSimilarCasesDialog-addSimilarCasesButton'),
-      color: 'secondary',
-      disabled: similarCaseIdsNotInLineListWithDateFilter.length === 0,
-      label: t('Add {{count}} similar cases to line list', { count: similarCaseIdsNotInLineListWithDateFilter.length }),
-      onClick: onAddToLineListButtonClick,
-      variant: 'contained',
-    });
+    actions.push(
+      {
+        ...TestIdUtil.createAttributes('FindSimilarCasesDialog-closeButton'),
+        color: 'primary',
+        label: t`Close`,
+        onClick: onClose,
+        variant: 'outlined',
+      },
+      {
+        ...TestIdUtil.createAttributes('FindSimilarCasesDialog-addSimilarCasesButton'),
+        color: 'secondary',
+        disabled: similarCaseIdsNotInLineListWithDateFilter.length === 0,
+        label: t('Add {{count}} similar cases to line list', { count: similarCaseIdsNotInLineListWithDateFilter.length }),
+        onClick: onAddToLineListButtonClick,
+        variant: 'contained',
+      },
+    );
     onActionsChange(actions);
   }, [onActionsChange, onAddToLineListButtonClick, onClose, similarCaseIdsNotInLineListWithDateFilter.length, t]);
 

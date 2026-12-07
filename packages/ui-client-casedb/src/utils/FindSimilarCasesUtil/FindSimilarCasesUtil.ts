@@ -30,7 +30,7 @@ export class FindSimilarCasesUtil {
     }
 
     const minDate = parseISO(data[0].date);
-    const maxDate = parseISO(data[data.length - 1].date);
+    const maxDate = parseISO(data.at(-1).date);
     const granularity = FindSimilarCasesUtil.pickGranularity(minDate, maxDate);
 
     const countsMap = new Map<string, number>();

@@ -1053,7 +1053,7 @@ describe('UploadUtil.uploadFilesForCases', () => {
     const sequenceFilesDataTransfer = {
       get files() {
         fileListReads += 1;
-        return fileListReads <= 2 ? populatedFiles : emptyFiles;
+        return fileListReads <= 1 ? populatedFiles : emptyFiles;
       },
     } as unknown as DataTransfer;
     const readFileSpy = vi.spyOn(UploadUtil, 'readFileAsBase64');

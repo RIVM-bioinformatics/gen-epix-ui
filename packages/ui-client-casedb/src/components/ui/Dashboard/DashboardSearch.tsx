@@ -128,7 +128,7 @@ export const DashboardSearch = () => {
       isCaseSensitive: false,
       keys: [
         'id',
-        ...Object.keys(completeCaseType.cols).map(x => [`${x}-raw`, `${x}-full`, `${x}-long`, `${x}-short`]).flat(),
+        ...Object.keys(completeCaseType.cols).flatMap(x => [`${x}-raw`, `${x}-full`, `${x}-long`, `${x}-short`]),
       ],
       threshold: 0.3,
       useExtendedSearch: true,
