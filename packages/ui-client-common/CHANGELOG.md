@@ -1,5 +1,20 @@
 # Changelog
 
+## [4.12.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-common-v4.11.0...ui-client-common-v4.12.0) (2026-12-07)
+
+
+### Features
+
+* add more information to 'Copy developer information to clipboard`' ([6ab716c](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/6ab716cc5501bc0f206228db82969aa724a4995e))
+* move widget menu to own dropdown ([4891516](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/4891516fcdb7eb1fbfdfd4dbcbe761518c0d958a))
+* re-use data hooks ([56b2089](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/56b20892bedcec615c691fb5a2d77fb8d0dd044d))
+* update packages to latest ([dd5b6d6](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/dd5b6d6898ddbf373380f34d6a947d029b8d431d))
+
+
+### Bug Fixes
+
+* increase test coverage and remove dead code brandhes ([#224](https://github.com/RIVM-bioinformatics/gen-epix-ui/issues/224)) ([76986cb](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/76986cb51306387672a0e19feb0cbe8b82b83fb0))
+
 ## [4.11.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-common-v4.10.1...ui-client-common-v4.11.0) (2026-12-02)
 
 

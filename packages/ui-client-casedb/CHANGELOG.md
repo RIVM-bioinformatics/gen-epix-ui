@@ -1,5 +1,21 @@
 # Changelog
 
+## [4.13.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-casedb-v4.12.0...ui-client-casedb-v4.13.0) (2026-12-07)
+
+
+### Features
+
+* add reference case functionality to tree widget ([a3a7360](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/a3a736021b455c7d76cab9fbd892eb7037e5ffc8))
+* move widget menu to own dropdown ([4891516](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/4891516fcdb7eb1fbfdfd4dbcbe761518c0d958a))
+* re-use data hooks ([56b2089](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/56b20892bedcec615c691fb5a2d77fb8d0dd044d))
+* update packages to latest ([dd5b6d6](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/dd5b6d6898ddbf373380f34d6a947d029b8d431d))
+
+
+### Bug Fixes
+
+* fix 0 distance tree rendering ([d07f500](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/d07f500c777bb13ffd5ae5595ce9331d3ea19649))
+* increase test coverage and remove dead code brandhes ([#224](https://github.com/RIVM-bioinformatics/gen-epix-ui/issues/224)) ([76986cb](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/76986cb51306387672a0e19feb0cbe8b82b83fb0))
+
 ## [4.12.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-casedb-v4.11.0...ui-client-casedb-v4.12.0) (2026-12-02)
 
 
