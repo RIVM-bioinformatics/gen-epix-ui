@@ -553,7 +553,7 @@ export class EpiCurveUtil {
       case CaseDbColType.TIME_YEAR:
         return eachYearOfInterval({ end, start });
       default:
-        throw Error(`unknown col_type ${colType}`);
+        throw new Error(`unknown col_type ${colType}`);
     }
   }
 
@@ -570,7 +570,7 @@ export class EpiCurveUtil {
       case CaseDbColType.TIME_YEAR:
         return format(value, DATE_FORMAT.YEAR);
       default:
-        throw Error(`unknown col_type ${colType}`);
+        throw new Error(`unknown col_type ${colType}`);
     }
   }
 

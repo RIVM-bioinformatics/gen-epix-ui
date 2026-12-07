@@ -62,7 +62,7 @@ export const SampleIdentifiersAdminPage = () => {
   }, []);
 
   const deleteOne = useCallback(async (item: SeqDbSampleIdentifier) => {
-    return container.resolve(SeqDbSeqApi).sampleIdentifiersDeleteOne(requireId(item.id));
+    return await container.resolve(SeqDbSeqApi).sampleIdentifiersDeleteOne(requireId(item.id));
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbSampleIdentifier) => {

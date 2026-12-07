@@ -1326,7 +1326,7 @@ describe('PhylogeneticTree', () => {
       });
     });
 
-    ref.current?.unlink({ positionX: NaN, positionY: 45, zoomLevel: 1 });
+    ref.current?.unlink({ positionX: Number.NaN, positionY: 45, zoomLevel: 1 });
 
     await waitForAssertion(() => {
       expect(getLast(viewStates)).toMatchObject({
@@ -1335,7 +1335,7 @@ describe('PhylogeneticTree', () => {
       });
     });
 
-    ref.current?.unlink({ positionX: 25, positionY: NaN, zoomLevel: 1 });
+    ref.current?.unlink({ positionX: 25, positionY: Number.NaN, zoomLevel: 1 });
 
     await waitForAssertion(() => {
       expect(getLast(viewStates)).toMatchObject({

@@ -107,7 +107,7 @@ export const NumberField = <TFieldValues extends FieldValues, TName extends Path
     if (!showSlider) {
       return false;
     }
-    if (!isFinite(min) || !isFinite(max) || !isFinite(step) || min >= max) {
+    if (!Number.isFinite(min) || !Number.isFinite(max) || !Number.isFinite(step) || min >= max) {
       return false;
     }
     if ((max - min) / step > MAX_NUMBER_OF_SLIDER_STEPS) {

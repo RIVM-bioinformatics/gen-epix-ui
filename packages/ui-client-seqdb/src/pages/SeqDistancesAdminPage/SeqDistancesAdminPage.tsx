@@ -80,7 +80,7 @@ export const SeqDistancesAdminPage = () => {
   }, []);
 
   const deleteOne = useCallback(async (item: SeqDbSeqDistanceWithId) => {
-    return container.resolve(SeqDbSeqApi).seqDistancesDeleteOne(item.id);
+    return await container.resolve(SeqDbSeqApi).seqDistancesDeleteOne(item.id);
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbSeqDistanceWithId) => {

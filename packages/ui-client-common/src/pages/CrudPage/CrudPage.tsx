@@ -223,7 +223,7 @@ export const CrudPage = <
 
   const { data: rows, error: rowsError, isLoading: isRowsLoading } = useQueryMemo({
     enabled: !isLoadablesLoading,
-    queryFn: async ({ signal }) => fetchAll(signal),
+    queryFn: async ({ signal }) => await fetchAll(signal),
     queryKey: resourceQueryKey,
     select: fetchAllSelect,
   });

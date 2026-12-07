@@ -74,7 +74,7 @@ export const FilesAdminPage = () => {
   }, []);
 
   const deleteOne = useCallback(async (item: SeqDbModelFileWithId) => {
-    return container.resolve(SeqDbFileApi).filesDeleteOne(item.id);
+    return await container.resolve(SeqDbFileApi).filesDeleteOne(item.id);
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbModelFileWithId) => {

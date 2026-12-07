@@ -67,7 +67,7 @@ export const AstMeasurementsAdminPage = () => {
   }, []);
 
   const deleteOne = useCallback(async (item: SeqDbAstMeasurement) => {
-    return container.resolve(SeqDbSeqApi).astMeasurementsDeleteOne(requireId(item.id));
+    return await container.resolve(SeqDbSeqApi).astMeasurementsDeleteOne(requireId(item.id));
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbAstMeasurement) => {

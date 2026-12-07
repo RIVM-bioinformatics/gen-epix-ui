@@ -5,7 +5,7 @@ export class NumberUtil {
     }
 
     if (typeof value !== 'string' || value.trim() === '') {
-      return NaN;
+      return Number.NaN;
     }
 
     let sanitizedValue = value
@@ -18,7 +18,7 @@ export class NumberUtil {
     const spaceMatchesLength = (sanitizedValue.match(/[\s]/g) || []).length;
 
     if ([periodMatchesLength, commaMatchesLength, spaceMatchesLength].filter(count => count > 1).length > 1) {
-      return NaN;
+      return Number.NaN;
     }
 
     if (commaMatchesLength > 1) {

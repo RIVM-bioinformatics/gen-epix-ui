@@ -23,8 +23,8 @@ export class StringUtil {
       if (aValue === bValue) {
         continue;
       }
-      const isAFinite = isFinite(+aValue);
-      const isBFinite = isFinite(+bValue);
+      const isAFinite = Number.isFinite(+aValue);
+      const isBFinite = Number.isFinite(+bValue);
       if (isAFinite && isBFinite) {
         return +aValue - +bValue;
       }

@@ -64,7 +64,7 @@ export const NumberRangeInput = <TFieldValues extends FieldValues, TName extends
   required = false,
   warningMessage,
 }: NumberRangeInputProps<TFieldValues, TName>): ReactElement => {
-  const shouldShowSlider = isFinite(min) && isFinite(max);
+  const shouldShowSlider = Number.isFinite(min) && Number.isFinite(max);
   const theme = useTheme();
 
   const { t } = useTranslation();
@@ -106,7 +106,7 @@ export const NumberRangeInput = <TFieldValues extends FieldValues, TName extends
     const onLeftValueChange = (event: ChangeEvent<HTMLInputElement>) => {
       if (event.target.value === '') {
         handleChange([null, rightValue], onChange);
-      } else if (isFinite(+event.target.value)) {
+      } else if (Number.isFinite(+event.target.value)) {
         handleChange([+event.target.value, rightValue], onChange);
       }
     };
@@ -119,7 +119,7 @@ export const NumberRangeInput = <TFieldValues extends FieldValues, TName extends
     };
 
     const onLeftValueBlur = () => {
-      if (leftValue === null || !isFinite(leftValue)) {
+      if (leftValue === null || !Number.isFinite(leftValue)) {
         handleChange([null, rightValue], onChange);
       } else if (leftValue < min) {
         handleChange([min, rightValue], onChange);
@@ -132,7 +132,7 @@ export const NumberRangeInput = <TFieldValues extends FieldValues, TName extends
       onBlur();
     };
     const onRightValueBlur = () => {
-      if (rightValue === null || !isFinite(rightValue)) {
+      if (rightValue === null || !Number.isFinite(rightValue)) {
         handleChange([leftValue, null], onChange);
       } else if (rightValue > max) {
         handleChange([leftValue, max], onChange);
@@ -191,7 +191,7 @@ export const NumberRangeInput = <TFieldValues extends FieldValues, TName extends
                 onChange={onLeftValueChange}
                 placeholder={t`From`}
                 size={'small'}
-                value={isFinite(leftValue) ? leftValue : ''}
+                value={Number.isFinite(leftValue) ? leftValue : ''}
               />
             </Box>
             <FormControl
@@ -277,7 +277,7 @@ export const NumberRangeInput = <TFieldValues extends FieldValues, TName extends
                 onChange={onRightValueChange}
                 placeholder={t`To`}
                 size={'small'}
-                value={isFinite(rightValue) ? rightValue : ''}
+                value={Number.isFinite(rightValue) ? rightValue : ''}
               />
             </Box>
           </Box>

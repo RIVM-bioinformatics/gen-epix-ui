@@ -60,7 +60,7 @@ export const SamplesAdminPage = () => {
   }, []);
 
   const deleteOne = useCallback(async (item: SeqDbSample) => {
-    return container.resolve(SeqDbSeqApi).samplesDeleteOne(requireId(item.id));
+    return await container.resolve(SeqDbSeqApi).samplesDeleteOne(requireId(item.id));
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbSample) => {

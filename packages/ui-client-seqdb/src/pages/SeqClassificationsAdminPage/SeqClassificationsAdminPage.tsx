@@ -91,7 +91,7 @@ export const SeqClassificationsAdminPage = () => {
   }, []);
 
   const deleteOne = useCallback(async (item: SeqDbSeqClassificationWithId) => {
-    return container.resolve(SeqDbSeqApi).seqClassificationsDeleteOne(item.id);
+    return await container.resolve(SeqDbSeqApi).seqClassificationsDeleteOne(item.id);
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbSeqClassificationWithId) => {

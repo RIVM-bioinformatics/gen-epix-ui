@@ -1,4 +1,3 @@
-import isFinite from 'lodash/isFinite';
 import type { CommonDbNumberRangeFilter } from '@gen-epix/api-commondb';
 import { CommonDbComparisonOperator } from '@gen-epix/api-commondb';
 
@@ -32,9 +31,9 @@ export class NumberRangeFilter extends FilterAbstract<[number, number]> implemen
 
   public getPresentationValue(value?: unknown): string {
     const usedValue = value as [number, number] ?? this.filterValue;
-    const left = isFinite(usedValue[0]) ? `[${usedValue[0]}` : '';
-    const middle = usedValue.every(isFinite) ? ',' : '';
-    const right = isFinite(usedValue[1]) ? `${usedValue[1]}${usedValue[0] === usedValue[1] ? ']' : '['}` : '';
+    const left = Number.isFinite(usedValue[0]) ? `[${usedValue[0]}` : '';
+    const middle = usedValue.every(Number.isFinite) ? ',' : '';
+    const right = Number.isFinite(usedValue[1]) ? `${usedValue[1]}${usedValue[0] === usedValue[1] ? ']' : '['}` : '';
 
     return `${left}${middle}${right}`;
   }
@@ -44,18 +43,18 @@ export class NumberRangeFilter extends FilterAbstract<[number, number]> implemen
       return true;
     }
 
-    if (!isFinite(rowValue)) {
+    if (!Number.isFinite(rowValue)) {
       return false;
     }
 
     const left = this.filterValue[0];
     const right = this.filterValue[1];
 
-    if (isFinite(left) && +rowValue < this.filterValue[0]) {
+    if (Number.isFinite(left) && +rowValue < this.filterValue[0]) {
       return false;
     }
     const isSingleValueRange = left === right;
-    if (isFinite(right) && (isSingleValueRange ? +rowValue > right : +rowValue >= right)) {
+    if (Number.isFinite(right) && (isSingleValueRange ? +rowValue > right : +rowValue >= right)) {
       return false;
     }
     return true;
@@ -68,14 +67,14 @@ export class NumberRangeFilter extends FilterAbstract<[number, number]> implemen
     let upper_bound_censor: CommonDbComparisonOperator;
     if (this.filterValue[0] === this.filterValue[1]) {
       upper_bound_censor = CommonDbComparisonOperator.Less_Than_Or_Equal_To;
-    } else if (isFinite(this.filterValue[1])) {
+    } else if (Number.isFinite(this.filterValue[1])) {
       upper_bound_censor = CommonDbComparisonOperator.Less_Than;
     }
 
     return {
       key: this.id,
       lower_bound: this.filterValue[0] ?? undefined,
-      lower_bound_censor: isFinite(this.filterValue[0]) ? CommonDbComparisonOperator.Greater_Than_Or_Equal_To : undefined,
+      lower_bound_censor: Number.isFinite(this.filterValue[0]) ? CommonDbComparisonOperator.Greater_Than_Or_Equal_To : undefined,
       type: 'NUMBER_RANGE',
       upper_bound: this.filterValue[1] ?? undefined,
       upper_bound_censor,

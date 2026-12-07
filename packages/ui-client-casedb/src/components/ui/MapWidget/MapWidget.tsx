@@ -134,7 +134,7 @@ export const MapWidget = () => {
       return;
     }
     if (!geoDims.length) {
-      throw Error('Epi map can not be shown');
+      throw new Error('Epi map can not be shown');
     }
     let preferredCol: CaseDbCol | undefined;
     if (mapWidgetData.columnId) {

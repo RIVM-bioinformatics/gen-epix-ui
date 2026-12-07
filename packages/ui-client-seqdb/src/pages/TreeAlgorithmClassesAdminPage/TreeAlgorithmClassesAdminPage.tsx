@@ -52,7 +52,7 @@ export const TreeAlgorithmClassesAdminPage = () => {
       throw new Error('Cannot delete a tree algorithm class without an ID.');
     }
 
-    return container.resolve(SeqDbSeqApi).treeAlgorithmClassesDeleteOne(item.id);
+    return await container.resolve(SeqDbSeqApi).treeAlgorithmClassesDeleteOne(item.id);
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbTreeAlgorithmClass) => {

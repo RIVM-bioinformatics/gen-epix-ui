@@ -151,14 +151,14 @@ export class StratificationUtil {
         const concepts = conceptSetConceptIds.map(conceptId => container.resolve(DataService).data.conceptsById[conceptId]).sort(CaseDbDataUtil.conceptComparator);
         if (concepts.every(concept => StratificationUtil.isEpiConceptBoundaryProps(concept.props))) {
           const boundaryProps = concepts.map(concept => concept.props as ConceptBoundaryProps);
-          const finiteLbs = boundaryProps.map(bp => bp.lb).filter(v => isFinite(v));
-          const finiteUbs = boundaryProps.map(bp => bp.ub).filter(v => isFinite(v));
+          const finiteLbs = boundaryProps.map(bp => bp.lb).filter(v => Number.isFinite(v));
+          const finiteUbs = boundaryProps.map(bp => bp.ub).filter(v => Number.isFinite(v));
           const globalMin = Math.min(...finiteLbs, ...finiteUbs);
           const globalMax = Math.max(...finiteLbs, ...finiteUbs);
-          if (isFinite(globalMin) && isFinite(globalMax) && globalMax > globalMin) {
+          if (Number.isFinite(globalMin) && Number.isFinite(globalMax) && globalMax > globalMin) {
             boundaryProps.forEach((bp) => {
-              const lb = isFinite(bp.lb) ? bp.lb : globalMin;
-              const ub = isFinite(bp.ub) ? bp.ub : globalMax;
+              const lb = Number.isFinite(bp.lb) ? bp.lb : globalMin;
+              const ub = Number.isFinite(bp.ub) ? bp.ub : globalMax;
               const midpoint = (lb + ub) / 2;
               const gradientPosition = Math.max(0, Math.min(1, (midpoint - globalMin) / (globalMax - globalMin)));
               colors.push(gradient(gradientPosition).toString({ format: 'hex' }));

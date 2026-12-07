@@ -456,7 +456,7 @@ export const TreeWidget = () => {
         <MenuItem
           divider
           // eslint-disable-next-line @eslint-react/kit/jsx-no-bind
-          onClick={async () => onAddTreeFilterMenuItemClick(onMenuClose)}
+          onClick={async () => await onAddTreeFilterMenuItemClick(onMenuClose)}
         >
           <ListItemIcon>
             <FilterAltIcon fontSize={'small'} />

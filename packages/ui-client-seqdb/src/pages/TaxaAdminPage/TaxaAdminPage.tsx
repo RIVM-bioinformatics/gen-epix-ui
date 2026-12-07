@@ -90,7 +90,7 @@ export const TaxaAdminPage = () => {
       throw new Error('Cannot delete a taxon without an ID.');
     }
 
-    return container.resolve(SeqDbSeqApi).taxaDeleteOne(item.id);
+    return await container.resolve(SeqDbSeqApi).taxaDeleteOne(item.id);
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbTaxon) => {

@@ -18,7 +18,7 @@ describe('NumberUtil', () => {
     });
 
     it('should return an empty string if the value is not a number', () => {
-      expect(NumberUtil.toStringWithPrecision(NaN, 0.01)).toBe('');
+      expect(NumberUtil.toStringWithPrecision(Number.NaN, 0.01)).toBe('');
       expect(NumberUtil.toStringWithPrecision(undefined as unknown as number, 0.01)).toBe('');
       expect(NumberUtil.toStringWithPrecision(null, 0.01)).toBe('');
     });
@@ -107,8 +107,8 @@ describe('NumberUtil', () => {
       expect(NumberUtil.parse('123.45,67')).toBe(12345.67);
       expect(NumberUtil.parse('0.0')).toBe(0.0);
       expect(NumberUtil.parse('0,0')).toBe(0.0);
-      expect(NumberUtil.parse(' ')).toBe(NaN);
-      expect(NumberUtil.parse('')).toBe(NaN);
+      expect(NumberUtil.parse(' ')).toBeNaN();
+      expect(NumberUtil.parse('')).toBeNaN();
 
     });
   });

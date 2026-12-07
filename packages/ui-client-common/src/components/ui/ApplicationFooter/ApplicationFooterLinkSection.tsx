@@ -36,7 +36,7 @@ export const ApplicationFooterLinkSection = ({ children, header }: ApplicationFo
   // eslint-disable-next-line @eslint-react/no-children-for-each
   Children.forEach(children, (child) => {
     if ((child as ReactElement)?.type !== ApplicationFooterLink) {
-      throw Error('ApplicationFooterLinkSection only accepts ApplicationFooterLink as children');
+      throw new Error('ApplicationFooterLinkSection only accepts ApplicationFooterLink as children');
     }
   });
 

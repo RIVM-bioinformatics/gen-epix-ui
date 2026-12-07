@@ -235,7 +235,7 @@ export const CasesPage = () => {
                 disabled={!params.row.hasCases}
                 key={'actions1'}
                 // eslint-disable-next-line @eslint-react/kit/jsx-no-bind
-                onClick={async () => onShowItemClick(params)}
+                onClick={async () => await onShowItemClick(params)}
               >
                 <ListItemIcon>
                   <ArrowCircleRightIcon />
@@ -263,7 +263,7 @@ export const CasesPage = () => {
               <MenuItem
                 key={'actions3'}
                 // eslint-disable-next-line @eslint-react/kit/jsx-no-bind
-                onClick={async () => onDownloadExcelTemplateButtonClick(params)}
+                onClick={async () => await onDownloadExcelTemplateButtonClick(params)}
               >
                 <ListItemIcon>
                   <FileDownloadIcon />

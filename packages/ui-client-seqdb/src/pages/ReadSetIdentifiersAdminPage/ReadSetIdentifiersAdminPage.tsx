@@ -61,7 +61,7 @@ export const ReadSetIdentifiersAdminPage = () => {
   }, []);
 
   const deleteOne = useCallback(async (item: SeqDbReadSetIdentifier) => {
-    return container.resolve(SeqDbSeqApi).readSetIdentifiersDeleteOne(requireId(item.id));
+    return await container.resolve(SeqDbSeqApi).readSetIdentifiersDeleteOne(requireId(item.id));
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbReadSetIdentifier) => {

@@ -64,7 +64,7 @@ export const ProtocolSetMembersAdminPage = () => {
       throw new Error('Cannot delete a protocol set member without an ID.');
     }
 
-    return container.resolve(SeqDbSeqApi).protocolSetMembersDeleteOne(item.id);
+    return await container.resolve(SeqDbSeqApi).protocolSetMembersDeleteOne(item.id);
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbProtocolSetMember) => {

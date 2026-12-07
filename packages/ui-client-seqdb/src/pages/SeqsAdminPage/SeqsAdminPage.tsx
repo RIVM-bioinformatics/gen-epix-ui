@@ -152,7 +152,7 @@ export const SeqsAdminPage = () => {
       throw new Error(t`Available sequences cannot be deleted.`);
     }
 
-    return container.resolve(SeqDbSeqApi).seqsDeleteOne(item.id);
+    return await container.resolve(SeqDbSeqApi).seqsDeleteOne(item.id);
   }, [t]);
 
   const getFormValuesFromItem = useCallback((item?: SeqDbSeqWithId): Partial<FormFields> => {

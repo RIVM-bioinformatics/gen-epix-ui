@@ -71,7 +71,7 @@ export const SeqProfileIdentifiersAdminPage = () => {
   }, []);
 
   const deleteOne = useCallback(async (item: SeqDbSeqProfileIdentifierWithId) => {
-    return container.resolve(SeqDbSeqApi).seqProfileIdentifiersDeleteOne(item.id);
+    return await container.resolve(SeqDbSeqApi).seqProfileIdentifiersDeleteOne(item.id);
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbSeqProfileIdentifierWithId) => {

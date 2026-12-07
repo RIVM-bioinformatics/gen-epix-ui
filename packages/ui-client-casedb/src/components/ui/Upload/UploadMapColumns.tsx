@@ -116,7 +116,7 @@ export const UploadMapColumns = () => {
   }, [completeCaseType]);
 
   const renderField = useCallback((definition: FormFieldDefinition<UploadMappedColumnsFormFields>, element: ReactElement) => {
-    const columnIndexInRawData = parseInt(definition.name, 10);
+    const columnIndexInRawData = Number.parseInt(definition.name, 10);
     const columnValues = uniq(rawData.slice(1).map((row) => row[columnIndexInRawData] ?? '')).filter(x => !!x);
     const firstFiveValuesString = columnValues.slice(0, 5).join(', ').trim() || t('<no data>');
 

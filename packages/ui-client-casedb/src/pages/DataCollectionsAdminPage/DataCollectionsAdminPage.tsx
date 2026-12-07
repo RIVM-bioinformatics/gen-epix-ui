@@ -29,7 +29,7 @@ export const DataCollectionsAdminPage = () => {
   }, []);
 
   const deleteOne = useCallback(async (item: CommonDbDataCollection) => {
-    return container.resolve(API_ORGANIZATION_TOKEN).dataCollectionsDeleteOne(item.id);
+    return await container.resolve(API_ORGANIZATION_TOKEN).dataCollectionsDeleteOne(item.id);
   }, []);
 
   const updateOne = useCallback(async (variables: FormFields, item: CommonDbDataCollection) => {
