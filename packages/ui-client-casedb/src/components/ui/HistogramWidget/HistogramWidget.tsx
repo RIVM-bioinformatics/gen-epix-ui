@@ -155,13 +155,8 @@ export const HistogramWidget = () => {
     series?.forEach((serie, seriesIndex) => {
       serie.xCaseIds.forEach((caseIds, dataIndex) => {
         caseIds.forEach((caseId) => {
-          const targets = targetsByCaseId.get(caseId);
           const target = { dataIndex, seriesIndex };
-          if (targets) {
-            targets.push(target);
-          } else {
-            targetsByCaseId.set(caseId, [target]);
-          }
+          targetsByCaseId.set(caseId, [...(targetsByCaseId.get(caseId) ?? []), target]);
         });
       });
     });
@@ -185,11 +180,8 @@ export const HistogramWidget = () => {
     if (!lineListCaseCount) {
       return t`No cases found.`;
     }
-    if (!histogramCaseCount) {
-      return t`No cases found with valid values for the selected columns to display a histogram.`;
-    }
-    return null;
-  }, [allowedCols.length, defaultCols, histogramCaseCount, lineListCaseCount, shouldShowGraph, t]);
+    return t`No cases found with valid values for the selected columns to display a histogram.`;
+  }, [allowedCols.length, defaultCols, lineListCaseCount, shouldShowGraph, t]);
 
   const colors = useMemo(() => {
     return HistogramUtil.getColors(aCol, completeCaseType, sortedData);
@@ -276,9 +268,6 @@ export const HistogramWidget = () => {
   }, [aCol, bCol, canShowWidget, allowedCols, defaultCols, t, onMenuItemClick]);
 
   const applyChartAccessibleName = useCallback((chart: EChartsType) => {
-    if (!aCol || !bCol) {
-      return;
-    }
     const dom = chart.getDom();
     dom?.setAttribute('aria-label', t('Histogram showing the number of cases for {{aColLabel}} and {{bColLabel}}', { aColLabel: aCol?.label, bColLabel: bCol?.label }));
     dom?.setAttribute('role', 'img');
@@ -339,15 +328,12 @@ export const HistogramWidget = () => {
 
   const onEvents = useMemo<EChartsReactProps['onEvents']>(() => {
 
+    const getCellCaseIds = (seriesIndex: number, dataIndex: number): string[] => series[seriesIndex]?.xCaseIds[dataIndex] ?? [];
+
     const getCaseIdsFromPayload = (payload: unknown): string[] => {
       const eventData = payload as { dataIndex?: number; seriesIndex?: number } | null;
-      if (
-        typeof eventData?.seriesIndex === 'number' &&
-        Number.isInteger(eventData.seriesIndex) &&
-        typeof eventData.dataIndex === 'number' &&
-        Number.isInteger(eventData.dataIndex)
-      ) {
-        return series[eventData.seriesIndex]?.xCaseIds[eventData.dataIndex] ?? [];
+      if (Number.isInteger(eventData?.seriesIndex) && Number.isInteger(eventData?.dataIndex)) {
+        return getCellCaseIds(eventData.seriesIndex, eventData.dataIndex);
       }
 
       const colValues = HistogramUtil.getColValuesFromPayload(payload, conceptsA, conceptsB);
@@ -357,7 +343,7 @@ export const HistogramWidget = () => {
 
       const seriesIndex = conceptsA.findIndex(concept => concept.id === colValues.a);
       const dataIndex = conceptsB.findIndex(concept => concept.id === colValues.b);
-      return series[seriesIndex]?.xCaseIds[dataIndex] ?? [];
+      return getCellCaseIds(seriesIndex, dataIndex);
     };
 
     return {
@@ -386,9 +372,6 @@ export const HistogramWidget = () => {
   }, [conceptsA, conceptsB, highlight, series]);
 
   const onShowOnlyFocussedColValuesMenuItemClick = useCallback(async (onMenuClose: () => void) => {
-    if (!focussedColValues || !aCol || !bCol) {
-      return;
-    }
     await setFilterValues({
       [aCol.id]: [focussedColValues.a],
       [bCol.id]: [focussedColValues.b],
@@ -401,9 +384,6 @@ export const HistogramWidget = () => {
     const conceptALabel = conceptsA.find(concept => concept.id === focussedColValues?.a)?.name;
     const conceptBLabel = conceptsB.find(concept => concept.id === focussedColValues?.b)?.name;
     if (!conceptALabel || !conceptBLabel) {
-      return null;
-    }
-    if (!focussedColValues) {
       return null;
     }
     return (

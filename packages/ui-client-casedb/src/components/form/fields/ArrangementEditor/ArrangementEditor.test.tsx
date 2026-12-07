@@ -157,6 +157,25 @@ describe('ArrangementEditor', () => {
     await expect.element(screen.getByRole('radio', { name: 'Option 1' })).toBeChecked();
   });
 
+  it('ignores a change to a value that is not one of the options', async () => {
+    const onChange = vi.fn<(value: string) => void>();
+    const screen = await renderComponent(
+      <ArrangementEditorHarness
+        initialValue={null}
+        label={'Layout'}
+        onChange={onChange}
+        options={options}
+      />,
+    );
+
+    const radio = screen.getByRole('radio', { name: 'Option 1' }).element() as HTMLInputElement;
+    radio.value = 'unknown';
+    radio.click();
+
+    expect(onChange).not.toHaveBeenCalled();
+    await expect.element(screen.getByRole('radio', { name: 'Option 1' })).not.toBeChecked();
+  });
+
   it('hides the radio group and shows a loading indicator while loading', async () => {
     const screen = await renderComponent(
       <ArrangementEditorHarness

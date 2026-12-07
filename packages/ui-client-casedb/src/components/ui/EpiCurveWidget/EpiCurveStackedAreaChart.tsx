@@ -60,30 +60,7 @@ export const EpiCurveStackedAreaChart = ({
     EpiCurveUtil.getAreaChartSeriesData(items, xAxisIntervals, getXAxisLabel, includeMissingValues, stratification),
   [items, xAxisIntervals, getXAxisLabel, includeMissingValues, stratification]);
 
-  const caseIdsByPoint = useMemo(() => {
-    const series = seriesData.series as Array<{ data?: Array<[unknown, unknown, string]> }> | null;
-    return series?.map(serie => serie.data?.map(dataArray => (
-      isString(dataArray[2]) ? JSON.parse(dataArray[2]) as string[] : []
-    )) ?? []) ?? [];
-  }, [seriesData.series]);
-
-  const caseIdTargets = useMemo(() => {
-    const targetsByCaseId = new Map<string, Array<{ dataIndex: number; seriesIndex: number }>>();
-    caseIdsByPoint.forEach((seriesCaseIds, seriesIndex) => {
-      seriesCaseIds.forEach((caseIds, dataIndex) => {
-        caseIds.forEach((caseId) => {
-          const targets = targetsByCaseId.get(caseId);
-          const target = { dataIndex, seriesIndex };
-          if (targets) {
-            targets.push(target);
-          } else {
-            targetsByCaseId.set(caseId, [target]);
-          }
-        });
-      });
-    });
-    return targetsByCaseId;
-  }, [caseIdsByPoint]);
+  const { caseIdTargets } = useMemo(() => EpiCurveUtil.getCaseIdLookup(seriesData.series), [seriesData.series]);
 
   // Fast lookup table: color -> all caseIds having that stratification color.
   const caseIdsByColor = useMemo(() => {
@@ -106,18 +83,8 @@ export const EpiCurveStackedAreaChart = ({
       return [] as string[][];
     }
 
-    return (seriesData.series as Array<{ color?: string }>).map((series) => {
-      const seriesColor = series.color;
-      return typeof seriesColor === 'string' ? (caseIdsByColor[seriesColor] ?? []) : [];
-    });
+    return (seriesData.series as Array<{ color: string }>).map(series => caseIdsByColor[series.color] ?? []);
   }, [caseIdsByColor, seriesData]);
-
-  const getCaseIdsForPoint = useCallback((seriesIndex: number, dataIndex: number): string[] => {
-    if (seriesIndex < 0 || dataIndex < 0) {
-      return [];
-    }
-    return caseIdsByPoint[seriesIndex]?.[dataIndex] ?? [];
-  }, [caseIdsByPoint]);
 
   const expandToStratificationColorCaseIds = useCallback((candidateCaseIds: string[]): string[] => {
     if (!candidateCaseIds.length) {
@@ -135,17 +102,12 @@ export const EpiCurveStackedAreaChart = ({
     }
 
     const referenceColor = colorMap[referenceCaseId];
-    return caseIdsByColor[referenceColor] ?? candidateCaseIds;
+    return caseIdsByColor[referenceColor];
   }, [caseIdsByColor, stratification]);
 
   const option = useMemo(() => ({
     color: StratificationUtil.getEchartsColors(stratification, theme),
-    grid: {
-      bottom: 64,
-      left: 48,
-      right: 8,
-      top: 16,
-    },
+    ...EpiCurveUtil.getChartAxisOptions(xAxisIntervals, getXAxisLabel, seriesData.max),
     series: seriesData.series,
     tooltip: {
       formatter: (params) => {
@@ -169,38 +131,17 @@ export const EpiCurveStackedAreaChart = ({
       trigger: 'axis',
       triggerOn: 'mousemove',
     },
-    xAxis: {
-      axisLabel: {
-        height: 100,
-        rotate: 45,
-      },
-      axisTick: {
-        alignWithLabel: true,
-        show: true,
-      },
-      data: xAxisIntervals.map(x => getXAxisLabel(x)),
-      type: 'category',
-    },
-    yAxis: {
-      max: seriesData.max,
-      min: 0,
-      minInterval: 1,
-      type: 'value',
-    },
   } satisfies EChartsOption), [stratification, theme, seriesData.series, seriesData.max, xAxisIntervals, getXAxisLabel]);
 
   const setHighlightedSeries = useCallback((seriesIndex: null | number) => {
     const instance = chartInstanceRef.current;
-    if (!instance) {
-      return;
-    }
 
-    instance.dispatchAction({
+    instance?.dispatchAction({
       type: 'downplay',
     });
 
     if (typeof seriesIndex === 'number' && seriesIndex >= 0) {
-      instance.dispatchAction({
+      instance?.dispatchAction({
         seriesIndex,
         type: 'highlight',
       });
@@ -213,45 +154,7 @@ export const EpiCurveStackedAreaChart = ({
         return;
       }
 
-      const instance = chartInstanceRef.current;
-      if (!instance) {
-        return;
-      }
-
-      if (!highlighting.caseIds.length) {
-        instance.dispatchAction({
-          type: 'downplay',
-        });
-        return;
-      }
-
-      const highlightTargetsBySeries = new Map<number, Set<number>>();
-      highlighting.caseIds.forEach((caseId) => {
-        caseIdTargets.get(caseId)?.forEach(({ dataIndex, seriesIndex }) => {
-          const dataIndexes = highlightTargetsBySeries.get(seriesIndex) ?? new Set<number>();
-          dataIndexes.add(dataIndex);
-          highlightTargetsBySeries.set(seriesIndex, dataIndexes);
-        });
-      });
-      const highlightTargets: Array<{ dataIndex: number; seriesIndex: number }> = [];
-      highlightTargetsBySeries.forEach((dataIndexes, seriesIndex) => {
-        dataIndexes.forEach((dataIndex) => {
-          highlightTargets.push({ dataIndex, seriesIndex });
-        });
-      });
-      highlightTargets.sort((firstTarget, secondTarget) => (
-        firstTarget.seriesIndex - secondTarget.seriesIndex
-        || firstTarget.dataIndex - secondTarget.dataIndex
-      ));
-
-      instance.dispatchAction({
-        type: 'downplay',
-      });
-
-      instance.dispatchAction({
-        batch: highlightTargets,
-        type: 'highlight',
-      });
+      EpiCurveUtil.applyCaseIdHighlight(chartInstanceRef.current, highlighting.caseIds, caseIdTargets);
     });
 
     return () => {
@@ -274,13 +177,6 @@ export const EpiCurveStackedAreaChart = ({
 
       if (typeof eventData.seriesIndex === 'number' && eventData.seriesIndex >= 0) {
         return caseIdsBySeriesIndex[eventData.seriesIndex] ?? [];
-      }
-
-      if (typeof eventData.seriesIndex === 'number'
-        && typeof eventData.dataIndex === 'number'
-        && eventData.seriesIndex >= 0
-        && eventData.dataIndex >= 0) {
-        return expandToStratificationColorCaseIds(getCaseIdsForPoint(eventData.seriesIndex, eventData.dataIndex));
       }
 
       const caseIdsFromData = eventData?.data?.[2];
@@ -330,7 +226,7 @@ export const EpiCurveStackedAreaChart = ({
         setHighlightedSeries(hoveredSeriesIndexRef.current);
       },
     };
-  }, [caseIdsBySeriesIndex, expandToStratificationColorCaseIds, getCaseIdsForPoint, onCaseIdsChange, onPointMouseUp, setHighlightedSeries]);
+  }, [caseIdsBySeriesIndex, expandToStratificationColorCaseIds, onCaseIdsChange, onPointMouseUp, setHighlightedSeries]);
 
   return (
     <EChartsReact

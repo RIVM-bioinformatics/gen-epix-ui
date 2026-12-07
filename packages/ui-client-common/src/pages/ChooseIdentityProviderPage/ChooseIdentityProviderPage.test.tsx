@@ -11,7 +11,10 @@ import { userEvent } from 'vitest/browser';
 import { AuthenticationService } from '../../classes/services/AuthenticationService';
 import type { IdentityProviderWithAvailability } from '../../models/auth.models';
 import type { ConfigBase } from '../../models/config.models';
-import { renderComponent } from '../../test/lib';
+import {
+  registerWindowServiceReloadSpy,
+  renderComponent,
+} from '../../test/lib';
 import { DependencyContainerUtil } from '../../utils/DependencyContainerUtil';
 
 import { ChooseIdentityProviderPage } from './ChooseIdentityProviderPage';
@@ -65,6 +68,15 @@ describe('ChooseIdentityProviderPage', () => {
 
     await expect.element(screen.getByText(NO_PROVIDERS_TITLE)).toBeVisible();
     await expect.element(screen.getByText(LOGIN_PROMPT)).toBeVisible();
+  });
+
+  it('reloads the window when the refresh button is clicked', async () => {
+    const reload = registerWindowServiceReloadSpy();
+    const screen = await renderChooseIdentityProviderPage([UNAVAILABLE_PROVIDER]);
+
+    await screen.getByRole('button', { name: 'Refresh' }).click();
+
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it('shows an info alert when only some identity providers are available', async () => {

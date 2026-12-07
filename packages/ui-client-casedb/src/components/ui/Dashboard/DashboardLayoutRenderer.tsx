@@ -188,7 +188,7 @@ export const DashboardLayoutRenderer = ({
 
   const renderArrangement = (arr: DashboardArrangement): ReactElement => {
     const index = counter.value++;
-    const groupId = groupInfos[index]?.groupId ?? `${storagePrefix}-group-${index}`;
+    const groupId = groupInfos[index].groupId;
     const orientation = arr.orientation as 'horizontal' | 'vertical';
     const { defaultLayout, onLayoutChanged } = allGroupLayouts[index] ?? {};
     const groupRef = allGroupRefs[index];

@@ -563,10 +563,7 @@ export const CrudPage = <
               </MenuItem>,
             );
           }
-          const extraActions = normalizedExtraActions(params) ?? [];
-          if (extraActions?.length > 0 && actions.length > 0) {
-            actions.push(...extraActions);
-          }
+          actions.push(...normalizedExtraActions(params));
           return actions;
         },
         t,

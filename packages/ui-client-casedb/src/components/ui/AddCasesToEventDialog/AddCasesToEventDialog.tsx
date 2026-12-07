@@ -89,13 +89,13 @@ export const AddCasesToEventDialog = withDialog<AddCasesToEventDialogProps, AddC
   const dashboardStore = use(DashboardStoreContext);
   const fetchData = useStore(dashboardStore, (state) => state.fetchData);
   const completeCaseType = useStore(dashboardStore, (state) => state.completeCaseType);
-  const similarCaseIds = useStore(dashboardStore, useShallow((state) => state.findSimilarCasesResults?.flatMap(result => result.similarCaseIds) ?? []));
+  const similarCaseIds = useStore(dashboardStore, useShallow((state) => state.findSimilarCasesResults.flatMap(result => result.similarCaseIds)));
   const formId = useId();
   const similarCaseIdsInRows = useMemo(() => {
     return openProps.rows.map(row => row.id).filter(id => similarCaseIds.includes(id));
   }, [openProps.rows, similarCaseIds]);
 
-  const filteredCaseSetOptions = useMemo(() => (caseSetOptionsQuery.options ?? []).filter(option => {
+  const filteredCaseSetOptions = useMemo(() => caseSetOptionsQuery.options.filter(option => {
     const caseSet = caseSetsMapQuery.map.get(option.value);
 
     if (caseSet.case_type_id !== completeCaseType.id) {
@@ -175,7 +175,7 @@ export const AddCasesToEventDialog = withDialog<AddCasesToEventDialogProps, AddC
   const onSuccess = useCallback(async () => {
     if (shouldApplySharingToCases) {
       await CaseUtil.applyDataCollectionLinks({
-        caseIds: openProps.rows ? openProps.rows.map(row => row.id) : undefined,
+        caseIds: openProps.rows.map(row => row.id),
         caseSetDataCollectionIds: caseSetDataCollectionLinks?.map(link => link.data_collection_id),
         caseSetId,
         caseTypeId: completeCaseType.id,
@@ -215,10 +215,6 @@ export const AddCasesToEventDialog = withDialog<AddCasesToEventDialogProps, AddC
     } satisfies CaseDbCaseSetMember)));
   }), [caseIdsToAdd, caseSetId, mutateItems]);
 
-  const onCancelButtonClick = useCallback((() => {
-    onClose();
-  }), [onClose]);
-
   useEffect(() => {
     const caseSet = caseSetId ? caseSetsMapQuery.map.get(caseSetId) : null;
     if (caseSet) {
@@ -245,7 +241,7 @@ export const AddCasesToEventDialog = withDialog<AddCasesToEventDialogProps, AddC
       },
     );
     onActionsChange(actions);
-  }, [caseSetId, formId, isMutatingItems, isCaseSetMembersLoading, onActionsChange, onCancelButtonClick, onConfirmButtonClick, t, caseIdsToAdd.length, isCaseSetDataCollectionLinksLoading]);
+  }, [caseSetId, formId, isMutatingItems, isCaseSetMembersLoading, onActionsChange, onConfirmButtonClick, t, caseIdsToAdd.length, isCaseSetDataCollectionLinksLoading]);
 
   const loadables = useArray([caseSetOptionsQuery, caseSetsMapQuery, dataCollectionsMapQuery]);
 

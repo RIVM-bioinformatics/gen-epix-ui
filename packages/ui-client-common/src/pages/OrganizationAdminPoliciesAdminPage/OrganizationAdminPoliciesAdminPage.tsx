@@ -53,7 +53,7 @@ export const OrganizationAdminPoliciesAdminPage = () => {
   }, []);
 
   const getName = useCallback((item: CommonDbOrganizationAdminPolicy) => {
-    return organizationAdminPolicyNameFactory.getName(item) ?? item.id;
+    return organizationAdminPolicyNameFactory.getName(item);
   }, [organizationAdminPolicyNameFactory]);
 
   const schema = useMemo(() => {

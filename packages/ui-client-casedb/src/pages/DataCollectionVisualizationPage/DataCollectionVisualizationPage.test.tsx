@@ -234,7 +234,7 @@ describe('DataCollectionVisualizationPage', () => {
     await expect.element(screen.getByText('Share routes: 3', { exact: true })).toBeInTheDocument();
 
     const option = await getChartOption();
-    expect(getChartNodes(option).map(node => node.name).sort()).toEqual([ORG_ALPHA_NAME, DC_ONE_NAME, DC_THREE_NAME, DC_TWO_NAME, DC_UNKNOWN_ID].sort());
+    expect(getChartNodes(option).map(node => node.name).sort((a, b) => a.localeCompare(b))).toEqual([ORG_ALPHA_NAME, DC_ONE_NAME, DC_THREE_NAME, DC_TWO_NAME, DC_UNKNOWN_ID].sort((a, b) => a.localeCompare(b)));
     expect(getChartLinks(option)).toHaveLength(5);
   });
 
@@ -248,7 +248,7 @@ describe('DataCollectionVisualizationPage', () => {
     await expect.element(screen.getByText('Share routes: 1', { exact: true })).toBeInTheDocument();
 
     const option = await getChartOption();
-    expect(getChartNodes(option).map(node => node.name).sort()).toEqual([ORG_BRAVO_NAME, DC_ONE_NAME, DC_TWO_NAME, DC_UNKNOWN_ID].sort());
+    expect(getChartNodes(option).map(node => node.name).sort((a, b) => a.localeCompare(b))).toEqual([ORG_BRAVO_NAME, DC_ONE_NAME, DC_TWO_NAME, DC_UNKNOWN_ID].sort((a, b) => a.localeCompare(b)));
     expect(getChartLinks(option)).toHaveLength(3);
   });
 

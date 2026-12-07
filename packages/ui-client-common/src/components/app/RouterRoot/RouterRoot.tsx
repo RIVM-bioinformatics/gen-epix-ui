@@ -132,7 +132,7 @@ export const RouterRoot = () => {
   }, []);
 
   const onTryAgainButtonClick = useCallback(() => {
-    window.location.reload();
+    container.resolve(WindowService).window.location.reload();
   }, []);
 
   if (isIdentityProvidersLoading) {

@@ -270,6 +270,19 @@ describe('EpiCurveStackedAreaChart', () => {
     expect(tooltipHtml).toBe(`${DAY_1_LABEL}<br/>Blue (50.0%)`);
   });
 
+  it('marks the series reported by the axis pointer in bold in the tooltip', async () => {
+    const { chart } = await renderAreaChart();
+    const formatter = getTooltipFormatter(chart);
+
+    triggerChartEvent(chart, 'updateaxispointer', { seriesDataIndices: [{ seriesIndex: 1 }] });
+
+    const tooltipHtml = formatter([
+      { name: DAY_1_LABEL, seriesIndex: BLUE_SERIES_INDEX, seriesName: 'Blue', value: [DAY_1_LABEL, 50] },
+      { marker: '<i></i>', name: DAY_1_LABEL, seriesIndex: 1, seriesName: 'Red', value: [DAY_1_LABEL, 50] },
+    ]);
+    expect(tooltipHtml).toBe(`${DAY_1_LABEL}<br/>Blue (50.0%)<br/><b><i></i>Red (50.0%)</b>`);
+  });
+
   it('reports the case ids of the hovered series', async () => {
     const onCaseIdsChange = vi.fn();
     const { chart } = await renderAreaChart({ onCaseIdsChange });

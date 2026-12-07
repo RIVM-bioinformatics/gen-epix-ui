@@ -6,10 +6,7 @@ import {
   Typography,
   useTheme,
 } from '@mui/material';
-import {
-  useCallback,
-  useMemo,
-} from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import round from 'lodash/round';
 import type {
@@ -79,23 +76,18 @@ export const HomePageTrends = withPermissions<CaseDbApiPermission>(() => {
     queryKey: container.resolve(QueryClientService).getGenericKey(CASEDB_QUERY_KEY.CASE_TYPE_STATS),
   });
 
-  const retrieveTypeCaseStatsRequestBody = useMemo<CaseDbRetrieveCaseTypeStatsRequestBody>(() => {
-    if (!caseTypeStatsQueryNow.data) {
-      return undefined;
-    }
-    return {
-      case_type_ids: caseTypeStatsQueryNow.data?.filter(stat => stat.n_cases > 0).map(stat => stat.case_type_id),
-      datetime_range_filter: dateTimeRangeFilter,
-    };
-  }, [dateTimeRangeFilter, caseTypeStatsQueryNow.data]);
+  const retrieveTypeCaseStatsRequestBody = useMemo<CaseDbRetrieveCaseTypeStatsRequestBody>(() => ({
+    case_type_ids: caseTypeStatsQueryNow.data?.filter(stat => stat.n_cases > 0).map(stat => stat.case_type_id),
+    datetime_range_filter: dateTimeRangeFilter,
+  }), [dateTimeRangeFilter, caseTypeStatsQueryNow.data]);
 
   const caseTypeStatsQueryPast = useQueryMemo({
-    enabled: !!retrieveTypeCaseStatsRequestBody,
+    enabled: !!caseTypeStatsQueryNow.data,
     queryFn: async ({ signal }) => {
-      const response = await container.resolve(CaseDbCaseApi).retrieveCaseTypeStats(retrieveTypeCaseStatsRequestBody ?? {}, { signal });
+      const response = await container.resolve(CaseDbCaseApi).retrieveCaseTypeStats(retrieveTypeCaseStatsRequestBody, { signal });
       return response.data;
     },
-    queryKey: container.resolve(QueryClientService).getGenericKey(CASEDB_QUERY_KEY.CASE_TYPE_STATS, retrieveTypeCaseStatsRequestBody ?? {}),
+    queryKey: container.resolve(QueryClientService).getGenericKey(CASEDB_QUERY_KEY.CASE_TYPE_STATS, retrieveTypeCaseStatsRequestBody),
   });
   const caseSetsNowQuery = useCaseSetsQuery();
   const caseTypeMapQuery = useCaseTypeMapQuery();
@@ -123,8 +115,8 @@ export const HomePageTrends = withPermissions<CaseDbApiPermission>(() => {
       return s;
     }
 
-    const nowTotalCases = caseTypeStatsQueryNow.data?.reduce((acc, stat) => acc + stat.n_cases, 0) ?? 0;
-    const thenTotalCases = caseTypeStatsQueryPast.data?.reduce((acc, stat) => acc + stat.n_cases, 0) ?? 0;
+    const nowTotalCases = caseTypeStatsQueryNow.data.reduce((acc, stat) => acc + stat.n_cases, 0);
+    const thenTotalCases = caseTypeStatsQueryPast.data.reduce((acc, stat) => acc + stat.n_cases, 0);
 
     s.push(
       {
@@ -171,7 +163,7 @@ export const HomePageTrends = withPermissions<CaseDbApiPermission>(() => {
 
     for (let i = 0; i < 6; i += 1) {
       if (sortedStats?.[i]) {
-        const caseType = caseTypeMapQuery.map?.get(sortedStats?.[i].case_type_id ?? '');
+        const caseType = caseTypeMapQuery.map?.get(sortedStats[i].case_type_id);
         const caseTypeName = caseType?.name;
         if (caseTypeName) {
           s.push(
@@ -191,10 +183,6 @@ export const HomePageTrends = withPermissions<CaseDbApiPermission>(() => {
 
     return s;
   }, [caseSetsNowQuery.data?.length, caseSetsThenData?.length, caseTypeMapQuery.map, caseTypeStatsQueryNow.data, caseTypeStatsQueryPast.data, loadables, t]);
-
-  const onViewMoreTrendsButtonClick = useCallback(async () => {
-    await container.resolve(RouterService).router.navigate('/trends');
-  }, []);
 
   if (AxiosUtil.isAxiosForbiddenError(LoadableUtil.findFirstError(loadables))) {
     return null;
@@ -225,7 +213,6 @@ export const HomePageTrends = withPermissions<CaseDbApiPermission>(() => {
             <Button
               color={'primary'}
               disabled
-              onClick={onViewMoreTrendsButtonClick}
               variant={'outlined'}
             >
               {t`View more trends`}

@@ -418,6 +418,10 @@
       "types": "./src/setup/setup.ts",
       "import": "./src/setup/setup.ts"
     },
+    "./setup/setup.test": {
+      "types": "./src/setup/setup.test.ts",
+      "import": "./src/setup/setup.test.ts"
+    },
     "./stores/oidcStore": {
       "types": "./src/stores/oidcStore/index.ts",
       "import": "./src/stores/oidcStore/index.ts"
@@ -523,21 +527,22 @@
     "zustand": "5.1.0"
   },
   "devDependencies": {
-    "@gen-epix/api-casedb": "workspace:^",
     "@dnd-kit/core": "6.3.1",
     "@dnd-kit/sortable": "10.0.0",
     "@dnd-kit/utilities": "3.2.2",
     "@emotion/cache": "11.14.0",
     "@emotion/react": "11.14.0",
     "@emotion/styled": "11.14.1",
+    "@gen-epix/api-casedb": "workspace:^",
     "@gen-epix/api-commondb": "workspace:^",
-    "@mswjs/interceptors": "0.45.14",
+    "@gen-epix/common-config": "workspace:^",
     "@gen-epix/eslint-config": "0.10.0",
     "@gen-epix/translation-util": "0.7.0",
     "@gen-epix/ui-core": "workspace:^",
     "@gen-epix/ui-core-components": "workspace:^",
     "@gen-epix/ui-core-form": "workspace:^",
     "@microsoft/api-extractor": "7.60.2",
+    "@mswjs/interceptors": "0.45.14",
     "@mui/icons-material": "9.6.0",
     "@mui/material": "9.6.0",
     "@mui/styled-engine": "9.6.0",
@@ -1015,6 +1020,10 @@
       "./setup/setup": {
         "types": "./dist/setup/setup.d.ts",
         "import": "./dist/setup/setup.js"
+      },
+      "./setup/setup.test": {
+        "types": "./dist/setup/setup.test.d.ts",
+        "import": "./dist/setup/setup.test.js"
       },
       "./stores/oidcStore": {
         "types": "./dist/stores/oidcStore/index.d.ts",

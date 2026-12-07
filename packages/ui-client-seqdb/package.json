@@ -274,6 +274,10 @@
       "types": "./src/setup/setup.ts",
       "import": "./src/setup/setup.ts"
     },
+    "./setup/setup.test": {
+      "types": "./src/setup/setup.test.ts",
+      "import": "./src/setup/setup.test.ts"
+    },
     "./theme/demoTheme": {
       "types": "./src/theme/demoTheme/index.ts",
       "import": "./src/theme/demoTheme/index.ts"
@@ -312,6 +316,7 @@
     "@emotion/styled": "11.14.1",
     "@gen-epix/api-commondb": "workspace:^",
     "@gen-epix/api-seqdb": "workspace:^",
+    "@gen-epix/common-config": "workspace:^",
     "@gen-epix/eslint-config": "0.10.0",
     "@gen-epix/translation-util": "0.7.0",
     "@gen-epix/ui-client-common": "workspace:^",
@@ -647,6 +652,10 @@
       "./setup/setup": {
         "types": "./dist/setup/setup.d.ts",
         "import": "./dist/setup/setup.js"
+      },
+      "./setup/setup.test": {
+        "types": "./dist/setup/setup.test.d.ts",
+        "import": "./dist/setup/setup.test.js"
       },
       "./theme/demoTheme": {
         "types": "./dist/theme/demoTheme/index.d.ts",

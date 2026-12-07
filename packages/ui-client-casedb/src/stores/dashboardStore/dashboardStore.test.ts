@@ -70,6 +70,14 @@ const completeCaseType: CaseDbCompleteCaseType = {
       seqdb_seq_distance_protocol_id: 'seq-protocol-1',
       seqdb_seq_distance_type: CaseDbSeqDistanceType.SNP_HAMMING,
     },
+    'protocol-without-max-distance': {
+      min_scale_unit: 1,
+      name: 'Protocol without max distance',
+      seqdb_is_integer_distance: true,
+      seqdb_max_stored_distance: null,
+      seqdb_seq_distance_protocol_id: 'seq-protocol-2',
+      seqdb_seq_distance_type: CaseDbSeqDistanceType.SNP_HAMMING,
+    },
   },
   id: 'case-type-1',
   name: 'Case type one',
@@ -487,6 +495,7 @@ describe('dashboard data and filters', () => {
   it.each([
     { fallbackDistance: 10, protocolId: 'protocol-1' },
     { fallbackDistance: undefined, protocolId: null },
+    { fallbackDistance: undefined, protocolId: 'protocol-without-max-distance' },
   ])('updates the tree using protocol $protocolId fallback distance', ({ fallbackDistance, protocolId }) => {
     const { store } = createDashboardHarness();
     const parsedTree = createTreeNode('parsed');

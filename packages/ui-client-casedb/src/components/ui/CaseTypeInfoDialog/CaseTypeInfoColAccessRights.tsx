@@ -92,7 +92,7 @@ export const CaseTypeInfoColAccessRights = ({ colId }: CaseTypeInfoColAccessRigh
                 {t('{{dataCollectionName}}: write', { dataCollectionName: dataCollectionAccess.dataCollectionName })}
               </>
             );
-          } else if (dataCollectionAccess.hasReadAccess) {
+          } else {
             element = (
               <>
                 {t('{{dataCollectionName}}: read', { dataCollectionName: dataCollectionAccess.dataCollectionName })}

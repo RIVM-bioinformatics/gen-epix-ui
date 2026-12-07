@@ -215,7 +215,7 @@ export const GenericForm = <TFormFields extends FieldValues>({
     if (!orderedFormGroupDefinitions.length) {
       return (
         <>
-          {orderedFormFieldDefinitions.map(renderSingleField)}
+          {orderedFormFieldDefinitions.map(formFieldDefinition => renderSingleField(formFieldDefinition))}
         </>
       );
     }
@@ -243,7 +243,7 @@ export const GenericForm = <TFormFields extends FieldValues>({
           }
           const groupContent = (
             <>
-              {groupFields.map(renderSingleField)}
+              {groupFields.map(formFieldDefinition => renderSingleField(formFieldDefinition))}
             </>
           );
           if (renderGroup) {
@@ -298,7 +298,7 @@ export const GenericForm = <TFormFields extends FieldValues>({
             </Box>
           );
         })}
-        {ungroupedFields.map(renderSingleField)}
+        {ungroupedFields.map(formFieldDefinition => renderSingleField(formFieldDefinition))}
       </>
     );
   }, [formFieldDefinitions, formGroupDefinitions, renderGroup, renderSingleField]);

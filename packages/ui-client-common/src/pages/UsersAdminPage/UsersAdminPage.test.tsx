@@ -87,8 +87,8 @@ const setLoggedInUser = (roles: string[] = ['ADMIN']) => {
   });
 };
 
-const mockInviteUserConstraints = (roles = ['ADMIN', 'CURATOR', 'USER']) => {
-  mockApiRequest('GET', INVITE_USER_CONSTRAINTS_PATH, () => Response.json({ organization_ids: [ORGANIZATION_ID], roles }));
+const mockInviteUserConstraints = (respond: () => Response = () => Response.json({ organization_ids: [ORGANIZATION_ID], roles: ['ADMIN', 'CURATOR', 'USER'] })) => {
+  mockApiRequest('GET', INVITE_USER_CONSTRAINTS_PATH, respond);
 };
 
 const mockUpdateUserEndpoints = (mock: { calls: MockCrudApiCall[]; items: UserFixture[] }, users: UserFixture[]) => {
@@ -107,16 +107,18 @@ const mockUpdateUserEndpoints = (mock: { calls: MockCrudApiCall[]; items: UserFi
 
 const renderPage = async ({
   initialUsers = [aliceFixture, bobFixture],
+  inviteUserConstraintsResponse,
   loggedInUserRoles = ['ADMIN'],
   permissions = USER_PERMISSIONS,
 }: {
   initialUsers?: UserFixture[];
+  inviteUserConstraintsResponse?: () => Response;
   loggedInUserRoles?: string[];
   permissions?: CommonDbApiPermission[];
 } = {}) => {
   setLoggedInUser(loggedInUserRoles);
   mockOrganizations();
-  mockInviteUserConstraints();
+  mockInviteUserConstraints(inviteUserConstraintsResponse);
   const mock = mockCrudApi(USERS_PATH, initialUsers);
   mockUpdateUserEndpoints(mock, initialUsers);
   const screen = await renderRoutedPage(
@@ -255,6 +257,16 @@ describe('UsersAdminPage', () => {
     await openEditDialogForFirstRow(screen);
     await screen.getByRole('combobox', { name: 'Roles' }).click();
     await expect.element(screen.getByRole('option', { exact: true, name: 'CURATOR' })).toBeInTheDocument();
+  });
+
+  it('shows an error instead of the users when the invite user constraints cannot be loaded', async () => {
+    const { screen } = await renderPage({
+      inviteUserConstraintsResponse: () => Response.json({ detail: 'Server error' }, { status: 500 }),
+      permissions: CONSTRAINTS_PERMISSIONS,
+    });
+
+    await expect.element(screen.getByRole('heading', { level: 1, name: 'Sorry, an unexpected error has occurred.' })).toBeVisible();
+    expect(screen.getByText('alice@example.test', { exact: true }).query()).toBeNull();
   });
 
   it('offers only the table roles when the user may not retrieve the invite user constraints', async () => {

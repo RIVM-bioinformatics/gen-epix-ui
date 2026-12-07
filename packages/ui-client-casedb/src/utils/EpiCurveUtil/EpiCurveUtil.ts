@@ -18,6 +18,10 @@ import type {
   CaseDbCompleteCaseType,
 } from '@gen-epix/api-casedb';
 import { CaseDbColType } from '@gen-epix/api-casedb';
+import type {
+  EChartsOption,
+  EChartsType,
+} from 'echarts';
 import type { Theme } from '@mui/material';
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 
@@ -37,6 +41,8 @@ export interface EpiCurveNormalizedAreaChartDataPoint {
   values: { [seriesName: string]: number };
 }
 
+type EpiCurveChartTarget = { dataIndex: number; seriesIndex: number };
+
 type IntervalBucket = {
   byColor: { [color: string]: { caseIds: string[]; value: number } };
   caseIds: string[];
@@ -44,6 +50,48 @@ type IntervalBucket = {
 };
 
 export class EpiCurveUtil {
+  public static applyCaseIdHighlight(
+    chart: EChartsType | null,
+    caseIds: string[],
+    caseIdTargets: Map<string, EpiCurveChartTarget[]>,
+  ): void {
+    if (!caseIds.length) {
+      chart?.dispatchAction({
+        type: 'downplay',
+      });
+      return;
+    }
+
+    const highlightTargetsBySeries = new Map<number, Set<number>>();
+    caseIds.forEach((caseId) => {
+      caseIdTargets.get(caseId)?.forEach(({ dataIndex, seriesIndex }) => {
+        const dataIndexes = highlightTargetsBySeries.get(seriesIndex) ?? new Set<number>();
+        dataIndexes.add(dataIndex);
+        highlightTargetsBySeries.set(seriesIndex, dataIndexes);
+      });
+    });
+
+    const highlightTargets: EpiCurveChartTarget[] = [];
+    highlightTargetsBySeries.forEach((dataIndexes, seriesIndex) => {
+      dataIndexes.forEach((dataIndex) => {
+        highlightTargets.push({ dataIndex, seriesIndex });
+      });
+    });
+    highlightTargets.sort((firstTarget, secondTarget) => (
+      firstTarget.seriesIndex - secondTarget.seriesIndex
+      || firstTarget.dataIndex - secondTarget.dataIndex
+    ));
+
+    chart?.dispatchAction({
+      type: 'downplay',
+    });
+
+    chart?.dispatchAction({
+      batch: highlightTargets,
+      type: 'highlight',
+    });
+  }
+
   /**
    * Creates normalized stacked area chart series data (0-100%) for the epi curve
    * @param items
@@ -241,6 +289,67 @@ export class EpiCurveUtil {
    */
   public static getBarChartSortedItems(completeCaseType: CaseDbCompleteCaseType, cases: CaseDbCase[], cols: CaseDbCol[]): EpiCurveChartItem[] {
     return EpiCurveUtil.getSortedItems(completeCaseType, cases, cols);
+  }
+
+  public static getCaseIdLookup(series: null | unknown[]): {
+    caseIdsByPoint: string[][][];
+    caseIdTargets: Map<string, EpiCurveChartTarget[]>;
+  } {
+    const typedSeries = series as Array<{ data: Array<[unknown, unknown, string]> }> | null;
+    const caseIdsByPoint = typedSeries?.map(serie => serie.data.map(dataArray => JSON.parse(dataArray[2]) as string[])) ?? [];
+    const caseIdTargets = new Map<string, EpiCurveChartTarget[]>();
+
+    caseIdsByPoint.forEach((seriesCaseIds, seriesIndex) => {
+      seriesCaseIds.forEach((caseIds, dataIndex) => {
+        caseIds.forEach((caseId) => {
+          const targets = caseIdTargets.get(caseId);
+          const target = { dataIndex, seriesIndex };
+          if (targets) {
+            targets.push(target);
+          } else {
+            caseIdTargets.set(caseId, [target]);
+          }
+        });
+      });
+    });
+
+    return {
+      caseIdsByPoint,
+      caseIdTargets,
+    };
+  }
+
+  public static getChartAxisOptions(
+    xAxisIntervals: Date[],
+    getXAxisLabel: (value: Date) => string,
+    max: number,
+  ): Pick<EChartsOption, 'grid' | 'xAxis' | 'yAxis'> {
+    return {
+      grid: {
+        bottom: 64,
+        left: 48,
+        right: 8,
+        top: 16,
+      },
+      xAxis: {
+        axisLabel: {
+          height: 100,
+          rotate: 45,
+        },
+        axisTick: {
+          alignWithLabel: true,
+          show: true,
+        },
+        data: xAxisIntervals.map(interval => getXAxisLabel(interval)),
+        type: 'category',
+      },
+      yAxis: {
+        max,
+        min: 0,
+        minInterval: 1,
+        type: 'value',
+      },
+    };
   }
 
   /**

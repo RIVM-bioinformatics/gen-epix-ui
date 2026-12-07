@@ -71,9 +71,7 @@ export const CaseTypeInfoDialogContent = ({ onPermalinkChange, onTitleChange }: 
   }, [completeCaseType.name, onTitleChange]);
 
   useEffect(() => {
-    if (completeCaseType) {
-      onPermalinkChange(CaseTypeUtil.createCaseTypeLink(completeCaseType, true));
-    }
+    onPermalinkChange(CaseTypeUtil.createCaseTypeLink(completeCaseType, true));
   }, [completeCaseType.name, completeCaseType.id, onPermalinkChange, completeCaseType]);
 
   const caseTypeAbacContextValue = useMemo<CaseTypeAbacContext>(() => {

@@ -117,9 +117,9 @@ export const TreeWidget = () => {
   const initialTreeViewState = useMemo<PhylogeneticTreeViewState>(() => {
     const widgetData = dashboardStore.getState().getWidgetData<TreeWidgetData>(DASHBOARD_COMPONENT_NAME.TREE);
     return {
-      horizontalScrollPosition: !isNaN(widgetData?.horizontalScrollPosition) ? widgetData.horizontalScrollPosition : 0,
-      verticalScrollPosition: !isNaN(widgetData?.verticalScrollPosition) ? widgetData.verticalScrollPosition : 0,
-      zoomLevel: !isNaN(widgetData?.zoomLevel) ? widgetData.zoomLevel : 1,
+      horizontalScrollPosition: widgetData?.horizontalScrollPosition !== undefined && !Number.isNaN(widgetData.horizontalScrollPosition) ? widgetData.horizontalScrollPosition : 0,
+      verticalScrollPosition: widgetData?.verticalScrollPosition !== undefined && !Number.isNaN(widgetData.verticalScrollPosition) ? widgetData.verticalScrollPosition : 0,
+      zoomLevel: widgetData?.zoomLevel !== undefined && !Number.isNaN(widgetData.zoomLevel) ? widgetData.zoomLevel : 1,
     };
   }, [dashboardStore]);
 
@@ -430,7 +430,7 @@ export const TreeWidget = () => {
       let label: string;
       if (leafId === referenceCaseId) {
         label = t`Ref.`;
-      } else if (isNaN(seqDistancesForReferenceCaseId.distances[leafId])) {
+      } else if (seqDistancesForReferenceCaseId.distances[leafId] === undefined || Number.isNaN(seqDistancesForReferenceCaseId.distances[leafId])) {
         label = '?';
       } else {
         label = t('{{distance}}', { distance: seqDistancesForReferenceCaseId.distances[leafId] });

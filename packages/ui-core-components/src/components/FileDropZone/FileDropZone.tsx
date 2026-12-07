@@ -55,9 +55,7 @@ export const FileDropZone = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const descriptionId = useId();
 
-  const translatedLabel = multiple
-    ? t('{{label}} ({{accept}})', { accept: accept.split(',').join(', '), label })
-    : t('{{label}} ({{accept}})', { accept: accept.split(',').join(', '), label });
+  const translatedLabel = t('{{label}} ({{accept}})', { accept: accept.split(',').join(', '), label });
 
   useEffect(() => {
     // allows re-selecting the same file after it was cleared externally
