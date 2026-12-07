@@ -60,28 +60,7 @@ export const EpiCurveStackedAreaChart = ({
     EpiCurveUtil.getAreaChartSeriesData(items, xAxisIntervals, getXAxisLabel, includeMissingValues, stratification),
   [items, xAxisIntervals, getXAxisLabel, includeMissingValues, stratification]);
 
-  const caseIdsByPoint = useMemo(() => {
-    const series = seriesData.series as Array<{ data: Array<[unknown, unknown, string]> }> | null;
-    return series?.map(serie => serie.data.map(dataArray => JSON.parse(dataArray[2]) as string[])) ?? [];
-  }, [seriesData.series]);
-
-  const caseIdTargets = useMemo(() => {
-    const targetsByCaseId = new Map<string, Array<{ dataIndex: number; seriesIndex: number }>>();
-    caseIdsByPoint.forEach((seriesCaseIds, seriesIndex) => {
-      seriesCaseIds.forEach((caseIds, dataIndex) => {
-        caseIds.forEach((caseId) => {
-          const targets = targetsByCaseId.get(caseId);
-          const target = { dataIndex, seriesIndex };
-          if (targets) {
-            targets.push(target);
-          } else {
-            targetsByCaseId.set(caseId, [target]);
-          }
-        });
-      });
-    });
-    return targetsByCaseId;
-  }, [caseIdsByPoint]);
+  const { caseIdTargets } = useMemo(() => EpiCurveUtil.getCaseIdLookup(seriesData.series), [seriesData.series]);
 
   // Fast lookup table: color -> all caseIds having that stratification color.
   const caseIdsByColor = useMemo(() => {
@@ -128,12 +107,7 @@ export const EpiCurveStackedAreaChart = ({
 
   const option = useMemo(() => ({
     color: StratificationUtil.getEchartsColors(stratification, theme),
-    grid: {
-      bottom: 64,
-      left: 48,
-      right: 8,
-      top: 16,
-    },
+    ...EpiCurveUtil.getChartAxisOptions(xAxisIntervals, getXAxisLabel, seriesData.max),
     series: seriesData.series,
     tooltip: {
       formatter: (params) => {
@@ -156,24 +130,6 @@ export const EpiCurveStackedAreaChart = ({
       show: true,
       trigger: 'axis',
       triggerOn: 'mousemove',
-    },
-    xAxis: {
-      axisLabel: {
-        height: 100,
-        rotate: 45,
-      },
-      axisTick: {
-        alignWithLabel: true,
-        show: true,
-      },
-      data: xAxisIntervals.map(x => getXAxisLabel(x)),
-      type: 'category',
-    },
-    yAxis: {
-      max: seriesData.max,
-      min: 0,
-      minInterval: 1,
-      type: 'value',
     },
   } satisfies EChartsOption), [stratification, theme, seriesData.series, seriesData.max, xAxisIntervals, getXAxisLabel]);
 
@@ -198,42 +154,7 @@ export const EpiCurveStackedAreaChart = ({
         return;
       }
 
-      const instance = chartInstanceRef.current;
-
-      if (!highlighting.caseIds.length) {
-        instance?.dispatchAction({
-          type: 'downplay',
-        });
-        return;
-      }
-
-      const highlightTargetsBySeries = new Map<number, Set<number>>();
-      highlighting.caseIds.forEach((caseId) => {
-        caseIdTargets.get(caseId)?.forEach(({ dataIndex, seriesIndex }) => {
-          const dataIndexes = highlightTargetsBySeries.get(seriesIndex) ?? new Set<number>();
-          dataIndexes.add(dataIndex);
-          highlightTargetsBySeries.set(seriesIndex, dataIndexes);
-        });
-      });
-      const highlightTargets: Array<{ dataIndex: number; seriesIndex: number }> = [];
-      highlightTargetsBySeries.forEach((dataIndexes, seriesIndex) => {
-        dataIndexes.forEach((dataIndex) => {
-          highlightTargets.push({ dataIndex, seriesIndex });
-        });
-      });
-      highlightTargets.sort((firstTarget, secondTarget) => (
-        firstTarget.seriesIndex - secondTarget.seriesIndex
-        || firstTarget.dataIndex - secondTarget.dataIndex
-      ));
-
-      instance?.dispatchAction({
-        type: 'downplay',
-      });
-
-      instance?.dispatchAction({
-        batch: highlightTargets,
-        type: 'highlight',
-      });
+      EpiCurveUtil.applyCaseIdHighlight(chartInstanceRef.current, highlighting.caseIds, caseIdTargets);
     });
 
     return () => {
