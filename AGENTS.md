@@ -18,6 +18,7 @@ of the Gen-EpiX genomic epidemiology platform.
 - `packages/api-commondb`: generated Common DB API client.
 - `packages/api-omopdb`: generated OMOP DB API client.
 - `packages/api-seqdb`: generated Sequence DB API client.
+- `packages/common-config`: shared Vite configuration for workspace packages and demo clients.
 - `examples/demo-client-casedb`: Case DB Vite demo app with an OIDC mock server.
 - `examples/demo-client-omopdb`: OMOP DB Vite demo app with an OIDC mock server.
 - `examples/demo-client-seqdb`: Sequence DB Vite demo app with an OIDC mock server.

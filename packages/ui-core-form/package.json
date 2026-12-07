@@ -94,6 +94,10 @@
       "types": "./src/setup/setup.ts",
       "import": "./src/setup/setup.ts"
     },
+    "./setup/setup.test": {
+      "types": "./src/setup/setup.test.ts",
+      "import": "./src/setup/setup.test.ts"
+    },
     "./utils/FormUtil": {
       "types": "./src/utils/FormUtil/index.ts",
       "import": "./src/utils/FormUtil/index.ts"
@@ -173,6 +177,7 @@
     "uuid": "14.0.3"
   },
   "devDependencies": {
+    "@gen-epix/common-config": "workspace:^",
     "@gen-epix/eslint-config": "0.10.0",
     "@gen-epix/translation-util": "0.7.0",
     "@gen-epix/ui-core": "workspace:^",
@@ -298,6 +303,10 @@
       "./setup/setup": {
         "types": "./dist/setup/setup.d.ts",
         "import": "./dist/setup/setup.js"
+      },
+      "./setup/setup.test": {
+        "types": "./dist/setup/setup.test.d.ts",
+        "import": "./dist/setup/setup.test.js"
       },
       "./utils/FormUtil": {
         "types": "./dist/utils/FormUtil/index.d.ts",

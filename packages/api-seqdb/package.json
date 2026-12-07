@@ -29,6 +29,7 @@
     "last 2 Chrome versions"
   ],
   "devDependencies": {
+    "@gen-epix/common-config": "workspace:^",
     "@gen-epix/eslint-config": "0.10.0",
     "@gen-epix/generate-api": "0.12.0",
     "@microsoft/api-extractor": "7.60.2",
@@ -38,9 +39,9 @@
     "eslint": "10.16.0",
     "tsyringe": "4.10.0",
     "typescript": "6.0.3",
+    "vite": "8.4.1",
     "vite-plugin-dts": "5.1.2",
-    "vite-plugin-static-copy": "4.1.1",
-    "vite": "8.4.1"
+    "vite-plugin-static-copy": "4.1.1"
   },
   "peerDependencies": {
     "axios": "*",

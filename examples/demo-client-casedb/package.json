@@ -48,6 +48,7 @@
     "zustand": "5.1.0"
   },
   "devDependencies": {
+    "@gen-epix/common-config": "workspace:^",
     "@gen-epix/eslint-config": "0.10.0",
     "@gen-epix/generate-license-manifest": "0.7.0",
     "@gen-epix/merge-locales": "0.5.0",

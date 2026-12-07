@@ -558,6 +558,10 @@
       "types": "./src/setup/setup.ts",
       "import": "./src/setup/setup.ts"
     },
+    "./setup/setup.test": {
+      "types": "./src/setup/setup.test.ts",
+      "import": "./src/setup/setup.test.ts"
+    },
     "./stores/dashboardStore": {
       "types": "./src/stores/dashboardStore/index.ts",
       "import": "./src/stores/dashboardStore/index.ts"
@@ -705,6 +709,7 @@
     "@emotion/styled": "11.14.1",
     "@gen-epix/api-casedb": "workspace:^",
     "@gen-epix/api-commondb": "workspace:^",
+    "@gen-epix/common-config": "workspace:^",
     "@gen-epix/eslint-config": "0.10.0",
     "@gen-epix/translation-util": "0.7.0",
     "@gen-epix/ui-client-common": "workspace:^",
@@ -1333,6 +1338,10 @@
       "./setup/setup": {
         "types": "./dist/setup/setup.d.ts",
         "import": "./dist/setup/setup.js"
+      },
+      "./setup/setup.test": {
+        "types": "./dist/setup/setup.test.d.ts",
+        "import": "./dist/setup/setup.test.js"
       },
       "./stores/dashboardStore": {
         "types": "./dist/stores/dashboardStore/index.d.ts",
