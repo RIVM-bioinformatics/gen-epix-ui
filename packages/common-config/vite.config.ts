@@ -6,7 +6,6 @@ import {
 } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import {
-  delimiter,
   dirname,
   join,
   resolve,
@@ -356,9 +355,6 @@ export const createDemoClientViteConfig = (options: DemoClientViteConfigOptions)
     proxyThrottleConfig = {},
     root,
   } = options;
-  const safeGitPath = process.platform === 'win32'
-    ? ['C:\\Windows\\System32', 'C:\\Program Files\\Git\\cmd'].join(delimiter)
-    : ['/usr/bin', '/bin'].join(delimiter);
   const environmentWithoutPath = Object.fromEntries(
     Object.entries(process.env).filter(([key]) => key.toUpperCase() !== 'PATH'),
   );
@@ -375,7 +371,9 @@ export const createDemoClientViteConfig = (options: DemoClientViteConfigOptions)
       cwd: gitRootPath,
       env: {
         ...environmentWithoutPath,
-        PATH: safeGitPath,
+        PATH: process.platform === 'win32'
+          ? String.raw`C:\Windows\System32;C:\Program Files\Git\cmd`
+          : '/usr/bin:/bin',
       },
     }).toString().trim();
   } catch {

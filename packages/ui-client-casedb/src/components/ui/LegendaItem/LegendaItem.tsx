@@ -116,7 +116,7 @@ export const LegendaItem = ({ children, item, tooltip, tooltipProps }: LegendaIt
       filterId = 'selected';
       filterValue = focussedLegendaItem.caseIds;
     } else if (stratification?.mode === STRATIFICATION_MODE.FIELD) {
-      if (!focussedLegendaItem || focussedLegendaItem?.rowValue?.isMissing || !stratification?.col?.id) {
+      if (focussedLegendaItem.rowValue.isMissing || !stratification?.col?.id) {
         return null;
       }
       const filter = filters.find(f => f.id === stratification.col.id);

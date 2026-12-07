@@ -104,11 +104,7 @@ export class FormUtil {
         case FORM_FIELD_DEFINITION_TYPE.AUTOCOMPLETE:
         case FORM_FIELD_DEFINITION_TYPE.BOOLEAN:
         case FORM_FIELD_DEFINITION_TYPE.NUMBER:
-        case FORM_FIELD_DEFINITION_TYPE.RICH_TEXT:
-        case FORM_FIELD_DEFINITION_TYPE.SELECT:
-        case FORM_FIELD_DEFINITION_TYPE.TEXTFIELD:
-        case FORM_FIELD_DEFINITION_TYPE.TRANSFER_LIST:
-          content[formFieldDefinition.name] = value;
+          content[formFieldDefinition.name] = value === null || value === undefined ? value : String(value);
           break;
         case FORM_FIELD_DEFINITION_TYPE.DATE:
           try {
@@ -117,6 +113,12 @@ export class FormUtil {
           } catch (_error) {
             content[formFieldDefinition.name] = null;
           }
+          break;
+        case FORM_FIELD_DEFINITION_TYPE.RICH_TEXT:
+        case FORM_FIELD_DEFINITION_TYPE.SELECT:
+        case FORM_FIELD_DEFINITION_TYPE.TEXTFIELD:
+        case FORM_FIELD_DEFINITION_TYPE.TRANSFER_LIST:
+          content[formFieldDefinition.name] = value;
           break;
         default:
           break;
