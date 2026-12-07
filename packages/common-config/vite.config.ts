@@ -3,13 +3,14 @@
 import {
   globSync,
   readFileSync,
-} from 'fs';
-import { execSync } from 'child_process';
+} from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import {
+  delimiter,
   dirname,
   join,
   resolve,
-} from 'path';
+} from 'node:path';
 
 import react from '@vitejs/plugin-react';
 import { playwright } from '@vitest/browser-playwright';
@@ -95,7 +96,7 @@ const createPeerDependencyExternalPatterns = (root: string): RegExp[] => {
   const packageManifest = readPackageManifest(root);
 
   return Object.keys(packageManifest.peerDependencies ?? {}).map((dependency) => {
-    const escapedDependency = dependency.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedDependency = dependency.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
     return new RegExp(`^${escapedDependency}(?:/.+)?$`);
   });
 };
@@ -108,17 +109,19 @@ const discoverEntries = (
   const entries: Record<string, string> = {};
   const flatKeys = new Set<string>();
   const srcDirectory = join(root, 'src');
+  const srcDirectoryPrefix = `${srcDirectory}/`;
+  const rootPrefix = `${root}/`;
 
   globSync(entryDirectories.map((directory) => join(srcDirectory, directory, '**', 'index.ts'))).forEach((file) => {
-    const relativeKey = dirname(file).replace(`${srcDirectory}/`, '');
-    entries[relativeKey] = `./${file.replace(`${root}/`, '')}`;
+    const relativeKey = dirname(file).replace(srcDirectoryPrefix, '');
+    entries[relativeKey] = `./${file.replace(rootPrefix, '')}`;
   });
 
   globSync(flatEntryDirectories.map((directory) => join(srcDirectory, directory, '*.ts')))
     .filter((file) => !file.endsWith('/index.ts'))
     .forEach((file) => {
-      const relativeKey = file.replace(`${srcDirectory}/`, '').replace(/\.ts$/, '');
-      entries[relativeKey] = `./${file.replace(`${root}/`, '')}`;
+      const relativeKey = file.replace(srcDirectoryPrefix, '').replace(/\.ts$/, '');
+      entries[relativeKey] = `./${file.replace(rootPrefix, '')}`;
       flatKeys.add(relativeKey);
     });
 
@@ -353,6 +356,12 @@ export const createDemoClientViteConfig = (options: DemoClientViteConfigOptions)
     proxyThrottleConfig = {},
     root,
   } = options;
+  const safeGitPath = process.platform === 'win32'
+    ? ['C:\\Windows\\System32', 'C:\\Program Files\\Git\\cmd'].join(delimiter)
+    : ['/usr/bin', '/bin'].join(delimiter);
+  const environmentWithoutPath = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => key.toUpperCase() !== 'PATH'),
+  );
   const gitRootPath = findGitRootPath();
   const packageManifest = readPackageManifest(root);
   const uiClientPackageName = `@gen-epix/ui-client-${domain}`;
@@ -362,7 +371,13 @@ export const createDemoClientViteConfig = (options: DemoClientViteConfigOptions)
 
   let commitHash = 'not-a-git-repo';
   try {
-    commitHash = execSync('git rev-parse --short HEAD').toString().trim();
+    commitHash = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
+      cwd: gitRootPath,
+      env: {
+        ...environmentWithoutPath,
+        PATH: safeGitPath,
+      },
+    }).toString().trim();
   } catch {
     // not a git repo or git is unavailable
   }
@@ -420,7 +435,7 @@ export const createDemoClientViteConfig = (options: DemoClientViteConfigOptions)
       open: true,
       port: 5010,
       proxy: {
-        '^\\/v[\\d\\.]+\\/.*': {
+        [String.raw`^\/v[\d\.]+\/.*`]: {
           bypass: async (request, response) => {
             const requestUrl = request.url ?? '';
             const throttle = proxyThrottleConfig[requestUrl];

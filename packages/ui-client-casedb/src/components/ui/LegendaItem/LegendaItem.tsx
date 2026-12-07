@@ -22,7 +22,6 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import isArray from 'lodash/isArray';
 import { useStoreWithEqualityFn } from 'zustand/traditional';
 
 import type { CaseDbConfig } from '../../../models/config.models';
@@ -126,7 +125,7 @@ export const LegendaItem = ({ children, item, tooltip, tooltipProps }: LegendaIt
       }
       label = t('Filter (show only {{label}})', { label: focussedLegendaItem.rowValue.short });
       filterId = stratification.col.id;
-      filterValue = isArray(filter.initialFilterValue) ? [focussedLegendaItem.rowValue.raw] : focussedLegendaItem.rowValue.raw;
+      filterValue = Array.isArray(filter.initialFilterValue) ? [focussedLegendaItem.rowValue.raw] : focussedLegendaItem.rowValue.raw;
     } else {
       return null;
     }
