@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.12.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-phylogenetic-tree-v3.11.0...ui-phylogenetic-tree-v3.12.0) (2026-12-07)
+
+
+### Features
+
+* add reference case functionality to tree widget ([a3a7360](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/a3a736021b455c7d76cab9fbd892eb7037e5ffc8))
+* improve distance labels in phylogenetic tree ([5847eb9](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/5847eb9ef35efc67b789bcbbfe39293480b496db))
+
+
+### Bug Fixes
+
+* fix 0 distance tree rendering ([d07f500](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/d07f500c777bb13ffd5ae5595ce9331d3ea19649))
+* increase test coverage and remove dead code brandhes ([#224](https://github.com/RIVM-bioinformatics/gen-epix-ui/issues/224)) ([76986cb](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/76986cb51306387672a0e19feb0cbe8b82b83fb0))
+
 ## [3.11.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-phylogenetic-tree-v3.10.0...ui-phylogenetic-tree-v3.11.0) (2026-12-02)
 
 

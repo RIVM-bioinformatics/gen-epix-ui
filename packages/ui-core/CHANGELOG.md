@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.14.1](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-core-v3.14.0...ui-core-v3.14.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* increase test coverage and remove dead code brandhes ([#224](https://github.com/RIVM-bioinformatics/gen-epix-ui/issues/224)) ([76986cb](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/76986cb51306387672a0e19feb0cbe8b82b83fb0))
+* use Number.parseFloat ([31a4475](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/31a4475338d0794b987da76267a4e7c33fb00a22))
+
 ## [3.14.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-core-v3.13.0...ui-core-v3.14.0) (2026-12-02)
 
 

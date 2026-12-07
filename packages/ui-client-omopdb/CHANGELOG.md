@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.10.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-omopdb-v4.9.0...ui-client-omopdb-v4.10.0) (2026-12-07)
+
+
+### Features
+
+* re-use data hooks ([56b2089](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/56b20892bedcec615c691fb5a2d77fb8d0dd044d))
+* update packages to latest ([dd5b6d6](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/dd5b6d6898ddbf373380f34d6a947d029b8d431d))
+
+
+### Bug Fixes
+
+* increase test coverage and remove dead code brandhes ([#224](https://github.com/RIVM-bioinformatics/gen-epix-ui/issues/224)) ([76986cb](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/76986cb51306387672a0e19feb0cbe8b82b83fb0))
+
 ## [4.9.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-omopdb-v4.8.0...ui-client-omopdb-v4.9.0) (2026-12-02)
 
 
