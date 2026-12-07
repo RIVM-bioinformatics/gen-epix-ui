@@ -333,6 +333,16 @@ explicitly approves their removal.
 - Local auth depends on `oidc-mock-server.config.json`; copy from
  `oidc-mock-server.config.example.json` if the config is missing.
 - Keep demo routing and app setup aligned with the related domain package.
+- The demo Vite dev server (port `5010`) proxies the backend through the frontend.
+ The generated API clients use an empty `BASE_PATH` (for example
+ `packages/api-casedb/src/base.ts`), so API calls are same-origin. Requests
+ matching `^/v<version>/` (for example `/v1/...`) are forwarded to the `target`
+ in the demo's `server.proxy` config.
+- Backend ports are defined in each demo's `vite.config.ts`: Case DB
+ `https://0.0.0.0:8000` (`examples/demo-client-casedb/vite.config.ts`), Sequence DB
+ `https://0.0.0.0:8001` (`examples/demo-client-seqdb/vite.config.ts`), and OMOP DB
+ `https://0.0.0.0:8002` (`examples/demo-client-omopdb/vite.config.ts`). Check these
+ files rather than assuming a port when debugging API calls.
 
 ## Generated And Build Artifacts
 

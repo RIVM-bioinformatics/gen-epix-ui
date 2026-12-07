@@ -513,6 +513,144 @@ describe('TreeWidget', () => {
     eventBus.removeEventListener('openCaseInfoDialog', openCaseInfoListener);
   }, 120_000);
 
+  it('sends the genetic distance col of the tree when a leaf is used as reference', async () => {
+    const completeCaseType = createTreeCompleteCaseType();
+    const seqDistancesRequestBodies: Record<string, unknown>[] = [];
+    mockApiRequest('POST', '/v1/retrieve/seq_distances_by_cases', async (request) => {
+      seqDistancesRequestBodies.push(await request.json() as Record<string, unknown>);
+      return Response.json([]);
+    });
+    const { screen } = await renderTreeWidget({
+      cases: THREE_CASES,
+      completeCaseType,
+      treeResponder: () => Response.json({ newick_repr: NESTED_NEWICK, protocol_id: 'gdp-snp' }),
+    });
+    await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
+    const canvas = screen.getByRole('figure', { name: TREE_FIGURE_NAME }).element() as HTMLCanvasElement;
+
+    const useAsReferenceItem = await openTreeMenuItemBySweep(canvas, 'Use as reference');
+    useAsReferenceItem.click();
+
+    await vi.waitFor(() => {
+      expect(seqDistancesRequestBodies).toHaveLength(1);
+    });
+    expect(seqDistancesRequestBodies[0]).toMatchObject({
+      case_type_id: completeCaseType.id,
+      filter_other_cases: true,
+      genetic_distance_col_id: SNP_COL_ID,
+    });
+    expect((seqDistancesRequestBodies[0].case_ids as string[]).sort()).toEqual(['row-a', 'row-b', 'row-c']);
+  }, 120_000);
+
+  it('rounds and left pads the leaf labels to the precision of the edge labels', async () => {
+    mockApiRequest('POST', '/v1/retrieve/seq_distances_by_cases', async (request) => {
+      const body = await request.json() as { case_ids: string[] };
+      return Response.json(body.case_ids.map((caseId) => ({
+        distances: Object.fromEntries(body.case_ids.map((otherCaseId) => [otherCaseId, otherCaseId === caseId ? 0 : 0.12345])),
+        id: caseId,
+      })));
+    });
+    const { screen } = await renderTreeWidget({
+      cases: THREE_CASES,
+      treeResponder: () => Response.json({ newick_repr: NESTED_NEWICK, protocol_id: 'gdp-snp' }),
+    });
+    await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
+    const canvas = screen.getByRole('figure', { name: TREE_FIGURE_NAME }).element() as HTMLCanvasElement;
+    const fillTextSpy = vi.spyOn(CanvasRenderingContext2D.prototype, 'fillText');
+    const getDrawnTexts = () => fillTextSpy.mock.calls.map(([text]) => text);
+
+    try {
+      const useAsReferenceItem = await openTreeMenuItemBySweep(canvas, 'Use as reference');
+      useAsReferenceItem.click();
+
+      await vi.waitFor(() => {
+        expect(getDrawnTexts()).toContain('\u2007Ref.');
+      });
+      expect(getDrawnTexts()).toContain('0.123');
+      expect(getDrawnTexts()).not.toContain('0.12345');
+    } finally {
+      fillTextSpy.mockRestore();
+    }
+  }, 120_000);
+
+  it('pads the unknown leaf labels to the width of the reference label', async () => {
+    mockApiRequest('POST', '/v1/retrieve/seq_distances_by_cases', async (request) => {
+      const body = await request.json() as { case_ids: string[] };
+      return Response.json(body.case_ids.map((caseId) => ({ distances: {}, id: caseId })));
+    });
+    const { screen } = await renderTreeWidget({
+      cases: THREE_CASES,
+      treeResponder: () => Response.json({ newick_repr: NESTED_NEWICK, protocol_id: 'gdp-snp' }),
+    });
+    await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
+    const canvas = screen.getByRole('figure', { name: TREE_FIGURE_NAME }).element() as HTMLCanvasElement;
+    const fillTextSpy = vi.spyOn(CanvasRenderingContext2D.prototype, 'fillText');
+    const getDrawnTexts = () => fillTextSpy.mock.calls.map(([text]) => text);
+
+    try {
+      const useAsReferenceItem = await openTreeMenuItemBySweep(canvas, 'Use as reference');
+      useAsReferenceItem.click();
+
+      await vi.waitFor(() => {
+        expect(getDrawnTexts()).toContain('\u2007\u2007\u2007?');
+      });
+      expect(getDrawnTexts()).toContain('Ref.');
+    } finally {
+      fillTextSpy.mockRestore();
+    }
+  }, 120_000);
+
+  it('removes the leaf labels when the reference is removed', async () => {
+    mockApiRequest('POST', '/v1/retrieve/seq_distances_by_cases', async (request) => {
+      const body = await request.json() as { case_ids: string[] };
+      return Response.json(body.case_ids.map((caseId) => ({ distances: {}, id: caseId })));
+    });
+    const { screen } = await renderTreeWidget({
+      cases: THREE_CASES,
+      treeResponder: () => Response.json({ newick_repr: NESTED_NEWICK, protocol_id: 'gdp-snp' }),
+    });
+    await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
+    const canvas = screen.getByRole('figure', { name: TREE_FIGURE_NAME }).element() as HTMLCanvasElement;
+    const fillTextSpy = vi.spyOn(CanvasRenderingContext2D.prototype, 'fillText');
+    const getDrawnTexts = () => fillTextSpy.mock.calls.map(([text]) => text);
+
+    try {
+      const useAsReferenceItem = await openTreeMenuItemBySweep(canvas, 'Use as reference');
+      useAsReferenceItem.click();
+      await vi.waitFor(() => {
+        expect(getDrawnTexts()).toContain('Ref.');
+      });
+
+      const removeReferenceItem = await openTreeMenuItemBySweep(canvas, 'Remove reference');
+      fillTextSpy.mockClear();
+      removeReferenceItem.click();
+
+      await vi.waitFor(() => {
+        expect(getDrawnTexts().length).toBeGreaterThan(0);
+      });
+      expect(getDrawnTexts()).not.toContain('Ref.');
+      expect(getDrawnTexts()).not.toContain('?');
+    } finally {
+      fillTextSpy.mockRestore();
+    }
+  }, 120_000);
+
+  it('shows the unavailable state when the sequence distances of the reference case fail', async () => {
+    mockApiRequest('POST', '/v1/retrieve/seq_distances_by_cases', () => new Response('server error', { status: 500 }));
+    const { screen } = await renderTreeWidget({
+      cases: THREE_CASES,
+      treeResponder: () => Response.json({ newick_repr: NESTED_NEWICK, protocol_id: 'gdp-snp' }),
+    });
+    await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
+    const canvas = screen.getByRole('figure', { name: TREE_FIGURE_NAME }).element() as HTMLCanvasElement;
+
+    const useAsReferenceItem = await openTreeMenuItemBySweep(canvas, 'Use as reference');
+    useAsReferenceItem.click();
+
+    await expect.element(screen.getByText('there was an error retrieving sequence distances for the reference case', { exact: false })).toBeInTheDocument();
+    await expect.poll(() => document.querySelector('[role="figure"]')).toBeNull();
+  }, 120_000);
+
   it('unlinks the tree from the line list when the line list gets sorted', async () => {
     const { dashboardStore, screen } = await renderTreeWidget();
     await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
