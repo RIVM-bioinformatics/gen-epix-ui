@@ -24,6 +24,7 @@ import { AuthenticationService } from '../../../classes/services/AuthenticationS
 import { LogService } from '../../../classes/services/LogService';
 import { useConfig } from '../../../hooks/useConfig';
 import type { AuthState } from '../../../models/auth.models';
+import { TimeUtil } from '../../../utils/TimeUtil';
 import type { ConsentDialogRefMethods } from '../../ui/ConsentDialog';
 import { ConsentDialog } from '../../ui/ConsentDialog';
 import { PageContainer } from '../../ui/PageContainer';
@@ -89,7 +90,7 @@ export const AuthenticationWrapper = ({ children }: PropsWithChildren) => {
     container.resolve(AuthenticationService).next(undefined);
   }, []);
 
-  const now = useMemo(() => new Date().valueOf(), []);
+  const now = useMemo(() => TimeUtil.getCurrentTimestamp(), []);
 
   const loginElement = useMemo(
     () => (

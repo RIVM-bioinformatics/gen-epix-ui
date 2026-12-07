@@ -28,7 +28,7 @@ export const NotificationItem = ({ allowClose, notification, onClose, showTimest
     onClose(notification.key);
   }, [notification.key, onClose]);
 
-  const now = useMemo(() => new Date().valueOf(), []);
+  const now = useMemo(() => TimeUtil.getCurrentTimestamp(), []);
 
   return (
     <Alert

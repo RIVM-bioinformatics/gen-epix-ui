@@ -15,7 +15,7 @@ export class NumberUtil {
     // if multiple commas or periods exist, assume they are thousands separators and remove them
     const periodMatchesLength = (sanitizedValue.match(/\./g) || []).length;
     const commaMatchesLength = (sanitizedValue.match(/,/g) || []).length;
-    const spaceMatchesLength = (sanitizedValue.match(/[\s]/g) || []).length;
+    const spaceMatchesLength = (sanitizedValue.match(/\s/g) || []).length;
 
     if ([periodMatchesLength, commaMatchesLength, spaceMatchesLength].filter(count => count > 1).length > 1) {
       return Number.NaN;

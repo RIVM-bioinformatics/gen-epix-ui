@@ -36,6 +36,23 @@ export interface FileDropZoneProps {
   readonly ref?: Ref<HTMLDivElement>;
 }
 
+const getDropZoneColors = (
+  disabled: boolean | undefined,
+  isDragOver: boolean,
+  error: boolean | undefined,
+) => {
+  if (disabled) {
+    return { backgroundColor: 'action.disabledBackground', borderColor: 'action.disabled' };
+  }
+  if (isDragOver) {
+    return { backgroundColor: 'action.hover', borderColor: 'primary.main' };
+  }
+  return {
+    backgroundColor: 'background.paper',
+    borderColor: error ? 'error.main' : 'divider',
+  };
+};
+
 export const FileDropZone = ({
   accept,
   ariaDescribedBy,
@@ -114,18 +131,7 @@ export const FileDropZone = ({
   const selectedFiles = files ? Array.from(files) : [];
   const hasFiles = selectedFiles.length > 0;
   const totalSize = selectedFiles.reduce((sum, currentFile) => sum + currentFile.size, 0);
-
-  let backgroundColor = 'background.paper';
-  let borderColor = 'divider';
-  if (disabled) {
-    backgroundColor = 'action.disabledBackground';
-    borderColor = 'action.disabled';
-  } else if (isDragOver) {
-    backgroundColor = 'action.hover';
-    borderColor = 'primary.main';
-  } else if (error) {
-    borderColor = 'error.main';
-  }
+  const { backgroundColor, borderColor } = getDropZoneColors(disabled, isDragOver, error);
 
   return (
     <Box

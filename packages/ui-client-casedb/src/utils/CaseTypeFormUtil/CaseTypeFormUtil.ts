@@ -120,7 +120,10 @@ export class CaseTypeFormUtil {
               label: col.label,
               name: col.id,
             } as const satisfies FormFieldDefinition<CaseDbCase['content']>);
-          } catch (_error) {
+          } catch (error: unknown) {
+            if (!(error instanceof SyntaxError)) {
+              throw error;
+            }
             // Invalid patterns are allowed so users can still enter values; the warning explains the validation limitation.
             acc.push({
               definition: FORM_FIELD_DEFINITION_TYPE.TEXTFIELD,
@@ -265,7 +268,10 @@ export class CaseTypeFormUtil {
             return s.concat(object().shape({
               [col.id]: string().nullable().matches(new RegExp(col.pattern), t('Invalid value for pattern "{{pattern}}"', { pattern: col.pattern })),
             }));
-          } catch (_error) {
+          } catch (error: unknown) {
+            if (!(error instanceof SyntaxError)) {
+              throw error;
+            }
             return s.concat(object().shape({
               [col.id]: string().nullable().max(col.max_length ?? 65535),
             }));

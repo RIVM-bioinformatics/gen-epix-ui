@@ -60,7 +60,7 @@ export class QueryClientService<TQueryKey extends string = string> {
 
   public async cancelQueries(queryKeys: string[][]) {
     const queryClient = this.queryClient;
-    await Promise.all(this.getUniqueQueryKeys(queryKeys ?? []).map(async queryKey => queryClient.cancelQueries({ queryKey })));
+    await Promise.all(this.getUniqueQueryKeys(queryKeys ?? []).map(async queryKey => await queryClient.cancelQueries({ queryKey })));
   }
 
   public getGenericKey(key: TQueryKey, arg?: unknown) {

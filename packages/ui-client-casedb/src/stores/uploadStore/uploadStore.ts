@@ -194,7 +194,7 @@ export const createUploadStore = (kwArgs: CreateUploadStoreKwArgs) => {
                 severity: 'info',
               });
             }
-            if ((shouldResetColumnMapping && mappedColumns.length > 0) || mappedColumns.length === 0) {
+            if (shouldResetColumnMapping || mappedColumns.length === 0) {
               await setMappedColumns(UploadUtil.getInitialMappedColumns(completeCaseType, rawData));
             }
             break;

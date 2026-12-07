@@ -11,8 +11,10 @@ import type {
 import {
   CaseDbCaseApi,
   CaseDbColType,
+  CaseDbLogLevel,
 } from '@gen-epix/api-casedb';
 import { DependencyContainerUtil } from '@gen-epix/ui-client-common/utils/DependencyContainerUtil';
+import { LogService } from '@gen-epix/ui-client-common/classes/services/LogService';
 import { NotificationService } from '@gen-epix/ui-client-common/classes/services/NotificationService';
 import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
 
@@ -90,8 +92,13 @@ export class CaseUtil {
       await container.resolve(QueryClientService).invalidateQueryKeys(container.resolve(QueryClientService).getQueryKeyDependencies([CASEDB_QUERY_KEY.CASE_DATA_COLLECTION_LINKS], true));
       container.resolve(NotificationService).fulfillNotification(notificationKey, t('Sharing has been applied to the cases'), 'success');
 
-    } catch (_error) {
+    } catch (error: unknown) {
       // Keep the notification generic so server details cannot expose case identifiers.
+      container.resolve(LogService).log([{
+        detail: { errorType: error instanceof Error ? error.name : typeof error },
+        level: CaseDbLogLevel.ERROR,
+        topic: 'CASE_DATA_COLLECTIONS_APPLY_ERROR',
+      }]);
       container.resolve(NotificationService).fulfillNotification(notificationKey, t('Sharing could not be applied to selected cases due to an error.'), 'error');
     }
   }

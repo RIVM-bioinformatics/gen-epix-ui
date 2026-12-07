@@ -20,8 +20,10 @@ import type {
 import {
   CaseDbCaseApi,
   CaseDbEtlStatus,
+  CaseDbLogLevel,
   CaseDbUploadAction,
 } from '@gen-epix/api-casedb';
+import { LogService } from '@gen-epix/ui-client-common/classes/services/LogService';
 import { NotificationService } from '@gen-epix/ui-client-common/classes/services/NotificationService';
 import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
 import { Spinner } from '@gen-epix/ui-core-components/components/Spinner';
@@ -90,8 +92,13 @@ export const CaseInfoForm = ({ caseDbCase, caseRights, formId, onFinish, onIsSav
         // await container.resolve(CaseDbCaseApi).casesPutOne(item.id, item);
         mutateCachedCase(caseDbCase.id, caseDbCase);
         container.resolve(NotificationService).fulfillNotification(notificationKey, t('Successfully saved case data.'), 'success');
-      } catch (_error) {
+      } catch (error: unknown) {
         // Keep the notification generic so server details cannot expose case data.
+        container.resolve(LogService).log([{
+          detail: { errorType: error instanceof Error ? error.name : typeof error },
+          level: CaseDbLogLevel.ERROR,
+          topic: 'CASE_DATA_SAVE_ERROR',
+        }]);
         container.resolve(NotificationService).fulfillNotification(notificationKey, t('Could not save case data.'), 'error');
       } finally {
         await container.resolve(QueryClientService).invalidateQueryKeys(queryKeys);

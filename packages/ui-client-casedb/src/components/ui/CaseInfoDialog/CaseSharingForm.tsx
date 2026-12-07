@@ -20,7 +20,11 @@ import {
 } from '@mui/material';
 import type { BoxProps } from '@mui/material';
 import type { CaseDbCase } from '@gen-epix/api-casedb';
-import { CaseDbCaseApi } from '@gen-epix/api-casedb';
+import {
+  CaseDbCaseApi,
+  CaseDbLogLevel,
+} from '@gen-epix/api-casedb';
+import { LogService } from '@gen-epix/ui-client-common/classes/services/LogService';
 import { NotificationService } from '@gen-epix/ui-client-common/classes/services/NotificationService';
 import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
 import { Spinner } from '@gen-epix/ui-core-components/components/Spinner';
@@ -102,8 +106,13 @@ export const CaseSharingForm = ({ caseDbCase, formId, onFinish, onIsSavingChange
           await container.resolve(CaseDbCaseApi).caseDataCollectionLinksDeleteSome(caseAbacContext.itemDataCollectionLinks[0]?.filter(x => dataCollectionIdsToRemove.includes(x.data_collection_id)).map(x => x.id).join(','));
         }
         container.resolve(NotificationService).fulfillNotification(notificationKey, t('Successfully saved case data collections.'), 'success');
-      } catch (_error) {
+      } catch (error: unknown) {
         // Keep the notification generic so server details cannot expose sharing data.
+        container.resolve(LogService).log([{
+          detail: { errorType: error instanceof Error ? error.name : typeof error },
+          level: CaseDbLogLevel.ERROR,
+          topic: 'CASE_DATA_COLLECTIONS_SAVE_ERROR',
+        }]);
         container.resolve(NotificationService).fulfillNotification(notificationKey, t('Could not save case data collections.'), 'error');
       } finally {
         await container.resolve(QueryClientService).invalidateQueryKeys(queryKeys);

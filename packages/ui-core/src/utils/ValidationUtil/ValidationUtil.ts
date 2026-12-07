@@ -15,7 +15,7 @@ const isCoordinateWithinRange = (coordinate: string, maximum: number): boolean =
 
 const isValidLatLong = (value: string): boolean => {
   const separatorIndex = value.indexOf(',');
-  if (separatorIndex < 0 || value.indexOf(',', separatorIndex + 1) >= 0) {
+  if (separatorIndex < 0 || value.includes(',', separatorIndex + 1)) {
     return false;
   }
 
@@ -31,7 +31,7 @@ const URL_SUFFIX_END_CHARACTER = /^[\w@?^=%&/~+#-]$/;
 
 const isValidUrl = (value: string): boolean => {
   const url = value.replace(URL_SCHEME, '');
-  const suffixMatches = Array<boolean>(url.length + 1).fill(false);
+  const suffixMatches = new Array<boolean>(url.length + 1).fill(false);
   suffixMatches[url.length] = true;
 
   for (let position = url.length - 1; position >= 0; position--) {

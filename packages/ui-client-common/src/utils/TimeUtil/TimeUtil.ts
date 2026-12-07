@@ -1,6 +1,10 @@
 import { t } from 'i18next';
 
 export class TimeUtil {
+  public static getCurrentTimestamp(): number {
+    return Date.now();
+  }
+
   public static getReadableTimeRemaining(milliseconds: number, round = false): string {
 
     if (milliseconds < 1000) {

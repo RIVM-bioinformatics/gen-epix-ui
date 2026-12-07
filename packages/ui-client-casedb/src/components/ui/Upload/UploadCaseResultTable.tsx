@@ -311,8 +311,8 @@ export const UploadCaseResultTable = ({ caseRightsColMap, caseUploadResults, com
     if (!caseUploadResults?.length) {
       return tableCols;
     }
-    tableCols.push(TableUtil.createReadableIndexColumn());
     tableCols.push(
+      TableUtil.createReadableIndexColumn(),
       TableUtil.createSelectableColumn(),
       {
         disableEllipsis: true,
