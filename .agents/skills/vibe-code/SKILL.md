@@ -93,9 +93,11 @@ no longer shows these instructions. Follow the rules below until `leave` runs.
    ```
 
 3. For each path, in order, skip it if the file no longer exists. Otherwise
-   invoke the **create-unit-test** skill with that single file path. Finish one
-   target completely before starting the next, as that skill requires. Do not
-   track new files while leaving.
+   invoke the **create-unit-test** skill with that single file path. The skill
+   checks the owning package's `vite.config.ts` `test.coverage.exclude` first;
+   excluded source files must not receive new or updated tests or per-target
+   coverage validation. Finish one target completely before starting the next,
+   as that skill requires. Do not track new files while leaving.
 4. Once every target is processed, clear the state:
 
    ```sql

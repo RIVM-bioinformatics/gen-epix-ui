@@ -119,7 +119,7 @@ export const NumberField = <TFieldValues extends FieldValues, TName extends Path
   const emitValue = useCallback(async (parsedValue: number) => {
     let newValue: number;
 
-    if (isNaN(parsedValue)) {
+    if (Number.isNaN(parsedValue)) {
       newValue = null;
     } else {
       newValue = parsedValue;
@@ -178,7 +178,7 @@ export const NumberField = <TFieldValues extends FieldValues, TName extends Path
   }, [updateInputValue]);
 
   let sliderValue = NumberUtil.parse(internalValue);
-  if (isNaN(sliderValue)) {
+  if (Number.isNaN(sliderValue)) {
     sliderValue = null;
   } else if (sliderValue < min) {
     sliderValue = min;

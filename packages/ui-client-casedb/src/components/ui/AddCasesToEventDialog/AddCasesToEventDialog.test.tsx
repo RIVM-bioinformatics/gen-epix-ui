@@ -343,4 +343,17 @@ describe('AddCasesToEventDialog', () => {
     await expect.poll(() => getNotifications().some(notification => notification.severity === 'error')).toBe(true);
     expect(requestedPaths).not.toContain('POST /v1/case_data_collection_links/batch');
   });
+
+  it('does not add the cases when the form itself is submitted', async () => {
+    const screen = await renderDialog([CASE_ONE, CASE_TWO]);
+    await expect.element(screen.getByTestId(CONFIRM_BUTTON_TEST_ID)).toBeEnabled();
+
+    const form = screen.getByRole('combobox', { name: SELECT_EVENT_LABEL }).element().closest<HTMLFormElement>('form');
+    expect(form).not.toBeNull();
+    form?.addEventListener('submit', event => event.preventDefault());
+    form?.requestSubmit();
+
+    expect(requestedPaths).not.toContain('POST /v1/case_set_members/batch');
+    expect(caseSetMembers).toEqual([]);
+  });
 });

@@ -238,6 +238,43 @@ describe('DimsAdminPage', () => {
   });
 
 
+  it('saves an edited dimension', async () => {
+    const { mock, screen } = await renderPage();
+
+    await openRowActions(screen);
+    await screen.getByRole('menuitem', { name: 'Edit' }).click();
+    await expect.element(screen.getByText('Edit item: Onset date', { exact: true })).toBeVisible();
+    await screen.getByRole('textbox', { exact: true, name: 'Label' }).fill('Onset date updated');
+    await screen.getByRole('button', { name: 'Save' }).click();
+
+    await expect.poll(() => mock.calls.filter(({ method }) => method === 'PUT').length).toBe(1);
+    const putCall = mock.calls.find(({ method }) => method === 'PUT');
+    expect(putCall?.pathname).toBe(`${DIMS_PATH}/${DIM_ONSET_MEASLES_ID}`);
+    expect(putCall?.body).toEqual(expect.objectContaining({
+      id: DIM_ONSET_MEASLES_ID,
+      label: 'Onset date updated',
+    }));
+  });
+
+  it('keeps the case date dimension when the reference dimension changes to a time reference dimension', async () => {
+    const { mock, screen } = await renderPage();
+
+    await screen.getByRole('button', { name: 'Row actions' }).nth(1).click();
+    await screen.getByRole('menuitem', { name: 'Edit' }).click();
+    await expect.element(screen.getByText('Edit item: Host', { exact: true })).toBeVisible();
+    await selectComboboxOption(screen, 'Reference dimension', 'Date');
+    // Wait for the debounced form change handler (500 ms) to run before saving.
+    await new Promise(resolve => setTimeout(resolve, 600));
+    await screen.getByRole('button', { name: 'Save' }).click();
+
+    await expect.poll(() => mock.calls.filter(({ method }) => method === 'PUT').length).toBe(1);
+    expect(mock.calls.find(({ method }) => method === 'PUT')?.body).toEqual(expect.objectContaining({
+      id: DIM_HOST_MEASLES_ID,
+      is_case_date_dim: false,
+      ref_dim_id: REF_DIM_DATE_ID,
+    }));
+  });
+
   it('deletes a dimension', async () => {
     const { mock, screen } = await renderPage();
 

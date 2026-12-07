@@ -32,7 +32,6 @@ import {
   useMemo,
   useState,
 } from 'react';
-import isString from 'lodash/isString';
 import round from 'lodash/round';
 import type { EChartsType } from 'echarts';
 import { useTranslation } from 'react-i18next';
@@ -211,14 +210,10 @@ export const EpiCurveWidget = () => {
   const epiCurveCaseCount = useMemo(() => {
     return items.reduce((prev, current) => {
       return prev + current.value;
-    }, 0) ?? 0;
+    }, 0);
   }, [items]);
 
   const getXAxisLabel = useCallback((value: Date): string => {
-    if (!col) {
-      return null;
-    }
-
     return EpiCurveUtil.getXAxisLabel(completeCaseType.ref_cols[col.ref_col_id].col_type, value);
   }, [col, completeCaseType.ref_cols]);
 
@@ -255,10 +250,6 @@ export const EpiCurveWidget = () => {
   }, [colLabel, t]);
 
   const onShowOnlySelectedDateMenuItemClick = useCallback(async (onMenuClose: () => void) => {
-    if (!isString(focussedDate) || !col?.id) {
-      onMenuClose();
-      return;
-    }
     const dateDimension = filterDimensions.find(filterDimension => filterDimension.filterIds.includes(col.id));
     const dateColumnId = dateDimension.preferredFilterId;
 
@@ -338,11 +329,8 @@ export const EpiCurveWidget = () => {
     if (!col) {
       return t`No time column selected.`;
     }
-    if (!epiCurveCaseCount) {
-      return t`No cases with valid date- / time information found for the selected column.`;
-    }
-    return null;
-  }, [canShowWidget, col, epiCurveCaseCount, lineListCaseCount, t, timeDims.length]);
+    return t`No cases with valid date- / time information found for the selected column.`;
+  }, [canShowWidget, col, lineListCaseCount, t, timeDims.length]);
 
 
   useEffect(() => {

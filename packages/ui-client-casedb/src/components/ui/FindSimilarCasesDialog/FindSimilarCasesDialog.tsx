@@ -217,12 +217,13 @@ export const FindSimilarCasesDialog = withDialog<FindSimilarCasesDialogProps, Fi
       return [];
     }
     return query.data.filter(c => {
-      switch (formValues.organizationFilter) {
-        case 'all': return true;
-        case 'otherOrganization': return !c.is_own_case;
-        case 'own': return c.is_own_case;
-        default: return true;
+      if (formValues.organizationFilter === 'own') {
+        return c.is_own_case;
       }
+      if (formValues.organizationFilter === 'otherOrganization') {
+        return !c.is_own_case;
+      }
+      return true;
     });
   }, [query.data, formValues.organizationFilter]);
 

@@ -122,7 +122,7 @@ export const Grouping = () => {
       </Box>
       {stratification?.legendaItems.map(legendaItem => (
         <Box
-          key={legendaItem.rowValue.raw ?? '-'}
+          key={legendaItem.rowValue.raw}
           sx={{
             marginX: 1,
           }}

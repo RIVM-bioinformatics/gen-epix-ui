@@ -101,37 +101,21 @@ export const LegendaItem = ({ children, item, tooltip, tooltipProps }: LegendaIt
     setContextMenuConfig(null);
   }, []);
 
-  const onShowOnlySelectedLegendaItemMenuItemClick = useCallback(async (onMenuClose: () => void) => {
-    if (stratification?.mode === STRATIFICATION_MODE.SELECTION) {
-      if (focussedLegendaItem.rowValue.raw === STRATIFICATION_SELECTED.SELECTED.toString()) {
-        await setFilterValue('selected', focussedLegendaItem.caseIds);
-      } else {
-        await setFilterValue('selected', focussedLegendaItem.caseIds);
-      }
-    } else if (stratification?.mode === STRATIFICATION_MODE.FIELD) {
-      const filter = filters.find(f => f.id === stratification.col.id);
-      if (filter) {
-        const filterValue = isArray(filter.initialFilterValue) ? [focussedLegendaItem.rowValue.raw] : focussedLegendaItem.rowValue.raw;
-        await setFilterValue(stratification.col.id, filterValue);
-      }
-    } else {
-      // not implemented
-    }
-
-    onMenuClose();
-  }, [filters, focussedLegendaItem, setFilterValue, stratification]);
-
   const getEpiContextMenuExtraItems = useCallback((onMenuClose: () => void): ReactElement => {
     if (!focussedLegendaItem) {
       return null;
     }
     let label: string;
+    let filterId: string;
+    let filterValue: string | string[];
 
     if (stratification?.mode === STRATIFICATION_MODE.SELECTION) {
       if (!focussedLegendaItem.caseIds?.length || focussedLegendaItem.caseIds?.length === sortedData.length) {
         return null;
       }
       label = t('Filter (show only {{label}})', { label: focussedLegendaItem?.rowValue?.raw === STRATIFICATION_SELECTED.SELECTED.toString() ? t('selected rows') : t('unselected rows') });
+      filterId = 'selected';
+      filterValue = focussedLegendaItem.caseIds;
     } else if (stratification?.mode === STRATIFICATION_MODE.FIELD) {
       if (!focussedLegendaItem || focussedLegendaItem?.rowValue?.isMissing || !stratification?.col?.id) {
         return null;
@@ -141,6 +125,8 @@ export const LegendaItem = ({ children, item, tooltip, tooltipProps }: LegendaIt
         return null;
       }
       label = t('Filter (show only {{label}})', { label: focussedLegendaItem.rowValue.short });
+      filterId = stratification.col.id;
+      filterValue = isArray(filter.initialFilterValue) ? [focussedLegendaItem.rowValue.raw] : focussedLegendaItem.rowValue.raw;
     } else {
       return null;
     }
@@ -149,7 +135,10 @@ export const LegendaItem = ({ children, item, tooltip, tooltipProps }: LegendaIt
       <MenuItem
         divider
         // eslint-disable-next-line @eslint-react/kit/jsx-no-bind
-        onClick={async () => onShowOnlySelectedLegendaItemMenuItemClick(onMenuClose)}
+        onClick={async () => {
+          await setFilterValue(filterId, filterValue);
+          onMenuClose();
+        }}
       >
         <ListItemIcon>
           <FilterAltIcon fontSize={'small'} />
@@ -159,7 +148,7 @@ export const LegendaItem = ({ children, item, tooltip, tooltipProps }: LegendaIt
         </ListItemText>
       </MenuItem>
     );
-  }, [filters, focussedLegendaItem, onShowOnlySelectedLegendaItemMenuItemClick, stratification, t, sortedData]);
+  }, [filters, focussedLegendaItem, setFilterValue, stratification, t, sortedData]);
 
   const disabled = stratification?.mode === STRATIFICATION_MODE.FIELD && item.caseIds.length === 0;
 

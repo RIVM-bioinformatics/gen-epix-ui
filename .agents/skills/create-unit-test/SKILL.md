@@ -3,14 +3,27 @@ name: create-unit-test
 description: >-
   Create or update colocated Vitest tests for one TypeScript file or a folder
   in this monorepo. Use for .ts unit tests and .tsx React component/browser
-  tests, including after implementation changes. Use the owning package's
-  unit or browser project and require 100 percent coverage per target.
+  tests, including after implementation changes. Respect the owning package's
+  vite.config.ts coverage exclusions; require 100 percent coverage only for
+  eligible targets not excluded by that config.
 ---
 
 # Create or Update a Unit or Browser Test
 
 ## Scope and Eligibility
 
+- Before discovering targets, read the owning package's `vite.config.ts` and
+  inspect `test.coverage.exclude`. This configuration is the single source of
+  truth for coverage exclusions. Match each source path relative to its package
+  using Vitest's configured glob patterns; this check alone determines whether
+  a source file is excluded from coverage. Do not infer a coverage exclusion
+  from naming conventions or from this skill's other eligibility rules. If the
+  source file matches an exclusion, do not create or update a test for it, do
+  not run per-target coverage validation, and report it as skipped. Leave any
+  existing test untouched unless the user explicitly asks to remove it. The
+  additional exclusions below are separate skill-scope restrictions: they may
+  independently make a file ineligible for test creation, but they do not
+  define or alter coverage exclusions. Vite coverage exclusions always apply.
 - Accept exactly one source-file path or one folder path per invocation. For a
   file, process that one target. For a folder, recursively discover and
   process every eligible target beneath it.
@@ -20,13 +33,19 @@ description: >-
 - If a folder contains no eligible targets, report that and make no edits.
 - Target `.ts` and `.tsx` implementations. The **source extension**, not
   whether the first test happens to need JSX, determines the project.
-- Skip every file under `**/models/**`, `**/constants/**`, and `**/theme/**`,
-  plus `**/src/test/**` (helpers, wrappers, fixtures and setup), every
-  `index.ts(x)`, `setup.ts(x)`, `*.d.ts`, `*.config.ts(x)`, test/spec file,
+- Independently of Vite coverage settings, skip every file under
+  `**/models/**`, `**/constants/**`, and `**/theme/**`,
+  plus `**/src/test/**` (helpers, wrappers, fixtures and test harness setup),
+  every `index.ts(x)`, `*.d.ts`, `*.config.ts(x)`, test/spec file,
   generated-output directory, dependency directory, and any directory matching
   `**/api-*`. Never test or create tests for a file inside an `api-*` folder,
   even when the file otherwise looks like an eligible implementation module.
-  These exclusions apply even when the file contains executable code.
+  These skill-scope exclusions apply even when the file contains executable
+  code; Vite remains authoritative for coverage exclusion.
+- Files named `setup.ts(x)` outside `src/test/` (for example
+  `src/setup/setup.ts`) are eligible implementation modules. They register
+  services and configure libraries, so test their observable side effects
+  like any other module. Test harness files under `src/test/` stay excluded.
 - Also skip any `.ts` or `.tsx` file whose contents consist only of type declarations
   (`type` aliases and `interface` declarations), enum declarations, and
   constant data declarations, along with imports, exports, and comments. This
@@ -321,7 +340,10 @@ expected in the final summary, with the test and the reason.
 
 ## 5. Validate 100 Percent Target Coverage
 
-Run commands from the repository root and replace `<package>` and
+Run these checks only for eligible targets not excluded by the owning package's
+`vite.config.ts` `test.coverage.exclude`. That config remains authoritative; do
+not edit its exclusions to make a target eligible for test creation or to
+justify a coverage result. Run commands from the repository root and replace `<package>` and
 `<test-path>` and `<source-path>` with paths relative to that package
 (`src/...`, not `packages/...`). Select `unit` for `.ts` or `browser` for `.tsx`. For a
 folder request, use the owning package for each target and run these commands
@@ -388,6 +410,8 @@ validation or a required release/CI gate calls for it.
 - Excluded paths and files, including every `**/api-*` folder, were not tested
   and did not receive generated tests; this includes files containing only
   types, enums, and constants.
+- Every source file matched by the owning package's Vite `test.coverage.exclude`
+  was skipped for test creation/update and per-target coverage validation.
 - Existing colocated coverage was updated rather than duplicated.
 - Applicable branches, errors, boundaries, side effects, and state transitions
   are covered for every processed target.
@@ -400,8 +424,8 @@ validation or a required release/CI gate calls for it.
 - Test scripts do not pass `--maxWorkers`. Concurrency comes from the target's
   `vite.config.ts`, which serializes on CI (`process.env.CI`) and stays
   parallel locally. See [AGENTS.md](../../../AGENTS.md) Testing Notes.
-- Every processed target reports 100 percent statements, branches, functions,
-  and lines.
+- Every processed, non-excluded target reports 100 percent statements,
+  branches, functions, and lines.
 - Lint, type checking, and the focused test command pass for every processed
   target.
 - The verbose focused run has no `stderr |` or `stdout |` output, no `Uncaught`

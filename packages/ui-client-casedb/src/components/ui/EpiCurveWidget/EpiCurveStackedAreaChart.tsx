@@ -61,10 +61,8 @@ export const EpiCurveStackedAreaChart = ({
   [items, xAxisIntervals, getXAxisLabel, includeMissingValues, stratification]);
 
   const caseIdsByPoint = useMemo(() => {
-    const series = seriesData.series as Array<{ data?: Array<[unknown, unknown, string]> }> | null;
-    return series?.map(serie => serie.data?.map(dataArray => (
-      isString(dataArray[2]) ? JSON.parse(dataArray[2]) as string[] : []
-    )) ?? []) ?? [];
+    const series = seriesData.series as Array<{ data: Array<[unknown, unknown, string]> }> | null;
+    return series?.map(serie => serie.data.map(dataArray => JSON.parse(dataArray[2]) as string[])) ?? [];
   }, [seriesData.series]);
 
   const caseIdTargets = useMemo(() => {
@@ -106,18 +104,8 @@ export const EpiCurveStackedAreaChart = ({
       return [] as string[][];
     }
 
-    return (seriesData.series as Array<{ color?: string }>).map((series) => {
-      const seriesColor = series.color;
-      return typeof seriesColor === 'string' ? (caseIdsByColor[seriesColor] ?? []) : [];
-    });
+    return (seriesData.series as Array<{ color: string }>).map(series => caseIdsByColor[series.color] ?? []);
   }, [caseIdsByColor, seriesData]);
-
-  const getCaseIdsForPoint = useCallback((seriesIndex: number, dataIndex: number): string[] => {
-    if (seriesIndex < 0 || dataIndex < 0) {
-      return [];
-    }
-    return caseIdsByPoint[seriesIndex]?.[dataIndex] ?? [];
-  }, [caseIdsByPoint]);
 
   const expandToStratificationColorCaseIds = useCallback((candidateCaseIds: string[]): string[] => {
     if (!candidateCaseIds.length) {
@@ -135,7 +123,7 @@ export const EpiCurveStackedAreaChart = ({
     }
 
     const referenceColor = colorMap[referenceCaseId];
-    return caseIdsByColor[referenceColor] ?? candidateCaseIds;
+    return caseIdsByColor[referenceColor];
   }, [caseIdsByColor, stratification]);
 
   const option = useMemo(() => ({
@@ -191,16 +179,13 @@ export const EpiCurveStackedAreaChart = ({
 
   const setHighlightedSeries = useCallback((seriesIndex: null | number) => {
     const instance = chartInstanceRef.current;
-    if (!instance) {
-      return;
-    }
 
-    instance.dispatchAction({
+    instance?.dispatchAction({
       type: 'downplay',
     });
 
     if (typeof seriesIndex === 'number' && seriesIndex >= 0) {
-      instance.dispatchAction({
+      instance?.dispatchAction({
         seriesIndex,
         type: 'highlight',
       });
@@ -214,12 +199,9 @@ export const EpiCurveStackedAreaChart = ({
       }
 
       const instance = chartInstanceRef.current;
-      if (!instance) {
-        return;
-      }
 
       if (!highlighting.caseIds.length) {
-        instance.dispatchAction({
+        instance?.dispatchAction({
           type: 'downplay',
         });
         return;
@@ -244,11 +226,11 @@ export const EpiCurveStackedAreaChart = ({
         || firstTarget.dataIndex - secondTarget.dataIndex
       ));
 
-      instance.dispatchAction({
+      instance?.dispatchAction({
         type: 'downplay',
       });
 
-      instance.dispatchAction({
+      instance?.dispatchAction({
         batch: highlightTargets,
         type: 'highlight',
       });
@@ -274,13 +256,6 @@ export const EpiCurveStackedAreaChart = ({
 
       if (typeof eventData.seriesIndex === 'number' && eventData.seriesIndex >= 0) {
         return caseIdsBySeriesIndex[eventData.seriesIndex] ?? [];
-      }
-
-      if (typeof eventData.seriesIndex === 'number'
-        && typeof eventData.dataIndex === 'number'
-        && eventData.seriesIndex >= 0
-        && eventData.dataIndex >= 0) {
-        return expandToStratificationColorCaseIds(getCaseIdsForPoint(eventData.seriesIndex, eventData.dataIndex));
       }
 
       const caseIdsFromData = eventData?.data?.[2];
@@ -330,7 +305,7 @@ export const EpiCurveStackedAreaChart = ({
         setHighlightedSeries(hoveredSeriesIndexRef.current);
       },
     };
-  }, [caseIdsBySeriesIndex, expandToStratificationColorCaseIds, getCaseIdsForPoint, onCaseIdsChange, onPointMouseUp, setHighlightedSeries]);
+  }, [caseIdsBySeriesIndex, expandToStratificationColorCaseIds, onCaseIdsChange, onPointMouseUp, setHighlightedSeries]);
 
   return (
     <EChartsReact

@@ -17,12 +17,14 @@ import { useCaseTypeMapQuery } from '../useCaseTypesQuery';
 import { useDimMapQuery } from '../useDimsQuery';
 import { CASEDB_QUERY_KEY } from '../../constants/query.constants';
 
+export const fetchCols = async (signal: AbortSignal): Promise<CaseDbCol[]> => {
+  const response = await container.resolve(CaseDbCaseApi).colsGetAll(null, null, { signal });
+  return response.data;
+};
+
 export const useColsQuery = (): UseQueryResult<CaseDbCol[]> => {
   return useQueryMemo({
-    queryFn: async ({ signal }) => {
-      const response = await container.resolve(CaseDbCaseApi).colsGetAll(null, null, { signal });
-      return response.data;
-    },
+    queryFn: async ({ signal }) => fetchCols(signal),
     queryKey: container.resolve(QueryClientService).getGenericKey(CASEDB_QUERY_KEY.COLS),
   });
 };

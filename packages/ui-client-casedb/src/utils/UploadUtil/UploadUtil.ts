@@ -224,7 +224,7 @@ export class UploadUtil {
         }
       });
       let id: string;
-      if (!isNaN(rawDataCaseIdColumnIndex) && rawDataRow[rawDataCaseIdColumnIndex]) {
+      if (rawDataCaseIdColumnIndex !== undefined && !Number.isNaN(rawDataCaseIdColumnIndex) && rawDataRow[rawDataCaseIdColumnIndex]) {
         id = rawDataRow[rawDataCaseIdColumnIndex];
       } else {
         id = StringUtil.createUuid();

@@ -40,21 +40,17 @@ type FuseData = {
   id: string;
 };
 
+const SEARCH_MODE_AFFIXES: Record<DashboardSearchMode, { prefix: string; suffix: string }> = {
+  'exact-match': { prefix: '=', suffix: '' },
+  'fuzzy-match': { prefix: '', suffix: '' },
+  'include-match': { prefix: '\'', suffix: '' },
+  'prefix-exact-match': { prefix: '^', suffix: '' },
+  'suffix-exact-match': { prefix: '', suffix: '$' },
+};
+
 const getExtendedSearchText = (searchText: string, searchMode: DashboardSearchMode) => {
-  switch (searchMode) {
-    case 'exact-match':
-      return `=${searchText}`;
-    case 'fuzzy-match':
-      return searchText;
-    case 'include-match':
-      return `'${searchText}`;
-    case 'prefix-exact-match':
-      return `^${searchText}`;
-    case 'suffix-exact-match':
-      return `${searchText}$`;
-    default:
-      return `'${searchText}`;
-  }
+  const { prefix, suffix } = SEARCH_MODE_AFFIXES[searchMode];
+  return `${prefix}${searchText}${suffix}`;
 };
 
 export const DashboardSearch = () => {
@@ -174,9 +170,6 @@ export const DashboardSearch = () => {
       });
       return;
     }
-    if (!fuse) {
-      return;
-    }
     const extendedSearchText = getExtendedSearchText(searchText, searchMode);
     const results = fuse.search(extendedSearchText).sort((a, b) => a.refIndex - b.refIndex);
     setFuseResults(results);
@@ -233,9 +226,6 @@ export const DashboardSearch = () => {
 
   const onUpArrowButtonClick = useCallback(() => {
     // goto previous result
-    if (!fuseResults?.length) {
-      return;
-    }
     setHighlightedIndex((prev) => {
       const newHighlightedIndex = prev <= 0 ? fuseResults.length - 1 : prev - 1;
       return newHighlightedIndex;
@@ -244,9 +234,6 @@ export const DashboardSearch = () => {
 
   const onDownArrowButtonClick = useCallback(() => {
     // goto next result
-    if (!fuseResults?.length) {
-      return;
-    }
     setHighlightedIndex((prev) => {
       const newHighlightedIndex = prev >= fuseResults.length - 1 ? 0 : prev + 1;
       return newHighlightedIndex;
@@ -285,9 +272,7 @@ export const DashboardSearch = () => {
         return;
       }
       const previousFocusableElement = event.currentTarget.previousElementSibling as HTMLElement;
-      if (previousFocusableElement) {
-        previousFocusableElement.focus();
-      }
+      previousFocusableElement.focus();
     }
   }, []);
 

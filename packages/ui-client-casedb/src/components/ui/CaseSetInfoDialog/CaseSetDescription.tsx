@@ -20,7 +20,7 @@ export const CaseSetDescription = ({ caseSet, ...boxProps }: CaseSetDescriptionP
       </Typography>
       <Box>
         {caseSet?.description && (
-          <RichTextEditorContent source={caseSet?.description || ''} />
+          <RichTextEditorContent source={caseSet.description} />
         )}
         {!caseSet?.description && (
           <Box sx={{ fontStyle: 'italic' }}>

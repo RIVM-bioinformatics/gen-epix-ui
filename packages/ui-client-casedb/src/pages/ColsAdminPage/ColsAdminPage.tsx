@@ -36,6 +36,7 @@ import { SchemaUtil } from '@gen-epix/ui-core-form/utils/SchemaUtil';
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 
 import {
+  fetchCols,
   useColMapQuery,
   useColOptionsQuery,
 } from '../../dataHooks/useColsQuery';
@@ -89,10 +90,6 @@ export const ColsAdminPage = () => {
     }
     return null;
   }, [dimId, dimMapQuery.map, caseTypeId]);
-
-  const fetchAll = useCallback(async (signal: AbortSignal) => {
-    return (await container.resolve(CaseDbCaseApi).colsGetAll(null, null, { signal }))?.data;
-  }, []);
 
   const fetchAllSelect = useCallback((cols: CaseDbCol[]) => {
     if (dimId) {
@@ -395,7 +392,7 @@ export const ColsAdminPage = () => {
       defaultSortByField={(dimId ?? caseTypeId) ? 'rank' : 'case_type_id'}
       defaultSortDirection={'asc'}
       deleteOne={deleteOne}
-      fetchAll={fetchAll}
+      fetchAll={fetchCols}
       fetchAllSelect={fetchAllSelect}
       formFieldDefinitions={formFieldDefinitions}
       getName={getName}

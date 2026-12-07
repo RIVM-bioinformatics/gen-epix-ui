@@ -148,6 +148,11 @@ export default defineConfig({
         '**/*.spec.{js,ts,jsx,tsx}',
         '**/test/**',
         '**/tests/**',
+        '**/constants/*',
+        '**/models/*',
+        '**/theme/demoTheme/*',
+        '**/index.ts',
+        '**/*.d.ts',
       ],
       include: [
         'src/**/*.{ts,tsx}',

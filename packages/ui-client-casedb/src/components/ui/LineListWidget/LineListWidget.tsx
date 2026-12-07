@@ -638,9 +638,6 @@ export const LineListWidget = () => {
   }, []);
 
   const onVerticalScrollPositionChange = useCallback((position: number) => {
-    if (isNaN(position)) {
-      return;
-    }
     dashboardContext.linkedScrollSubject.next({
       origin: containerRef.current,
       position,
@@ -649,7 +646,7 @@ export const LineListWidget = () => {
 
   useEffect(() => {
     let animationFrameId: null | number = null;
-    let pendingScrollPosition: null | number = null;
+    let pendingScrollPosition = 0;
 
     const unsubscribe = dashboardContext.linkedScrollSubject.subscribe((data) => {
       if (data.origin === containerRef.current) {
@@ -663,11 +660,7 @@ export const LineListWidget = () => {
 
       animationFrameId = requestAnimationFrame(() => {
         animationFrameId = null;
-        const scrollPosition = pendingScrollPosition;
-        pendingScrollPosition = null;
-        if (scrollPosition !== null) {
-          tableRef.current?.setVerticalScrollPosition(scrollPosition);
-        }
+        tableRef.current?.setVerticalScrollPosition(pendingScrollPosition);
       });
     });
 

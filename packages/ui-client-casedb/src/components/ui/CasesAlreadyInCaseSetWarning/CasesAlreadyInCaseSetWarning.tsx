@@ -44,7 +44,7 @@ export const CasesAlreadyInCaseSetWarning = ({ cases }: CasesAlreadyInCaseSetWar
     return {
       invert: false,
       key: 'case_id',
-      members: cases?.map(row => row.id) ?? [],
+      members: cases.map(row => row.id),
       type: 'UUID_SET',
     };
   }, [cases]);
@@ -61,7 +61,7 @@ export const CasesAlreadyInCaseSetWarning = ({ cases }: CasesAlreadyInCaseSetWar
     return {
       invert: false,
       key: 'id',
-      members: uniq((caseSetMembers ?? []).map(x => x.case_set_id)) ?? [],
+      members: uniq((caseSetMembers ?? []).map(x => x.case_set_id)),
       type: 'UUID_SET',
     };
   }, [caseSetMembers]);
@@ -150,7 +150,7 @@ export const CasesAlreadyInCaseSetWarning = ({ cases }: CasesAlreadyInCaseSetWar
               </TableRow>
             </TableHead>
             <TableBody>
-              {(Array.from(caseSetsByCase) ?? []).map(([caseItem, caseItemCaseSets]) => {
+              {Array.from(caseSetsByCase).map(([caseItem, caseItemCaseSets]) => {
                 return (
                   <TableRow key={caseItem.id}>
                     <TableCell

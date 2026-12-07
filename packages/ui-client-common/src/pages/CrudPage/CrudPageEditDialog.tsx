@@ -101,7 +101,7 @@ export const CrudPageEditDialog = withDialog<CrudPageEditDialogProps<any, any>, 
 
   useEffect(() => {
     if (openProps.item?.id) {
-      onTitleChange(`Edit item: ${getName({ ...defaultNewItem as TFormFields, ...(getFormValuesFromItem ? getFormValuesFromItem(openProps.item) : (openProps.item ?? {})) })}`);
+      onTitleChange(`Edit item: ${getName({ ...defaultNewItem as TFormFields, ...(getFormValuesFromItem ? getFormValuesFromItem(openProps.item) : openProps.item) })}`);
     } else {
       onTitleChange(createItemDialogTitle ?? t`Create new item`);
     }

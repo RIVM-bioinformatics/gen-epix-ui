@@ -182,10 +182,10 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
   const [devicePixelRatio, setDevicePixelRatio] = useState<number>(DevicePixelRatioService.getInstance().data);
   const [isLinked, setIsLinked] = useState(true);
   const canvasScrollSubject = useMemo(() => new Subject<{ x: number; y: number }>({ x: 0, y: 0 }), []);
-  const zoomLevelSubject = useMemo(() => new Subject<number>(!isNaN(initialViewState?.zoomLevel) ? initialViewState.zoomLevel : 1), [initialViewState]);
+  const zoomLevelSubject = useMemo(() => new Subject<number>(initialViewState?.zoomLevel !== undefined && !Number.isNaN(initialViewState.zoomLevel) ? initialViewState.zoomLevel : 1), [initialViewState]);
   const scrollPositionSubject = useMemo(() => new Subject<{ horizontal: number; vertical: number }>({
-    horizontal: !isNaN(initialViewState?.horizontalScrollPosition) ? initialViewState.horizontalScrollPosition : 0,
-    vertical: !isNaN(initialViewState?.verticalScrollPosition) ? initialViewState.verticalScrollPosition : 0,
+    horizontal: initialViewState?.horizontalScrollPosition !== undefined && !Number.isNaN(initialViewState.horizontalScrollPosition) ? initialViewState.horizontalScrollPosition : 0,
+    vertical: initialViewState?.verticalScrollPosition !== undefined && !Number.isNaN(initialViewState.verticalScrollPosition) ? initialViewState.verticalScrollPosition : 0,
   }), [initialViewState]);
 
   const treeCanvasWidth = width;
@@ -304,8 +304,8 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
   useEffect(() => {
     const unsubscribe = canvasScrollSubject.subscribe((data) => {
       scrollPositionSubject.next({
-        horizontal: !isNaN(data.x) ? data.x : scrollPositionSubject.data.horizontal,
-        vertical: !isNaN(data.y) ? data.y : scrollPositionSubject.data.vertical,
+        horizontal: data.x !== undefined && !Number.isNaN(data.x) ? data.x : scrollPositionSubject.data.horizontal,
+        vertical: data.y !== undefined && !Number.isNaN(data.y) ? data.y : scrollPositionSubject.data.vertical,
       });
     });
 
