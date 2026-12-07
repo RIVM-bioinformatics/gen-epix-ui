@@ -24,24 +24,24 @@ export class NumberUtil {
     if (commaMatchesLength > 1) {
       // Remove all commas if there are multiple, assuming they are thousands separators
       // Note: remaining periods are treated as decimal separators
-      return parseFloat(sanitizedValue.replace(/[,\s]/g, ''));
+      return Number.parseFloat(sanitizedValue.replace(/[,\s]/g, ''));
     }
     if (spaceMatchesLength > 1) {
       // Remove all whitespace if there are multiple, assuming they are thousands separators
       sanitizedValue = sanitizedValue.replace(/\s/g, '');
       // Note: remaining commas or periods are treated as decimal separators
-      return parseFloat(sanitizedValue.replace(',', '.'));
+      return Number.parseFloat(sanitizedValue.replace(',', '.'));
     }
     if (periodMatchesLength > 1) {
       // Remove all periods if there are multiple, assuming they are thousands separators
       sanitizedValue = sanitizedValue.replace(/[.\s]/g, '').replace(',', '.'); // Replace remaining comma with period for decimal
-      return parseFloat(sanitizedValue);
+      return Number.parseFloat(sanitizedValue);
     }
 
     sanitizedValue = sanitizedValue.replace(/[,.\s](?=.*[,.\s])/g, '')
       .replace(',', '.');                  // Replace remaining comma with period for decimal
 
-    return parseFloat(sanitizedValue);
+    return Number.parseFloat(sanitizedValue);
   }
 
 
