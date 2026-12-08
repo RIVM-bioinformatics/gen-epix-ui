@@ -190,7 +190,7 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
   const treeAssembly = treeAssemblyState?.treeAssembly ?? null;
   const [leafLabelMeasurements, setLeafLabelMeasurements] = useState<LeafLabelMeasurements>();
   const [devicePixelRatio, setDevicePixelRatio] = useState<number>(DevicePixelRatioService.getInstance().data);
-  const [isLinked, setIsLinked] = useState(true);
+  const [isLinked, setIsLinked] = useState(hasLink);
   const canvasScrollSubject = useMemo(() => new Subject<{ x: number; y: number }>({ x: 0, y: 0 }), []);
   const zoomLevelSubject = useMemo(() => new Subject<number>(initialViewState?.zoomLevel !== undefined && !Number.isNaN(initialViewState.zoomLevel) ? initialViewState.zoomLevel : 1), [initialViewState]);
   const scrollPositionSubject = useMemo(() => new Subject<{ horizontal: number; vertical: number }>({
@@ -353,17 +353,6 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
       position: position / devicePixelRatio,
     });
   }, linkedScrollDebounceDelayMs, { leading: true, trailing: true });
-
-  // const updateScrollSubjectDebounced = useCallback((position: number) => {
-  //   if (!scrollSubject || !scrollContainerRef.current) {
-  //     return;
-  //   }
-
-  //   scrollSubject.next({
-  //     origin: scrollContainerRef.current,
-  //     position: position / devicePixelRatio,
-  //   });
-  // }, [scrollSubject, scrollContainerRef, devicePixelRatio]);
 
   const updateScrollPosition = useCallback((params: { internalZoomLevel: number; isLinked?: boolean; positionX: number; positionY: number; treeHeight?: number }) => {
     const { internalZoomLevel, positionX, positionY } = params;

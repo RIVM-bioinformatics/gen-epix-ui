@@ -533,31 +533,24 @@ describe('PhylogeneticTree', () => {
     expect(onCanvasChange).toHaveBeenCalledTimes(1);
   });
 
-  test('uses the initial collapsed leaves while unlinked and reassembles when the subject changes', async () => {
+  test('starts unlinked when hasLink is false and applies initial collapsed leaves', async () => {
     const collapsedLeaveNodesSubject = new Subject<string[]>(['LeafA', 'LeafB']);
     const linkStates: boolean[] = [];
-    const ref = createComponentRef();
     const viewStates: PhylogeneticTreeViewState[] = [];
-    const { canvas, layout, renderResult, tree } = await renderTree({
+    const { canvas, layout, renderResult } = await renderTree({
       collapsedLeaveNodesSubject,
+      hasLink: false,
       onLinkStateChange: isLinked => linkStates.push(isLinked),
       onViewStateChange: (viewState) => {
         viewStates.push(viewState);
       },
-      ref,
     });
 
     expect(canvas).toBeInstanceOf(HTMLCanvasElement);
 
-    if (!(canvas instanceof HTMLCanvasElement) || !layout || !tree) {
-      throw new Error('Expected a rendered canvas, layout, and parsed tree.');
+    if (!(canvas instanceof HTMLCanvasElement) || !layout) {
+      throw new Error('Expected a rendered canvas and computed layout.');
     }
-
-    const treeRef = ref.current;
-    if (!treeRef) {
-      throw new Error('Expected a tree component ref.');
-    }
-    treeRef.unlink({ positionX: 0, positionY: 0, zoomLevel: 1 });
 
     const getCanvasY = (treeY: number) => {
       const viewState = getLast(viewStates);
@@ -624,6 +617,7 @@ describe('PhylogeneticTree', () => {
       LeafB: '#ff0000',
     };
     const { canvas, layout, renderResult } = await renderTree({
+      hasLink: true,
       newick: '(((LeafA:1,LeafB:1):0,LeafC:2):0,LeafD:3);',
       nodeNameColors,
       onCanvasChange,
@@ -662,6 +656,7 @@ describe('PhylogeneticTree', () => {
       persistedHighlightedNodeNames: [],
     });
     const { ariaLabel, canvas, layout, renderResult, resolvedOptions } = await renderTree({
+      hasLink: true,
       highlightedNodeNamesSubject,
       newick: '(LeafA:5,LeafB:10);',
       shouldShowDistances: true,
@@ -711,6 +706,7 @@ describe('PhylogeneticTree', () => {
   ])('reserves measured width and right padding for the widest $scenario', async ({ getLeafLabel }) => {
     const { canvas, layout } = await renderTree({
       getLeafLabel,
+      hasLink: true,
       newick: '(LeafA:1,LeafB:1);',
       shouldShowLeafLabels: true,
     });
@@ -758,6 +754,7 @@ describe('PhylogeneticTree', () => {
   test('does not reserve label width when the displayed leaf labels are empty', async () => {
     const { canvas, layout } = await renderTree({
       getLeafLabel: () => '',
+      hasLink: true,
       newick: '(LeafA:1,LeafB:1);',
       shouldShowLeafLabels: true,
     });
@@ -786,6 +783,7 @@ describe('PhylogeneticTree', () => {
     const viewStates: PhylogeneticTreeViewState[] = [];
     const { renderResult } = await renderTree({
       externalScrollSubject,
+      hasLink: true,
       height: 240,
       newick: LARGE_TREE_NEWICK,
       onLinkStateChange,
@@ -1037,6 +1035,7 @@ describe('PhylogeneticTree', () => {
     const viewStates: PhylogeneticTreeViewState[] = [];
     const { canvas } = await renderTree({
       externalScrollSubject,
+      hasLink: false,
       height: 240,
       newick: LARGE_TREE_NEWICK,
       onLinkStateChange,
