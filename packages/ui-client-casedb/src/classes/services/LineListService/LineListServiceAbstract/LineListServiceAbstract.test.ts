@@ -50,6 +50,23 @@ const removeQueuedCase = (service: TestLineListService, caseId: string): void =>
   delete (service as unknown as QueueState).queuedCases[caseId];
 };
 
+const collectUnhandledRejections = async (run: () => Promise<void>): Promise<unknown[]> => {
+  const reasons: unknown[] = [];
+  const onUnhandledRejection = (reason: unknown): void => {
+    reasons.push(reason);
+  };
+  process.on('unhandledRejection', onUnhandledRejection);
+  try {
+    await run();
+    await new Promise<void>(resolve => {
+      setTimeout(resolve, 0);
+    });
+  } finally {
+    process.off('unhandledRejection', onUnhandledRejection);
+  }
+  return reasons;
+};
+
 describe('LineListServiceAbstract', () => {
   it('returns cached true and false values without fetching', async () => {
     const queryClientService = createQueryClientService();
@@ -124,6 +141,19 @@ describe('LineListServiceAbstract', () => {
     await service.loadRange(['failed-case']);
 
     await expect(rejection).resolves.toBe(error);
+  });
+
+  it('does not leave an unhandled rejection when a range load fails without a query consumer', async () => {
+    const queryClientService = createQueryClientService();
+    const fetcher = vi.fn<Fetcher>().mockRejectedValue(new Error('network failure'));
+    const service = new TestLineListService(queryClientService, fetcher);
+
+    const unhandledRejections = await collectUnhandledRejections(async () => {
+      await service.loadRange(['range-case']);
+    });
+
+    expect(fetcher).toHaveBeenCalledExactlyOnceWith(['range-case'], undefined);
+    expect(unhandledRejections).toHaveLength(0);
   });
 
   it('continues when a queued case disappears during fetching', async () => {

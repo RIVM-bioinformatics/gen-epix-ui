@@ -99,6 +99,8 @@ export abstract class LineListServiceAbstract {
       resolve = res;
       reject = rej;
     });
+    // Range loads reject items that no query() caller may be awaiting; handle them here so they do not surface as unhandled rejections. Callers of query() still receive the rejection.
+    promise.catch((): void => undefined);
     return {
       caseId,
       isFetching: false,
