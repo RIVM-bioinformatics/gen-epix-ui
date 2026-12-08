@@ -11,6 +11,7 @@ __screenshots__
 graphify-out
 .graphify-scope
 **/.vitest/attachments
+**/.vitest/blob
 cc-*
 lcov.info
 *.log

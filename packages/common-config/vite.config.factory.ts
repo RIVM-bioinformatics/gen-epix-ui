@@ -272,9 +272,10 @@ export const createUiLibraryViteConfig = (options: UiLibraryViteConfigOptions) =
         reporter: ['text', 'json', 'json-summary', 'html', 'lcov'],
         reportsDirectory: './coverage',
       },
-      fileParallelism: !process.env.CI,
+      fileParallelism: true,
       maxConcurrency: process.env.CI ? 1 : 5,
-      maxWorkers: process.env.CI ? 1 : 2,
+      // GitHub-hosted runners provide 4 vCPUs; leave one for the Vite server and Chromium.
+      maxWorkers: process.env.CI ? 3 : 2,
       projects: [
         {
           ...(unitTestPlugins.length > 0 && { plugins: unitTestPlugins }),

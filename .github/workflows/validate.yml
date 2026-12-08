@@ -18,16 +18,68 @@ permissions:
   contents: read
   pull-requests: write
 
+concurrency:
+  group: validate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: 26
+
 jobs:
-  validate:
+  plan:
     runs-on: ubuntu-latest
+    outputs:
+      full: ${{ steps.plan.outputs.full }}
+      lerna-scopes: ${{ steps.plan.outputs.lerna-scopes }}
+      test-matrix: ${{ steps.plan.outputs.test-matrix }}
+      tested-packages: ${{ steps.plan.outputs.tested-packages }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          # A pull request checkout is a merge commit; its first parent is the base branch.
+          fetch-depth: 2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - id: plan
+        run: node .github/scripts/plan-validate.mjs
+        env:
+          # Pushes always run everything so SonarCloud receives coverage for all packages.
+          FULL_RUN: ${{ github.event_name != 'pull_request' }}
+          BASE_REF: HEAD^1
+
+  static:
+    needs: plan
+    if: needs.plan.outputs.lerna-scopes != ''
+    runs-on: ubuntu-latest
+    env:
+      LERNA_SCOPES: ${{ needs.plan.outputs.lerna-scopes }}
+    steps:
+      - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-env
         with:
-          node-version: 26
+          node-version: ${{ env.NODE_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - name: Check translations
+        run: pnpm exec lerna run test-missing-translations --stream $LERNA_SCOPES
+      - name: Check types
+        run: pnpm exec lerna run check-types --stream $LERNA_SCOPES
+      - name: Lint
+        run: pnpm exec lerna run lint --stream $LERNA_SCOPES
+
+  test:
+    needs: plan
+    if: needs.plan.outputs.test-matrix != '{"include":[]}'
+    name: test (${{ matrix.name }} ${{ matrix.shard }}/${{ matrix.total }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.test-matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node-env
+        with:
+          node-version: ${{ env.NODE_VERSION }}
       - run: pnpm install --frozen-lockfile
       - name: Cache Playwright browsers
         id: playwright-cache
@@ -39,39 +91,101 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
       - run: pnpm --filter @gen-epix/ui-client-common exec playwright install-deps chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-      - run: pnpm run validate-ci
+      - name: Run tests
+        working-directory: ${{ matrix.directory }}
+        # Coverage reports are generated after merging all shards in the coverage job.
+        run: >-
+          pnpm exec vitest run --passWithNoTests
+          --coverage --coverage.reporter=text-summary
+          --reporter=default --reporter=blob
+          --shard=${{ matrix.shard }}/${{ matrix.total }}
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitest-blob-${{ matrix.id }}-${{ matrix.shard }}
+          path: ${{ matrix.directory }}/.vitest/blob
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  coverage:
+    needs: [plan, static, test]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-node-env
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - name: Download test results
+        if: needs.test.result != 'skipped'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: vitest-blob-*
+          path: .vitest-blobs
+      - name: Merge test results and coverage
+        if: needs.test.result != 'skipped'
+        env:
+          TESTED_PACKAGES: ${{ needs.plan.outputs.tested-packages }}
+        run: |
+          shopt -s nullglob
+          while read -r directory id; do
+            blobs=(.vitest-blobs/vitest-blob-"$id"-*/*)
+            if [ "${#blobs[@]}" -eq 0 ]; then
+              echo "::warning::No test results found for $directory"
+              continue
+            fi
+            mkdir -p "$directory/.vitest/blob"
+            cp "${blobs[@]}" "$directory/.vitest/blob/"
+            # Test failures are already reported by the test job; still produce the coverage report.
+            (cd "$directory" && pnpm exec vitest run --merge-reports --coverage --reporter=dot) \
+              || echo "::warning::Merged test results for $directory contain failures"
+          done < <(jq -r '.[] | "\(.directory) \(.id)"' <<< "$TESTED_PACKAGES")
       - name: Upload detailed coverage reports
-        if: always()
+        if: needs.test.result != 'skipped'
         uses: actions/upload-artifact@v4
         with:
           name: test-coverage-reports
-          path: packages/*/coverage
+          path: |
+            packages/*/coverage
+            examples/*/coverage
           if-no-files-found: warn
       - name: Add coverage summary to workflow run
-        if: always()
+        env:
+          FULL_RUN: ${{ needs.plan.outputs.full }}
         run: |
           shopt -s nullglob
-          reports=(packages/*/coverage/coverage-summary.json)
+          reports=(packages/*/coverage/coverage-summary.json examples/*/coverage/coverage-summary.json)
           {
             echo "## Test coverage"
             echo
+            if [ "$FULL_RUN" != "true" ]; then
+              echo "Only packages affected by this pull request were tested."
+              echo
+            fi
             echo "| Package | Lines | Statements | Functions | Branches |"
             echo "| --- | ---: | ---: | ---: | ---: |"
             if [ "${#reports[@]}" -eq 0 ]; then
               echo "| No coverage reports generated | - | - | - | - |"
             else
               for report in "${reports[@]}"; do
-                package="${report#packages/}"
-                package="${package%%/*}"
+                package="${report%/coverage/coverage-summary.json}"
+                package="${package##*/}"
                 jq -r --arg package "$package" '"| \($package) | \(.total.lines.pct)% | \(.total.statements.pct)% | \(.total.functions.pct)% | \(.total.branches.pct)% |"' "$report"
               done
             fi
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Prepare LCOV paths for the monorepo
+        env:
+          FULL_RUN: ${{ needs.plan.outputs.full }}
         run: |
           shopt -s nullglob
-          reports=(packages/*/coverage/lcov.info)
-          if [ "${#reports[@]}" -eq 0 ]; then
+          reports=(packages/*/coverage/lcov.info examples/*/coverage/lcov.info)
+          if [ "${#reports[@]}" -eq 0 ] && [ "$FULL_RUN" = "true" ]; then
             echo "No LCOV coverage reports found" >&2
             exit 1
           fi
@@ -83,7 +197,10 @@ jobs:
             cat "$report" >> coverage/lcov.info
           done
       - name: SonarCloud Scan
-        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        if: >-
+          (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+          && contains(fromJSON('["success", "skipped"]'), needs.static.result)
+          && contains(fromJSON('["success", "skipped"]'), needs.test.result)
         uses: SonarSource/sonarqube-scan-action@v7
         with:
           projectBaseDir: .
@@ -91,3 +208,15 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONARCLOUD_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Single required status check that summarizes the jobs above.
+  validate:
+    needs: [plan, static, test, coverage]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check job results
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "One or more validate jobs failed or were cancelled." >&2
+          exit 1
