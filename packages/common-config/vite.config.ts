@@ -269,7 +269,7 @@ export const createUiLibraryViteConfig = (options: UiLibraryViteConfigOptions) =
           'src/**/*.{ts,tsx}',
         ],
         provider: 'v8',
-        reporter: ['text', 'json', 'html'],
+        reporter: ['text', 'json', 'html', 'lcov'],
         reportsDirectory: './coverage',
       },
       fileParallelism: !process.env.CI,
