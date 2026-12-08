@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.14.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-casedb-v4.13.0...ui-client-casedb-v4.14.0) (2026-12-08)
+
+
+### Features
+
+* add collapse tree functionality ([7a52d9e](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/7a52d9ee7fa3fcdae1be58874c93f660e0d7a040))
+
 ## [4.13.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-casedb-v4.12.0...ui-client-casedb-v4.13.0) (2026-12-07)
 
 
