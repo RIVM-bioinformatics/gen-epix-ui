@@ -269,7 +269,7 @@ export const createUiLibraryViteConfig = (options: UiLibraryViteConfigOptions) =
           'src/**/*.{ts,tsx}',
         ],
         provider: 'v8',
-        reporter: ['text', 'json', 'html', 'lcov'],
+        reporter: ['text', 'json', 'json-summary', 'html', 'lcov'],
         reportsDirectory: './coverage',
       },
       fileParallelism: !process.env.CI,
@@ -364,17 +364,15 @@ export const createDemoClientViteConfig = (options: DemoClientViteConfigOptions)
   const uiClientPackage = JSON.parse(
     readFileSync(resolve(root, 'node_modules', uiClientPackageName, 'package.json'), 'utf8'),
   ) as UiClientPackageManifest;
+  const gitExecutablePath = process.platform === 'win32'
+    ? String.raw`C:\Program Files\Git\cmd\git.exe`
+    : '/usr/bin/git';
 
   let commitHash = 'not-a-git-repo';
   try {
-    commitHash = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
+    commitHash = execFileSync(gitExecutablePath, ['rev-parse', '--short', 'HEAD'], {
       cwd: gitRootPath,
-      env: {
-        ...environmentWithoutPath,
-        PATH: process.platform === 'win32'
-          ? String.raw`C:\Windows\System32;C:\Program Files\Git\cmd`
-          : '/usr/bin:/bin',
-      },
+      env: environmentWithoutPath,
     }).toString().trim();
   } catch {
     // not a git repo or git is unavailable

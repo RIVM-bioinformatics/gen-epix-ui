@@ -14,6 +14,6 @@
     ]
   },
   "include": [
-    "vite.config.ts"
+    "vite.config.factory.ts"
   ]
 }

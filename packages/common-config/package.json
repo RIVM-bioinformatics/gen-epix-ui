@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./vite.config.ts"
+    ".": "./vite.config.factory.ts"
   },
   "scripts": {
     "check-types": "tsc --noEmit",
