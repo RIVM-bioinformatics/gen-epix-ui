@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.13.1](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-phylogenetic-tree-v3.13.0...ui-phylogenetic-tree-v3.13.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* fix isLinked state based on hasLink ([46bb91c](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/46bb91c13cbe092715821aa316d66f5c9ba6f7a7))
+
 ## [3.13.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-phylogenetic-tree-v3.12.0...ui-phylogenetic-tree-v3.13.0) (2026-12-08)
 
 
