@@ -142,7 +142,10 @@ jobs:
               continue
             fi
             mkdir -p "$directory/.vitest/blob"
-            cp "${blobs[@]}" "$directory/.vitest/blob/"
+            # Shards of packages that share a directory produce identically named blobs, so prefix each with its artifact name.
+            for blob in "${blobs[@]}"; do
+              cp "$blob" "$directory/.vitest/blob/$(basename "$(dirname "$blob")")-$(basename "$blob")"
+            done
             # Test failures are already reported by the test job; still produce the coverage report.
             (cd "$directory" && pnpm exec vitest run --merge-reports --coverage --reporter=dot) \
               || echo "::warning::Merged test results for $directory contain failures"
