@@ -41,6 +41,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
+          # Caching would look for pnpm, which this job never installs.
+          package-manager-cache: false
       - id: plan
         run: node .github/scripts/plan-validate.mjs
         env:
