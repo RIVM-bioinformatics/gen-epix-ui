@@ -62,7 +62,7 @@ export const DrugStrengthsAdminPage = () => {
     { field: 'ingredient_concept_id', kind: 'option', options: conceptOptionsQuery.options },
     { field: 'amount_unit_concept_id', kind: 'option', options: conceptOptionsQuery.options },
     { field: 'numerator_unit_concept_id', kind: 'option', options: conceptOptionsQuery.options },
-  ], () => t`New drug strength`), [conceptOptionsQuery.options, t]);
+  ], t`New drug strength`), [conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       amount_unit_concept_id: string().nullable().notRequired(),

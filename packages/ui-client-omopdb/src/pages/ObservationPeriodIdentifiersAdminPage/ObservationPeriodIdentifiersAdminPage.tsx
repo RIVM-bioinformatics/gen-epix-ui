@@ -61,7 +61,7 @@ export const ObservationPeriodIdentifiersAdminPage = () => {
     { field: 'identifier_issuer_id', kind: 'option', options: identifierIssuerOptionsQuery.options },
     { field: 'internal_id', kind: 'option', options: observationPeriodOptionsQuery.options },
     { allowNumber: true, field: 'external_id', kind: 'value', trim: true },
-  ], () => t`New observation period identifier`), [identifierIssuerOptionsQuery.options, observationPeriodOptionsQuery.options, t]);
+  ], t`New observation period identifier`), [identifierIssuerOptionsQuery.options, observationPeriodOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       external_id: string().required(),

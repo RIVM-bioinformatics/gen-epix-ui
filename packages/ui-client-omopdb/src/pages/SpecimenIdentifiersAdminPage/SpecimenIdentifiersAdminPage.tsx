@@ -61,7 +61,7 @@ export const SpecimenIdentifiersAdminPage = () => {
     { field: 'identifier_issuer_id', kind: 'option', options: identifierIssuerOptionsQuery.options },
     { field: 'internal_id', kind: 'option', options: specimenOptionsQuery.options },
     { allowNumber: true, field: 'external_id', kind: 'value', trim: true },
-  ], () => t`New specimen identifier`), [identifierIssuerOptionsQuery.options, specimenOptionsQuery.options, t]);
+  ], t`New specimen identifier`), [identifierIssuerOptionsQuery.options, specimenOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       external_id: string().required(),

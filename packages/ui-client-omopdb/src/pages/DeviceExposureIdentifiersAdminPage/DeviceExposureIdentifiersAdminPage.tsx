@@ -61,7 +61,7 @@ export const DeviceExposureIdentifiersAdminPage = () => {
     { field: 'identifier_issuer_id', kind: 'option', options: identifierIssuerOptionsQuery.options },
     { field: 'internal_id', kind: 'option', options: deviceExposureOptionsQuery.options },
     { allowNumber: true, field: 'external_id', kind: 'value', trim: true },
-  ], () => t`New device exposure identifier`), [identifierIssuerOptionsQuery.options, deviceExposureOptionsQuery.options, t]);
+  ], t`New device exposure identifier`), [identifierIssuerOptionsQuery.options, deviceExposureOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       external_id: string().required(),

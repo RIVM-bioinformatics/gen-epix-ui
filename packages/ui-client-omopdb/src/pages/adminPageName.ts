@@ -56,7 +56,7 @@ const getRowId = (item: object): string | undefined => {
 export const getAdminPageItemName = <TItem extends object>(
   item: TItem,
   candidates: readonly AdminPageNameCandidate<TItem>[],
-  newItemName: () => string,
+  newItemName: string,
 ): string => {
   let fallbackValue: string | undefined;
 
@@ -79,5 +79,5 @@ export const getAdminPageItemName = <TItem extends object>(
     }
   }
 
-  return getRowId(item) ?? fallbackValue ?? newItemName();
+  return getRowId(item) ?? fallbackValue ?? newItemName;
 };

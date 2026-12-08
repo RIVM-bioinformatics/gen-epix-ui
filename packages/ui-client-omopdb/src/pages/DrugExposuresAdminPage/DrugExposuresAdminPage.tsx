@@ -72,7 +72,7 @@ export const DrugExposuresAdminPage = () => {
     { allowNumber: true, field: 'route_source_value', kind: 'value', trim: true },
     { allowNumber: true, field: 'dose_unit_source_value', kind: 'value', trim: true },
     { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
-  ], () => t`New drug exposure`), [personOptionsQuery.options, t]);
+  ], t`New drug exposure`), [personOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       days_supply: SchemaUtil.number.notRequired().transform((value: number, orig: number | string) => orig === '' ? undefined : value),

@@ -61,7 +61,7 @@ export const DeathIdentifiersAdminPage = () => {
     { field: 'identifier_issuer_id', kind: 'option', options: identifierIssuerOptionsQuery.options },
     { field: 'internal_id', kind: 'option', options: deathOptionsQuery.options },
     { allowNumber: true, field: 'external_id', kind: 'value', trim: true },
-  ], () => t`New death identifier`), [identifierIssuerOptionsQuery.options, deathOptionsQuery.options, t]);
+  ], t`New death identifier`), [identifierIssuerOptionsQuery.options, deathOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       external_id: string().required(),

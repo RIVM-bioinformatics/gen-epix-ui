@@ -64,7 +64,7 @@ export const DoseErasAdminPage = () => {
     { field: 'drug_concept_id', kind: 'option', options: conceptOptionsQuery.options },
     { field: 'unit_concept_id', kind: 'option', options: conceptOptionsQuery.options },
     { allowNumber: true, field: 'provenance_id', kind: 'value', trim: true },
-  ], () => t`New dose era`), [personOptionsQuery.options, conceptOptionsQuery.options, t]);
+  ], t`New dose era`), [personOptionsQuery.options, conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       dose_era_end_date: SchemaUtil.isoString.required(),

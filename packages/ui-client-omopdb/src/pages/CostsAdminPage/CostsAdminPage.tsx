@@ -67,7 +67,7 @@ export const CostsAdminPage = () => {
     { allowNumber: true, field: 'revenue_code_source_value', kind: 'value', trim: true },
     { allowNumber: true, field: 'drg_source_value', kind: 'value', trim: true },
     { field: 'cost_domain_id', kind: 'option', options: domainOptionsQuery.options },
-  ], () => t`New cost`), [conceptOptionsQuery.options, domainOptionsQuery.options, t]);
+  ], t`New cost`), [conceptOptionsQuery.options, domainOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       amount_allowed: SchemaUtil.number.notRequired().transform((value: number, orig: number | string) => orig === '' ? undefined : value),

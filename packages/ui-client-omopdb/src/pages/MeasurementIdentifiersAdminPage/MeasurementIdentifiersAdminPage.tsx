@@ -61,7 +61,7 @@ export const MeasurementIdentifiersAdminPage = () => {
     { field: 'identifier_issuer_id', kind: 'option', options: identifierIssuerOptionsQuery.options },
     { field: 'internal_id', kind: 'option', options: measurementOptionsQuery.options },
     { allowNumber: true, field: 'external_id', kind: 'value', trim: true },
-  ], () => t`New measurement identifier`), [identifierIssuerOptionsQuery.options, measurementOptionsQuery.options, t]);
+  ], t`New measurement identifier`), [identifierIssuerOptionsQuery.options, measurementOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       external_id: string().required(),

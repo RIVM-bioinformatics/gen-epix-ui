@@ -72,7 +72,7 @@ export const ProcedureOccurrencesAdminPage = () => {
     { allowNumber: true, field: 'modifier_source_value', kind: 'value', trim: true },
     { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
     { field: 'procedure_concept_id', kind: 'option', options: conceptOptionsQuery.options },
-  ], () => t`New procedure occurrence`), [personOptionsQuery.options, conceptOptionsQuery.options, t]);
+  ], t`New procedure occurrence`), [personOptionsQuery.options, conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       modifier_concept_id: string().nullable().notRequired(),

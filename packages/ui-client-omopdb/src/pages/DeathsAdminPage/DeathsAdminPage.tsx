@@ -66,7 +66,7 @@ export const DeathsAdminPage = () => {
     { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
     { field: 'death_type_concept_id', kind: 'option', options: conceptOptionsQuery.options },
     { field: 'cause_concept_id', kind: 'option', options: conceptOptionsQuery.options },
-  ], () => t`New death`), [personOptionsQuery.options, conceptOptionsQuery.options, t]);
+  ], t`New death`), [personOptionsQuery.options, conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       cause_concept_id: string().nullable().notRequired(),

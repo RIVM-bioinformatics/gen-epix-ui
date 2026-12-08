@@ -64,7 +64,7 @@ export const NoteNlpsAdminPage = () => {
     { field: 'section_concept_id', kind: 'option', options: conceptOptionsQuery.options },
     { field: 'note_nlp_concept_id', kind: 'option', options: conceptOptionsQuery.options },
     { field: 'note_nlp_source_concept_id', kind: 'option', options: conceptOptionsQuery.options },
-  ], () => t`New note nlp`), [noteOptionsQuery.options, conceptOptionsQuery.options, t]);
+  ], t`New note nlp`), [noteOptionsQuery.options, conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       lexical_variant: string().required(),

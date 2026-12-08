@@ -72,7 +72,7 @@ export const ConditionOccurrencesAdminPage = () => {
     { allowNumber: true, field: 'condition_status_source_value', kind: 'value', trim: true },
     { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
     { field: 'condition_concept_id', kind: 'option', options: conceptOptionsQuery.options },
-  ], () => t`New condition occurrence`), [personOptionsQuery.options, conceptOptionsQuery.options, t]);
+  ], t`New condition occurrence`), [personOptionsQuery.options, conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       condition_concept_id: string().required(),

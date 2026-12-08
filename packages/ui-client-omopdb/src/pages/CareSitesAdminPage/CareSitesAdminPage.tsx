@@ -64,7 +64,7 @@ export const CareSitesAdminPage = () => {
     { allowNumber: true, field: 'care_site_source_value', kind: 'value', trim: true },
     { allowNumber: true, field: 'place_of_service_source_value', kind: 'value', trim: true },
     { field: 'place_of_service_concept_id', kind: 'option', options: conceptOptionsQuery.options },
-  ], () => t`New care site`), [conceptOptionsQuery.options, t]);
+  ], t`New care site`), [conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       care_site_name: string().nullable().notRequired(),

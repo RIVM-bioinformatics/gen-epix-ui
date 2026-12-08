@@ -62,7 +62,7 @@ export const EpisodeEventsAdminPage = () => {
     { field: 'episode_event_field_concept_id', kind: 'option', options: conceptOptionsQuery.options },
     { allowNumber: true, field: 'provenance_id', kind: 'value', trim: true },
     { allowNumber: true, field: 'source_traceback', kind: 'value', trim: true },
-  ], () => t`New episode event`), [episodeOptionsQuery.options, conceptOptionsQuery.options, t]);
+  ], t`New episode event`), [episodeOptionsQuery.options, conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       episode_event_field_concept_id: string().required(),

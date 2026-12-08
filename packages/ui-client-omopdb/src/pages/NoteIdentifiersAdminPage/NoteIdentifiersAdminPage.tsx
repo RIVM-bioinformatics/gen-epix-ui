@@ -61,7 +61,7 @@ export const NoteIdentifiersAdminPage = () => {
     { field: 'identifier_issuer_id', kind: 'option', options: identifierIssuerOptionsQuery.options },
     { field: 'internal_id', kind: 'option', options: noteOptionsQuery.options },
     { allowNumber: true, field: 'external_id', kind: 'value', trim: true },
-  ], () => t`New note identifier`), [identifierIssuerOptionsQuery.options, noteOptionsQuery.options, t]);
+  ], t`New note identifier`), [identifierIssuerOptionsQuery.options, noteOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       external_id: string().required(),

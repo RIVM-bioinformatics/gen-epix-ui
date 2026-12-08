@@ -61,7 +61,7 @@ export const DrugExposureIdentifiersAdminPage = () => {
     { field: 'identifier_issuer_id', kind: 'option', options: identifierIssuerOptionsQuery.options },
     { field: 'internal_id', kind: 'option', options: drugExposureOptionsQuery.options },
     { allowNumber: true, field: 'external_id', kind: 'value', trim: true },
-  ], () => t`New drug exposure identifier`), [identifierIssuerOptionsQuery.options, drugExposureOptionsQuery.options, t]);
+  ], t`New drug exposure identifier`), [identifierIssuerOptionsQuery.options, drugExposureOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       external_id: string().required(),

@@ -64,7 +64,7 @@ export const DrugErasAdminPage = () => {
     { field: 'drug_concept_id', kind: 'option', options: conceptOptionsQuery.options },
     { allowNumber: true, field: 'provenance_id', kind: 'value', trim: true },
     { allowNumber: true, field: 'source_traceback', kind: 'value', trim: true },
-  ], () => t`New drug era`), [personOptionsQuery.options, conceptOptionsQuery.options, t]);
+  ], t`New drug era`), [personOptionsQuery.options, conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       drug_concept_id: string().required(),

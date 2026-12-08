@@ -62,7 +62,7 @@ export const CohortDefinitionsAdminPage = () => {
     { field: 'definition_type_concept_id', kind: 'option', options: conceptOptionsQuery.options },
     { field: 'subject_concept_id', kind: 'option', options: conceptOptionsQuery.options },
     { allowNumber: true, field: 'cohort_definition_description', kind: 'value', trim: true },
-  ], () => t`New cohort definition`), [conceptOptionsQuery.options, t]);
+  ], t`New cohort definition`), [conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       cohort_definition_description: string().nullable().notRequired(),

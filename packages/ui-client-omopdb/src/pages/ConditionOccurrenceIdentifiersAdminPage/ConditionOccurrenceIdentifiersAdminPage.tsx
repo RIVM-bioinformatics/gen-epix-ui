@@ -61,7 +61,7 @@ export const ConditionOccurrenceIdentifiersAdminPage = () => {
     { field: 'identifier_issuer_id', kind: 'option', options: identifierIssuerOptionsQuery.options },
     { field: 'internal_id', kind: 'option', options: conditionOccurrenceOptionsQuery.options },
     { allowNumber: true, field: 'external_id', kind: 'value', trim: true },
-  ], () => t`New condition occurrence identifier`), [identifierIssuerOptionsQuery.options, conditionOccurrenceOptionsQuery.options, t]);
+  ], t`New condition occurrence identifier`), [identifierIssuerOptionsQuery.options, conditionOccurrenceOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       external_id: string().required(),

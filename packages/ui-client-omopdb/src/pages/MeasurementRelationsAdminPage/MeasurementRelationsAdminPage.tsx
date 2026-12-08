@@ -64,7 +64,7 @@ export const MeasurementRelationsAdminPage = () => {
     { field: 'from_measurement_id', kind: 'option', options: measurementOptionsQuery.options },
     { field: 'to_measurement_id', kind: 'option', options: measurementOptionsQuery.options },
     { field: 'measurement_relation_concept_id', kind: 'option', options: conceptOptionsQuery.options },
-  ], () => t`New measurement relation`), [personOptionsQuery.options, measurementOptionsQuery.options, conceptOptionsQuery.options, t]);
+  ], t`New measurement relation`), [personOptionsQuery.options, measurementOptionsQuery.options, conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       from_measurement_id: string().required(),

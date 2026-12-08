@@ -74,7 +74,7 @@ export const MeasurementsAdminPage = () => {
     { allowNumber: true, field: 'unit_source_value', kind: 'value', trim: true },
     { allowNumber: true, field: 'value_source_value', kind: 'value', trim: true },
     { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
-  ], () => t`New measurement`), [personOptionsQuery.options, t]);
+  ], t`New measurement`), [personOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       derived_from_specimen_id: string().nullable().notRequired(),

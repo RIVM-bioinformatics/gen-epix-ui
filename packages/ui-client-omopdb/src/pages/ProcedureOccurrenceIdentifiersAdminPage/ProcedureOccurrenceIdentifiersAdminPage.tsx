@@ -61,7 +61,7 @@ export const ProcedureOccurrenceIdentifiersAdminPage = () => {
     { field: 'identifier_issuer_id', kind: 'option', options: identifierIssuerOptionsQuery.options },
     { field: 'internal_id', kind: 'option', options: procedureOccurrenceOptionsQuery.options },
     { allowNumber: true, field: 'external_id', kind: 'value', trim: true },
-  ], () => t`New procedure occurrence identifier`), [identifierIssuerOptionsQuery.options, procedureOccurrenceOptionsQuery.options, t]);
+  ], t`New procedure occurrence identifier`), [identifierIssuerOptionsQuery.options, procedureOccurrenceOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       external_id: string().required(),

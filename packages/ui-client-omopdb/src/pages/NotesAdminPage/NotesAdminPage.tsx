@@ -72,7 +72,7 @@ export const NotesAdminPage = () => {
     { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
     { field: 'note_type_concept_id', kind: 'option', options: conceptOptionsQuery.options },
     { field: 'note_class_concept_id', kind: 'option', options: conceptOptionsQuery.options },
-  ], () => t`New note`), [personOptionsQuery.options, conceptOptionsQuery.options, t]);
+  ], t`New note`), [personOptionsQuery.options, conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       encoding_concept_id: string().required(),

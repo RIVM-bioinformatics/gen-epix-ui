@@ -61,7 +61,7 @@ export const VisitDetailIdentifiersAdminPage = () => {
     { field: 'identifier_issuer_id', kind: 'option', options: identifierIssuerOptionsQuery.options },
     { field: 'internal_id', kind: 'option', options: visitDetailOptionsQuery.options },
     { allowNumber: true, field: 'external_id', kind: 'value', trim: true },
-  ], () => t`New visit detail identifier`), [identifierIssuerOptionsQuery.options, visitDetailOptionsQuery.options, t]);
+  ], t`New visit detail identifier`), [identifierIssuerOptionsQuery.options, visitDetailOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       external_id: string().required(),

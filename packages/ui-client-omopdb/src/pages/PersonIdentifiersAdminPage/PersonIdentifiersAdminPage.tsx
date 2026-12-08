@@ -61,7 +61,7 @@ export const PersonIdentifiersAdminPage = () => {
     { field: 'identifier_issuer_id', kind: 'option', options: identifierIssuerOptionsQuery.options },
     { field: 'internal_id', kind: 'option', options: personOptionsQuery.options },
     { allowNumber: true, field: 'external_id', kind: 'value', trim: true },
-  ], () => t`New person identifier`), [identifierIssuerOptionsQuery.options, personOptionsQuery.options, t]);
+  ], t`New person identifier`), [identifierIssuerOptionsQuery.options, personOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       external_id: string().required(),

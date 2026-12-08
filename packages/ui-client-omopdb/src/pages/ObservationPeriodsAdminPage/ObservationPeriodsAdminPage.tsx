@@ -66,7 +66,7 @@ export const ObservationPeriodsAdminPage = () => {
     { field: 'period_type_concept_id', kind: 'option', options: conceptOptionsQuery.options },
     { field: 'provided_by_organization_id', kind: 'option', options: organizationOptionsQuery.options },
     { allowNumber: true, field: 'provenance_id', kind: 'value', trim: true },
-  ], () => t`New observation period`), [personOptionsQuery.options, conceptOptionsQuery.options, organizationOptionsQuery.options, t]);
+  ], t`New observation period`), [personOptionsQuery.options, conceptOptionsQuery.options, organizationOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       observation_period_end_date: SchemaUtil.isoString.required(),

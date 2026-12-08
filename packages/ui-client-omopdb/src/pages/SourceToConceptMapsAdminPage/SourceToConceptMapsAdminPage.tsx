@@ -64,7 +64,7 @@ export const SourceToConceptMapsAdminPage = () => {
     { allowNumber: true, field: 'source_code_description', kind: 'value', trim: true },
     { field: 'source_concept_id', kind: 'option', options: conceptOptionsQuery.options },
     { field: 'source_vocabulary_id', kind: 'option', options: vocabularyOptionsQuery.options },
-  ], () => t`New source to concept map`), [conceptOptionsQuery.options, vocabularyOptionsQuery.options, t]);
+  ], t`New source to concept map`), [conceptOptionsQuery.options, vocabularyOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       invalid_reason: string().nullable().notRequired(),

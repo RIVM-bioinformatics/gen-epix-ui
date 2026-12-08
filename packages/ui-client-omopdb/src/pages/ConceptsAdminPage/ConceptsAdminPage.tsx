@@ -66,7 +66,7 @@ export const ConceptsAdminPage = () => {
     { allowNumber: true, field: 'concept_code', kind: 'value', trim: true },
     { field: 'domain_id', kind: 'option', options: domainOptionsQuery.options },
     { field: 'vocabulary_id', kind: 'option', options: vocabularyOptionsQuery.options },
-  ], () => t`New concept`), [domainOptionsQuery.options, vocabularyOptionsQuery.options, t]);
+  ], t`New concept`), [domainOptionsQuery.options, vocabularyOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       concept_class_id: string().required(),

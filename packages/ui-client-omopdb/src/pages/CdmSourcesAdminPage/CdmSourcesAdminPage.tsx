@@ -62,7 +62,7 @@ export const CdmSourcesAdminPage = () => {
     { field: 'cdm_version_concept_id', kind: 'option', options: conceptOptionsQuery.options },
     { allowNumber: true, field: 'cdm_source_abbreviation', kind: 'value', trim: true },
     { allowNumber: true, field: 'cdm_holder', kind: 'value', trim: true },
-  ], () => t`New cdm source`), [conceptOptionsQuery.options, t]);
+  ], t`New cdm source`), [conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       cdm_etl_reference: string().nullable().notRequired(),

@@ -61,7 +61,7 @@ export const NoteNlpIdentifiersAdminPage = () => {
     { field: 'identifier_issuer_id', kind: 'option', options: identifierIssuerOptionsQuery.options },
     { field: 'internal_id', kind: 'option', options: noteNlpOptionsQuery.options },
     { allowNumber: true, field: 'external_id', kind: 'value', trim: true },
-  ], () => t`New note nlp identifier`), [identifierIssuerOptionsQuery.options, noteNlpOptionsQuery.options, t]);
+  ], t`New note nlp identifier`), [identifierIssuerOptionsQuery.options, noteNlpOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       external_id: string().required(),

@@ -64,7 +64,7 @@ export const ConceptRelationshipsAdminPage = () => {
     { field: 'concept_id_2', kind: 'option', options: conceptOptionsQuery.options },
     { field: 'relationship_id', kind: 'option', options: relationshipOptionsQuery.options },
     { allowNumber: true, field: 'valid_start_date', kind: 'value', trim: true },
-  ], () => t`New concept relationship`), [conceptOptionsQuery.options, relationshipOptionsQuery.options, t]);
+  ], t`New concept relationship`), [conceptOptionsQuery.options, relationshipOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       concept_id_1: string().required(),

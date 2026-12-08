@@ -62,7 +62,7 @@ export const RelationshipsAdminPage = () => {
     { allowNumber: true, field: 'relationship_str_id', kind: 'value', trim: true },
     { allowNumber: true, field: 'reverse_relationship_str_id', kind: 'value', trim: true },
     { field: 'reverse_relationship_id', kind: 'option', options: relationshipOptionsQuery.options },
-  ], () => t`New relationship`), [relationshipOptionsQuery.options, t]);
+  ], t`New relationship`), [relationshipOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       defines_ancestry: string().required(),

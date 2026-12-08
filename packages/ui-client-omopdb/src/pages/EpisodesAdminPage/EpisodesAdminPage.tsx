@@ -66,7 +66,7 @@ export const EpisodesAdminPage = () => {
     { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
     { field: 'episode_concept_id', kind: 'option', options: conceptOptionsQuery.options },
     { field: 'episode_parent_id', kind: 'option', options: episodeOptionsQuery.options },
-  ], () => t`New episode`), [personOptionsQuery.options, conceptOptionsQuery.options, episodeOptionsQuery.options, t]);
+  ], t`New episode`), [personOptionsQuery.options, conceptOptionsQuery.options, episodeOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       episode_concept_id: string().required(),

@@ -60,7 +60,7 @@ export const VocabulariesAdminPage = () => {
     { allowNumber: true, field: 'vocabulary_str_id', kind: 'value', trim: true },
     { field: 'vocabulary_concept_id', kind: 'option', options: conceptOptionsQuery.options },
     { allowNumber: true, field: 'vocabulary_reference', kind: 'value', trim: true },
-  ], () => t`New vocabulary`), [conceptOptionsQuery.options, t]);
+  ], t`New vocabulary`), [conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       vocabulary_concept_id: string().required(),

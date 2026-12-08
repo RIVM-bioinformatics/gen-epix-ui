@@ -59,7 +59,7 @@ export const ConceptSynonymsAdminPage = () => {
     { allowNumber: true, field: 'concept_synonym_name', kind: 'value', trim: true },
     { field: 'concept_id', kind: 'option', options: conceptOptionsQuery.options },
     { field: 'language_concept_id', kind: 'option', options: conceptOptionsQuery.options },
-  ], () => t`New concept synonym`), [conceptOptionsQuery.options, t]);
+  ], t`New concept synonym`), [conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       concept_id: string().required(),

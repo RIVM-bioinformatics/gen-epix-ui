@@ -72,7 +72,7 @@ export const VisitOccurrencesAdminPage = () => {
     { allowNumber: true, field: 'admitted_from_source_value', kind: 'value', trim: true },
     { allowNumber: true, field: 'discharged_to_source_value', kind: 'value', trim: true },
     { field: 'person_id', kind: 'option', options: personOptionsQuery.options },
-  ], () => t`New visit occurrence`), [personOptionsQuery.options, t]);
+  ], t`New visit occurrence`), [personOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       admitted_from_concept_id: string().nullable().notRequired(),

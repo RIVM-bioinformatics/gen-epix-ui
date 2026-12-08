@@ -61,7 +61,7 @@ export const LocationsAdminPage = () => {
     { allowNumber: true, field: 'country_source_value', kind: 'value', trim: true },
     { field: 'country_concept_id', kind: 'option', options: conceptOptionsQuery.options },
     { allowNumber: true, field: 'address_1', kind: 'value', trim: true },
-  ], () => t`New location`), [conceptOptionsQuery.options, t]);
+  ], t`New location`), [conceptOptionsQuery.options, t]);
   const schema = useMemo(() => {
     return object<FormFields>().shape({
       address_1: string().nullable().notRequired(),
