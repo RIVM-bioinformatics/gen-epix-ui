@@ -200,7 +200,7 @@ export const TreeWidget = () => {
     };
   }, [dashboardContext, treeHighlightingSubject]);
 
-  const caseIds = useMemo(() => filteredCases.map(c => c.id).sort(), [filteredCases]);
+  const caseIds = useMemo(() => filteredCases.map(c => c.id).sort((a, b) => a.localeCompare(b)), [filteredCases]);
 
   useEffect(() => {
     resetTreeAddresses();

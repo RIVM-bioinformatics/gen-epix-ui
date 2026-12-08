@@ -5,9 +5,9 @@ export type TreeAssembly = {
   distanceTexts: Array<{ nodeNames: string[]; text: string; x: number; y: number }>;
   horizontalAncestorTreeLines: Array<{ isFakeDistance?: boolean; nodeNames: string[]; shape: Path2D }>;
   horizontalLinePathPropertiesMap: TreeAssemblyPathPropertiesMap;
-  leafNodes: Array<{ nodeName: string; shape: Path2D }>;
-  leafTreeLines: Array<{ isFakeDistance?: boolean; nodeName: string; shape: Path2D }>;
-  nodeLabels: Array<{ nodeName: string; x: number; y: number }>;
+  leafNodes: Array<{ nodeName: string; nodeNames?: string[]; shape: Path2D }>;
+  leafTreeLines: Array<{ isFakeDistance?: boolean; nodeName: string; nodeNames?: string[]; shape: Path2D }>;
+  nodeLabels: Array<{ isHidden?: boolean; nodeName: string; nodeNames?: string[]; x: number; y: number }>;
   nodePathPropertiesMap: TreeAssemblyPathPropertiesMap;
   supportLines: Array<{ fromX: number; fromY: number; nodeName: string; toX: number; toY: number }>;
   verticalAncestorTreeLines: Array<{ isFakeDistance?: boolean; nodeNames: string[]; shape: Path2D }>;

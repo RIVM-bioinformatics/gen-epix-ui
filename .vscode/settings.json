@@ -8,5 +8,9 @@
     "Omop",
     "omopdb",
     "persistable"
-  ]
+  ],
+  "sonarlint.connectedMode.project": {
+    "connectionId": "rivm-bioinformatics",
+    "projectKey": "RIVM-bioinformatics_gen-epix-ui"
+  }
 }

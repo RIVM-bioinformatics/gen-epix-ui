@@ -15,12 +15,15 @@ import { TreeService } from './TreeService';
 const treeService = container.resolve(TreeService);
 const FALLBACK_DISTANCE = 20;
 
+type RecordedArc = { radius: number; x: number; y: number };
 type RecordedPathCommand = { type: 'lineTo' | 'moveTo'; x: number; y: number };
 
 class RecordedPath2D {
+  public readonly arcs: RecordedArc[] = [];
   public readonly commands: RecordedPathCommand[] = [];
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  public arc(): void { }
+  public arc(x: number, y: number, radius: number): void {
+    this.arcs.push({ radius, x, y });
+  }
   // eslint-disable-next-line @typescript-eslint/no-empty-function
   public closePath(): void { }
   public lineTo(x: number, y: number): void {
@@ -72,6 +75,7 @@ const getsortedLeafNames = (rootNode: TreeNode): string[] => {
 
 const assembleTreeForTest = (params: {
   ancestorDotRadius?: number;
+  collapsedLeaveNodes?: string[];
   itemHeight: number;
   leafDotRadius?: number;
   minimumDistancePercentageToShowLabel?: number;
@@ -99,6 +103,14 @@ const getPathCommand = (shape: Path2D, type: RecordedPathCommand['type']): Recor
     throw new Error(`Expected Path2D to contain a ${type} command.`);
   }
   return command;
+};
+
+const getRecordedArcRadius = (shape: Path2D): number => {
+  const recordedPath = shape as { arcs: RecordedArc[] } & Path2D;
+  if (!recordedPath.arcs[0]) {
+    throw new Error('Expected Path2D to contain an arc.');
+  }
+  return recordedPath.arcs[0].radius;
 };
 
 describe('TreeService', () => {
@@ -990,6 +1002,138 @@ describe('TreeService', () => {
       expect(asm.nodePathPropertiesMap.size).toBe(1);
       expect(asm.horizontalLinePathPropertiesMap.size).toBe(1);
       expect(asm.verticalLinePathPropertiesMap.size).toBe(0);
+    });
+
+    it('collapses a fully selected subtree into one row and skips its leaves', () => {
+      const collapsedGroup = makeNode('group', 2, [makeLeaf('a', 1), makeLeaf('b', 1)]);
+      const tree = makeNode('root', 0, [collapsedGroup, makeLeaf('c', 1)]);
+      const asm = assembleTreeForTest({
+        collapsedLeaveNodes: ['a', 'b'],
+        itemHeight: TABLE_ROW_HEIGHT,
+        pixelToGeneticDistanceRatio,
+        rootNode: tree,
+        treeCanvasWidth,
+      });
+
+      expect(asm.leafNodes.map(node => node.nodeName)).toEqual(['group', 'c']);
+      expect(asm.leafTreeLines.map(line => line.nodeName)).toEqual(['group', 'c']);
+      expect(asm.nodeLabels).toHaveLength(2);
+      expect(asm.nodeLabels[0].isHidden).toBe(true);
+      expect(asm.nodeLabels[0].y).toBe(TABLE_ROW_HEIGHT / 2);
+      expect(asm.nodeLabels[1].y).toBe(TABLE_ROW_HEIGHT + (TABLE_ROW_HEIGHT / 2));
+      expect(asm.leafTreeLines[0].nodeNames).toEqual(['group', 'a', 'b']);
+      expect([...asm.nodePathPropertiesMap.values()].find(path => path.treeNode === collapsedGroup)).toEqual({
+        subTreeLeaveNames: ['a', 'b'],
+        treeNode: collapsedGroup,
+      });
+    });
+
+    it('keeps a subtree expanded when only some of its leaves are selected', () => {
+      const tree = makeNode('root', 0, [
+        makeNode('group', 2, [makeLeaf('a', 1), makeLeaf('b', 1)]),
+        makeLeaf('c', 1),
+      ]);
+      const asm = assembleTreeForTest({
+        collapsedLeaveNodes: ['a'],
+        itemHeight: TABLE_ROW_HEIGHT,
+        pixelToGeneticDistanceRatio,
+        rootNode: tree,
+        treeCanvasWidth,
+      });
+
+      expect(asm.leafNodes.map(node => node.nodeName)).toEqual(['a', 'b', 'c']);
+      expect(asm.nodeLabels.every(nodeLabel => !nodeLabel.isHidden)).toBe(true);
+    });
+
+    it.each([
+      { expectedRadius: 4, leafCount: 1 },
+      { expectedRadius: 8, leafCount: 4 },
+    ])('sizes a collapsed node for $leafCount represented leaves with the normal radius as a minimum', ({ expectedRadius, leafCount }) => {
+      const leaves = Array.from({ length: leafCount }, (_, index) => makeLeaf(`leaf-${index}`));
+      const collapsedGroup = makeNode('group', 1, leaves);
+      if (leafCount === 1) {
+        collapsedGroup.name = undefined;
+        collapsedGroup.branchLength = undefined;
+      }
+
+      const asm = assembleTreeForTest({
+        ancestorDotRadius: 4,
+        collapsedLeaveNodes: leaves.map(leaf => leaf.name),
+        itemHeight: TABLE_ROW_HEIGHT,
+        pixelToGeneticDistanceRatio,
+        rootNode: collapsedGroup,
+        treeCanvasWidth,
+      });
+
+      expect(asm.leafNodes).toHaveLength(1);
+      expect(asm.leafNodes[0].nodeName).toBe(leafCount === 1 ? '' : 'group');
+      expect(asm.leafNodes[0].nodeNames).toEqual([
+        ...(leafCount === 1 ? [] : ['group']),
+        ...leaves.map(leaf => leaf.name),
+      ]);
+      expect(getRecordedArcRadius(asm.leafNodes[0].shape)).toBeCloseTo(expectedRadius);
+      expect(asm.leafTreeLines[0].shape).toBeDefined();
+    });
+
+    it('does not collapse a subtree without leaf-name metadata', () => {
+      const tree: TreeNode = {
+        branchLength: new Decimal(0),
+        children: [makeLeaf('a'), makeLeaf('b')],
+        name: 'root',
+      };
+      const asm = assembleTreeForTest({
+        collapsedLeaveNodes: ['a', 'b'],
+        itemHeight: TABLE_ROW_HEIGHT,
+        pixelToGeneticDistanceRatio,
+        rootNode: tree,
+        treeCanvasWidth,
+      });
+
+      expect(asm.leafNodes.map(node => node.nodeName)).toEqual(['a', 'b']);
+      expect(asm.nodeLabels.every(nodeLabel => !nodeLabel.isHidden)).toBe(true);
+    });
+
+    it.each([
+      { expectedDistanceTexts: ['5'], isFakeDistance: false },
+      { expectedDistanceTexts: [], isFakeDistance: true },
+    ])('uses the branch-distance label rules for a collapsed node (fake distance: $isFakeDistance)', ({ expectedDistanceTexts, isFakeDistance }) => {
+      const collapsedGroup = makeNode('group', 5, [makeLeaf('a', 1), makeLeaf('b', 1)]);
+      collapsedGroup.isFakeDistance = isFakeDistance;
+      const root = makeNode('root', 0, [collapsedGroup, makeLeaf('c', 1)]);
+      root.maxBranchLength = new Decimal(10);
+
+      const asm = assembleTreeForTest({
+        collapsedLeaveNodes: ['a', 'b'],
+        itemHeight: TABLE_ROW_HEIGHT,
+        pixelToGeneticDistanceRatio,
+        rootNode: root,
+        treeCanvasWidth,
+      });
+
+      expect(asm.distanceTexts
+        .filter(distanceText => distanceText.nodeNames.includes('group'))
+        .map(distanceText => distanceText.text)).toEqual(expectedDistanceTexts);
+      expect(asm.leafTreeLines[0].isFakeDistance).toBe(isFakeDistance);
+    });
+
+    it('keeps all collapsed descendant names on fake-distance connectors', () => {
+      const collapsedGroup = makeNode('group', 0, [makeLeaf('a', 0), makeLeaf('b', 0)]);
+      const tree: TreeNode = {
+        branchLength: new Decimal(0),
+        children: [collapsedGroup, makeLeaf('c', 0)],
+        isFakeAncestor: true,
+        name: 'fake-root',
+      };
+      const asm = assembleTreeForTest({
+        collapsedLeaveNodes: ['a', 'b'],
+        itemHeight: TABLE_ROW_HEIGHT,
+        pixelToGeneticDistanceRatio,
+        rootNode: tree,
+        treeCanvasWidth,
+      });
+
+      expect(asm.nodeLabels[0].nodeNames).toEqual(['a', 'b']);
+      expect(asm.verticalAncestorTreeLines.map(line => line.nodeNames)).toEqual([['a', 'b'], ['c']]);
     });
 
     it('produces correct support line coordinates for a single leaf', () => {
@@ -3376,6 +3520,7 @@ describe('TreeService', () => {
       highlightedNodeNames?: string[];
       isLinked?: boolean;
       leafLabelRightPadding?: number;
+      nodeNameColors?: { [key: string]: string } | null;
       range?: { endIndex: number; startIndex: number };
       shouldShowDistances?: boolean;
       shouldShowLeafLabels?: boolean;
@@ -3401,7 +3546,7 @@ describe('TreeService', () => {
         itemHeight: 30,
         labelFont: TREE_FONT,
         leafLabelRightPadding: overrides.leafLabelRightPadding,
-        nodeNameColors: null,
+        nodeNameColors: overrides.nodeNameColors ?? null,
         range: overrides.range ?? { endIndex: 0, startIndex: 0 },
         shouldShowDistances: overrides.shouldShowDistances ?? false,
         shouldShowLeafLabels: overrides.shouldShowLeafLabels ?? false,
@@ -3537,6 +3682,30 @@ describe('TreeService', () => {
       });
 
       expect(ctx.moveTo).toHaveBeenCalledWith(expectedFromX, 15);
+    });
+
+    it('draws a collapsed node as a highlighted group without a leaf label', () => {
+      const { ctx, drawCalls } = makeTrackedCtx();
+      const tree = makeNode('root', 0, [makeLeaf('a', 1), makeLeaf('b', 1)]);
+      const assembly = assembleTreeForTest({
+        collapsedLeaveNodes: ['a', 'b'],
+        itemHeight: 30,
+        pixelToGeneticDistanceRatio: 100,
+        rootNode: tree,
+        treeCanvasWidth: 800,
+      });
+
+      drawTreeWith(ctx, assembly, {
+        highlightedNodeNames: ['a'],
+        nodeNameColors: { root: '#ff0000' },
+        shouldShowLeafLabels: true,
+      });
+
+      expect(ctx.fillText).not.toHaveBeenCalled();
+      expect(drawCalls).toEqual([
+        { color: TREE_COLOR, type: 'stroke' },
+        { color: TREE_COLOR, type: 'fill' },
+      ]);
     });
   });
 });

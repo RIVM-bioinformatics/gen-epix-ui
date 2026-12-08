@@ -82,6 +82,7 @@ afterEach(() => {
 let ariaLabelCounter = 0;
 
 type RenderTreeOptions = {
+  collapsedLeaveNodesSubject?: Subject<string[]>;
   dimFn?: ((color: string) => string) | undefined;
   externalScrollSubject?: Subject<PhylogeneticTreeScrollSubjectValue>;
   externalVisibleRangeSubject?: Subject<PhylogeneticTreeVisibleRangeSubjectValue>;
@@ -362,6 +363,7 @@ const createTreeElement = (options: ResolvedRenderTreeOptions) => {
         <PhylogeneticTree
           ancestorDotRadius={ANCESTOR_DOT_RADIUS}
           ariaLabel={options.ariaLabel}
+          collapsedLeaveNodesSubject={options.collapsedLeaveNodesSubject}
           dimFn={Object.prototype.hasOwnProperty.call(options, 'dimFn') ? options.dimFn : DIM_FN}
           getLeafLabel={options.getLeafLabel}
           hasLink={options.hasLink}
@@ -529,6 +531,90 @@ describe('PhylogeneticTree', () => {
     await renderResult.unmount();
 
     expect(onCanvasChange).toHaveBeenCalledTimes(1);
+  });
+
+  test('uses the initial collapsed leaves while unlinked and reassembles when the subject changes', async () => {
+    const collapsedLeaveNodesSubject = new Subject<string[]>(['LeafA', 'LeafB']);
+    const linkStates: boolean[] = [];
+    const ref = createComponentRef();
+    const viewStates: PhylogeneticTreeViewState[] = [];
+    const { canvas, layout, renderResult, tree } = await renderTree({
+      collapsedLeaveNodesSubject,
+      onLinkStateChange: isLinked => linkStates.push(isLinked),
+      onViewStateChange: (viewState) => {
+        viewStates.push(viewState);
+      },
+      ref,
+    });
+
+    expect(canvas).toBeInstanceOf(HTMLCanvasElement);
+
+    if (!(canvas instanceof HTMLCanvasElement) || !layout || !tree) {
+      throw new Error('Expected a rendered canvas, layout, and parsed tree.');
+    }
+
+    const treeRef = ref.current;
+    if (!treeRef) {
+      throw new Error('Expected a tree component ref.');
+    }
+    treeRef.unlink({ positionX: 0, positionY: 0, zoomLevel: 1 });
+
+    const getCanvasY = (treeY: number) => {
+      const viewState = getLast(viewStates);
+      if (!viewState) {
+        throw new Error('Expected the tree to report its view state.');
+      }
+      return HEADER_HEIGHT + (treeY / viewState.zoomLevel) - viewState.verticalScrollPosition;
+    };
+
+    await waitForAssertion(() => {
+      expect(getLast(linkStates)).toBe(false);
+      expect(hasDarkPixelAround(canvas, TREE_PADDING, getCanvasY(DEFAULT_ITEM_HEIGHT / 2), 6)).toBe(true);
+    });
+
+    collapsedLeaveNodesSubject.next([]);
+
+    await waitForAssertion(() => {
+      const leafA = getLayoutNode(layout, 'LeafA');
+      const leafB = getLayoutNode(layout, 'LeafB');
+      expect(hasDarkPixelAround(canvas, leafA.dotX, getCanvasY(leafA.y))).toBe(true);
+      expect(hasDarkPixelAround(canvas, leafB.dotX, getCanvasY(leafB.y))).toBe(true);
+    });
+
+    await renderResult.unmount();
+  });
+
+  test('keeps the tree expanded when collapsed leaves change while linked', async () => {
+    const collapsedLeaveNodesSubject = new Subject<string[]>([]);
+    const onPathClick = vi.fn<(event: PhylogeneticTreePathClickEvent) => void>();
+    const { canvas, layout, renderResult } = await renderTree({
+      collapsedLeaveNodesSubject,
+      hasLink: true,
+      onPathClick,
+    });
+
+    expect(canvas).toBeInstanceOf(HTMLCanvasElement);
+
+    if (!(canvas instanceof HTMLCanvasElement) || !layout) {
+      throw new Error('Expected a rendered canvas and computed layout.');
+    }
+
+    collapsedLeaveNodesSubject.next(['LeafA', 'LeafB']);
+
+    await waitForCanvasPaint(canvas, () => {
+      const leafA = getLayoutNode(layout, 'LeafA');
+      const leafB = getLayoutNode(layout, 'LeafB');
+      return hasDarkPixelAround(canvas, leafA.dotX, toCanvasY(leafA.y)) &&
+        hasDarkPixelAround(canvas, leafB.dotX, toCanvasY(leafB.y));
+    });
+
+    const leafA = getLayoutNode(layout, 'LeafA');
+    dispatchCanvasMouseEvent(canvas, 'mouseup', leafA.dotX, toCanvasY(leafA.y));
+
+    expect(onPathClick).toHaveBeenCalledTimes(1);
+    expect(getLast(onPathClick.mock.calls)?.[0].pathProperties.treeNode?.name).toBe('LeafA');
+
+    await renderResult.unmount();
   });
 
   test('renders a sanitized tree, applies stratification colors, and cleans up the canvas callback', async () => {

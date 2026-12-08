@@ -55,6 +55,7 @@ export interface PhylogeneticTreeComponentTheme {
 export type PhylogeneticTreeProps = {
   readonly ancestorDotRadius: number;
   readonly ariaLabel: string;
+  readonly collapsedLeaveNodesSubject?: Subject<string[]>;
   readonly dimFn?: (color: string) => string;
   readonly getLeafLabel?: (nodeName: string) => string;
   readonly hasLink?: boolean;
@@ -118,10 +119,18 @@ type LeafLabelMeasurements = {
   width: number;
 };
 
+type PhylogeneticTreeAssemblyState = {
+  collapsedLeaveNodesSubject?: Subject<string[]>;
+  isLinked: boolean;
+  rootNode: TreeNode;
+  treeAssembly: TreeAssembly;
+};
+
 export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
   const {
     ancestorDotRadius,
     ariaLabel,
+    collapsedLeaveNodesSubject,
     dimFn = DEFAULT_DIM_FN,
     getLeafLabel,
     hasLink,
@@ -177,7 +186,8 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const { dimensions: { height, width } } = useDimensions(containerRef);
   const [treeCanvas, setTreeCanvas] = useState<HTMLCanvasElement>();
-  const [treeAssembly, setTreeAssembly] = useState<TreeAssembly>(null);
+  const [treeAssemblyState, setTreeAssemblyState] = useState<null | PhylogeneticTreeAssemblyState>(null);
+  const treeAssembly = treeAssemblyState?.treeAssembly ?? null;
   const [leafLabelMeasurements, setLeafLabelMeasurements] = useState<LeafLabelMeasurements>();
   const [devicePixelRatio, setDevicePixelRatio] = useState<number>(DevicePixelRatioService.getInstance().data);
   const [isLinked, setIsLinked] = useState(true);
@@ -212,7 +222,15 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
     ? Math.max(1, unreservedTreeWidth - leafLabelSpace)
     : unreservedTreeWidth;
   const pixelToGeneticDistanceRatio = tree?.maxBranchLength ? treeWidthMinusPadding / tree.maxBranchLength.toNumber() : null;
-  const treeHeight = tree?.size ? (tree.size * itemHeight) + scrollbarSize : itemHeight;
+  const treeAssemblyMatchesInputs = !!treeAssemblyState &&
+    treeAssemblyState.rootNode === tree &&
+    treeAssemblyState.isLinked === isLinked &&
+    treeAssemblyState.collapsedLeaveNodesSubject === collapsedLeaveNodesSubject;
+  const visibleTreeSize = !isLinked && treeAssemblyState && treeAssemblyMatchesInputs
+    ? treeAssemblyState.treeAssembly.nodeLabels.length
+    : tree?.size ?? 0;
+  const fullTreeHeight = tree?.size ? (tree.size * itemHeight) + scrollbarSize : itemHeight;
+  const treeHeight = tree?.size ? (visibleTreeSize * itemHeight) + scrollbarSize : itemHeight;
 
   const handleTreeCanvasRef = useCallback((canvas: HTMLCanvasElement | null) => {
     setTreeCanvas(canvas ?? undefined);
@@ -347,7 +365,7 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
   //   });
   // }, [scrollSubject, scrollContainerRef, devicePixelRatio]);
 
-  const updateScrollPosition = useCallback((params: { internalZoomLevel: number; positionX: number; positionY: number }) => {
+  const updateScrollPosition = useCallback((params: { internalZoomLevel: number; isLinked?: boolean; positionX: number; positionY: number; treeHeight?: number }) => {
     const { internalZoomLevel, positionX, positionY } = params;
     if (internalZoomLevel === 0) {
       throw new Error('internalZoomLevel cannot be 0');
@@ -357,12 +375,12 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
       devicePixelRatio,
       headerHeight,
       internalZoomLevel,
-      isLinked,
+      isLinked: params.isLinked ?? isLinked,
       positionX,
       positionY,
       treeCanvasHeight,
       treeCanvasWidth,
-      treeHeight,
+      treeHeight: params.treeHeight ?? treeHeight,
       treePadding,
     });
 
@@ -393,14 +411,16 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
     setIsLinked(true);
     updateScrollPosition({
       internalZoomLevel: 1,
+      isLinked: true,
       positionX: 0,
       positionY: nextVerticalPosition,
+      treeHeight: fullTreeHeight,
     });
 
     if (verticalPosition !== undefined) {
       emitScrollPosition(nextVerticalPosition);
     }
-  }, [emitScrollPosition, scrollSubject, updateScrollPosition, zoomLevelSubject]);
+  }, [emitScrollPosition, fullTreeHeight, scrollSubject, updateScrollPosition, zoomLevelSubject]);
 
   const unlink = useCallback((viewState: { positionX: number; positionY: number; zoomLevel: number }) => {
     setIsLinked(false);
@@ -421,14 +441,14 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
     const newScrollPosition = treeService.getScrollPositionFromTreeVisibility({
       itemHeight,
       treeCanvasHeight,
-      treeHeight,
+      treeHeight: fullTreeHeight,
       treeSize: tree.size,
       verticalScrollPosition: scrollPositionSubject.data.vertical,
       zoomLevel: zoomLevelSubject.data,
     });
 
     link(newScrollPosition);
-  }, [itemHeight, link, scrollPositionSubject, tree, treeCanvasHeight, treeHeight, treeService, zoomLevelSubject]);
+  }, [fullTreeHeight, itemHeight, link, scrollPositionSubject, tree, treeCanvasHeight, treeService, zoomLevelSubject]);
 
   useImperativeHandle(ref, () => ({
     link,
@@ -507,22 +527,36 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
 
   useEffect(() => {
     if (!tree || !pixelToGeneticDistanceRatio || (shouldShowLeafLabels && !leafLabelMeasurementsAreCurrent)) {
-      setTreeAssembly(null);
+      setTreeAssemblyState(null);
       return;
     }
 
-    setTreeAssembly(treeService.assembleTree({
-      ancestorDotRadius,
-      itemHeight,
-      leafDotRadius,
-      minimumDistancePercentageToShowLabel,
-      pixelToGeneticDistanceRatio,
-      rootNode: tree,
-      sortedLeafNames,
-      treeCanvasWidth,
-      treePadding,
-    }));
-  }, [ancestorDotRadius, itemHeight, leafDotRadius, sortedLeafNames, minimumDistancePercentageToShowLabel, pixelToGeneticDistanceRatio, shouldShowLeafLabels, leafLabelMeasurementsAreCurrent, tree, treeCanvasWidth, treePadding, treeService]);
+    const assembleTree = (collapsedLeaveNodes: string[] = collapsedLeaveNodesSubject?.data ?? []) => {
+      setTreeAssemblyState({
+        collapsedLeaveNodesSubject,
+        isLinked,
+        rootNode: tree,
+        treeAssembly: treeService.assembleTree({
+          ancestorDotRadius,
+          collapsedLeaveNodes: isLinked ? [] : collapsedLeaveNodes,
+          itemHeight,
+          leafDotRadius,
+          minimumDistancePercentageToShowLabel,
+          pixelToGeneticDistanceRatio,
+          rootNode: tree,
+          sortedLeafNames,
+          treeCanvasWidth,
+          treePadding,
+        }),
+      });
+    };
+    const unsubscribe = collapsedLeaveNodesSubject?.subscribe(assembleTree);
+    assembleTree();
+
+    return () => {
+      unsubscribe?.();
+    };
+  }, [ancestorDotRadius, collapsedLeaveNodesSubject, isLinked, itemHeight, leafDotRadius, sortedLeafNames, minimumDistancePercentageToShowLabel, pixelToGeneticDistanceRatio, shouldShowLeafLabels, leafLabelMeasurementsAreCurrent, tree, treeCanvasWidth, treePadding, treeService]);
 
   useEffect(() => {
     if (!treeCanvas || !treeAssembly || !tree || (shouldShowLeafLabels && !leafLabelMeasurementsAreCurrent)) {
