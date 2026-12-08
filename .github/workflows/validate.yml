@@ -75,9 +75,12 @@ jobs:
             echo "No LCOV coverage reports found" >&2
             exit 1
           fi
+          mkdir -p coverage
+          : > coverage/lcov.info
           for report in "${reports[@]}"; do
             package_path="${report%/coverage/lcov.info}"
             sed -i "s|^SF:src/|SF:${package_path}/src/|" "$report"
+            cat "$report" >> coverage/lcov.info
           done
       - name: SonarCloud Scan
         if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
