@@ -1018,7 +1018,8 @@ describe('TreeService', () => {
       expect(asm.leafNodes.map(node => node.nodeName)).toEqual(['group', 'c']);
       expect(asm.leafTreeLines.map(line => line.nodeName)).toEqual(['group', 'c']);
       expect(asm.nodeLabels).toHaveLength(2);
-      expect(asm.nodeLabels[0].isHidden).toBe(true);
+      expect(asm.nodeLabels[0].label).toBe('2');
+      expect(asm.nodeLabels[0].isHidden).toBeUndefined();
       expect(asm.nodeLabels[0].y).toBe(TABLE_ROW_HEIGHT / 2);
       expect(asm.nodeLabels[1].y).toBe(TABLE_ROW_HEIGHT + (TABLE_ROW_HEIGHT / 2));
       expect(asm.leafTreeLines[0].nodeNames).toEqual(['group', 'a', 'b']);
@@ -3684,7 +3685,7 @@ describe('TreeService', () => {
       expect(ctx.moveTo).toHaveBeenCalledWith(expectedFromX, 15);
     });
 
-    it('draws a collapsed node as a highlighted group without a leaf label', () => {
+    it('draws a collapsed leaf count when regular leaf labels are disabled', () => {
       const { ctx, drawCalls } = makeTrackedCtx();
       const tree = makeNode('root', 0, [makeLeaf('a', 1), makeLeaf('b', 1)]);
       const assembly = assembleTreeForTest({
@@ -3694,14 +3695,15 @@ describe('TreeService', () => {
         rootNode: tree,
         treeCanvasWidth: 800,
       });
+      assembly.nodeLabels.push({ nodeName: 'leaf', x: 100, y: 45 });
 
       drawTreeWith(ctx, assembly, {
         highlightedNodeNames: ['a'],
         nodeNameColors: { root: '#ff0000' },
-        shouldShowLeafLabels: true,
       });
 
-      expect(ctx.fillText).not.toHaveBeenCalled();
+      expect(ctx.fillText).toHaveBeenCalledTimes(1);
+      expect(ctx.fillText).toHaveBeenCalledWith('2', assembly.nodeLabels[0].x, assembly.nodeLabels[0].y);
       expect(drawCalls).toEqual([
         { color: TREE_COLOR, type: 'stroke' },
         { color: TREE_COLOR, type: 'fill' },

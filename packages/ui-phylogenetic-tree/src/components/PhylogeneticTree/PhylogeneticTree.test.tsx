@@ -551,6 +551,11 @@ describe('PhylogeneticTree', () => {
     if (!(canvas instanceof HTMLCanvasElement) || !layout) {
       throw new Error('Expected a rendered canvas and computed layout.');
     }
+    const context = canvas.getContext('2d');
+    if (!context) {
+      throw new Error('Expected the tree canvas to expose a 2D rendering context.');
+    }
+    const fillTextSpy = vi.spyOn(context, 'fillText');
 
     const getCanvasY = (treeY: number) => {
       const viewState = getLast(viewStates);
@@ -572,6 +577,13 @@ describe('PhylogeneticTree', () => {
       const leafB = getLayoutNode(layout, 'LeafB');
       expect(hasDarkPixelAround(canvas, leafA.dotX, getCanvasY(leafA.y))).toBe(true);
       expect(hasDarkPixelAround(canvas, leafB.dotX, getCanvasY(leafB.y))).toBe(true);
+    });
+
+    fillTextSpy.mockClear();
+    collapsedLeaveNodesSubject.next(['LeafA', 'LeafB']);
+
+    await waitForAssertion(() => {
+      expect(fillTextSpy).toHaveBeenCalledWith('2', expect.any(Number), expect.any(Number));
     });
 
     await renderResult.unmount();

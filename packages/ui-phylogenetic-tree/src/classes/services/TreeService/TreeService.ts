@@ -453,13 +453,13 @@ export class TreeService {
       });
     };
     const drawLeafLabels = () => {
-      if (!shouldShowLabels) {
-        return;
-      }
-
       for (let index = visibleLeafStart; index < visibleLeafEnd; index++) {
-        const { isHidden, nodeName, x, y } = treeAssembly.nodeLabels[index];
-        if (isHidden) {
+        const nodeLabel = treeAssembly.nodeLabels[index];
+        if (!nodeLabel) {
+          continue;
+        }
+        const { isHidden, label, nodeName, nodeNames, x, y } = nodeLabel;
+        if (isHidden || (!shouldShowLabels && label === undefined)) {
           continue;
         }
         if (!isTextVisible(y)) {
@@ -467,8 +467,8 @@ export class TreeService {
         }
         ctx.textBaseline = 'middle';
         ctx.textAlign = 'left';
-        ctx.fillStyle = this.getFillStyle(treeColor, dimFn, highlightedNodeNamesSet, nodeName);
-        ctx.fillText(getNodeLabel?.(nodeName) ?? nodeName ?? '', x, y);
+        ctx.fillStyle = this.getFillStyle(treeColor, dimFn, highlightedNodeNamesSet, nodeNames ?? nodeName);
+        ctx.fillText(label ?? getNodeLabel?.(nodeName) ?? nodeName ?? '', x, y);
       }
     };
     const drawTreeElements = () => {
@@ -1152,7 +1152,7 @@ export class TreeService {
     }
 
     treeAssemblyContext.treeAssembly.nodeLabels.push({
-      isHidden: true,
+      label: String(subTreeLeaveNames.length),
       nodeName: '',
       nodeNames: subTreeLeaveNames,
       x: Math.max(branchEndX, branchStartX) + (treeAssemblyContext.leafDotRadius * 2),
