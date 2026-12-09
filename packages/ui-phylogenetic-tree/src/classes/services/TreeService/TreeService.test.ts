@@ -105,13 +105,16 @@ const getPathCommand = (shape: Path2D, type: RecordedPathCommand['type']): Recor
   return command;
 };
 
-const getRecordedArcRadius = (shape: Path2D): number => {
+const getRecordedArc = (shape: Path2D): RecordedArc => {
   const recordedPath = shape as { arcs: RecordedArc[] } & Path2D;
-  if (!recordedPath.arcs[0]) {
+  const arc = recordedPath.arcs[0];
+  if (!arc) {
     throw new Error('Expected Path2D to contain an arc.');
   }
-  return recordedPath.arcs[0].radius;
+  return arc;
 };
+
+const getRecordedArcRadius = (shape: Path2D): number => getRecordedArc(shape).radius;
 
 describe('TreeService', () => {
   describe('getScrollPositionFromTreeVisibility', () => {
@@ -1051,6 +1054,7 @@ describe('TreeService', () => {
       { expectedRadius: 8, leafCount: 4 },
     ])('sizes a collapsed node for $leafCount represented leaves with the normal radius as a minimum', ({ expectedRadius, leafCount }) => {
       const leaves = Array.from({ length: leafCount }, (_, index) => makeLeaf(`leaf-${index}`));
+      const leafDotRadius = 4;
       const collapsedGroup = makeNode('group', 1, leaves);
       if (leafCount === 1) {
         collapsedGroup.name = undefined;
@@ -1061,6 +1065,7 @@ describe('TreeService', () => {
         ancestorDotRadius: 4,
         collapsedLeaveNodes: leaves.map(leaf => leaf.name),
         itemHeight: TABLE_ROW_HEIGHT,
+        leafDotRadius,
         pixelToGeneticDistanceRatio,
         rootNode: collapsedGroup,
         treeCanvasWidth,
@@ -1073,6 +1078,7 @@ describe('TreeService', () => {
         ...leaves.map(leaf => leaf.name),
       ]);
       expect(getRecordedArcRadius(asm.leafNodes[0].shape)).toBeCloseTo(expectedRadius);
+      expect(asm.nodeLabels[0].x).toBeCloseTo(getRecordedArc(asm.leafNodes[0].shape).x + expectedRadius + leafDotRadius);
       expect(asm.leafTreeLines[0].shape).toBeDefined();
     });
 

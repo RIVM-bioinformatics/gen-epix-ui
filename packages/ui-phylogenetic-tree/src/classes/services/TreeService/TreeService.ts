@@ -1151,18 +1151,18 @@ export class TreeService {
       treeAssemblyContext.treeAssembly.distanceTexts.push({ nodeNames, text: distanceLabel, x: (branchStartX + branchEndX) / 2, y: nodeY + 12 });
     }
 
-    treeAssemblyContext.treeAssembly.nodeLabels.push({
-      label: String(subTreeLeaveNames.length),
-      nodeName: '',
-      nodeNames: subTreeLeaveNames,
-      x: Math.max(branchEndX, branchStartX) + (treeAssemblyContext.leafDotRadius * 2),
-      y: nodeY,
-    });
-
     const dotRadius = Math.max(
       treeAssemblyContext.ancestorDotRadius,
       treeAssemblyContext.ancestorDotRadius * Math.sqrt(subTreeLeaveNames.length),
     );
+    treeAssemblyContext.treeAssembly.nodeLabels.push({
+      label: String(subTreeLeaveNames.length),
+      nodeName: '',
+      nodeNames: subTreeLeaveNames,
+      x: Math.max(branchEndX, branchStartX) + dotRadius + treeAssemblyContext.leafDotRadius,
+      y: nodeY,
+    });
+
     const circlePath = new Path2D();
     circlePath.arc(branchEndX, nodeY, dotRadius, 0, 2 * Math.PI, false);
     circlePath.closePath();
