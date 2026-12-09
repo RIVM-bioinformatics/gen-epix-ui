@@ -34,7 +34,7 @@ jobs:
       test-matrix: ${{ steps.plan.outputs.test-matrix }}
       tested-packages: ${{ steps.plan.outputs.tested-packages }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # A pull request checkout is a merge commit; its first parent is the base branch.
           fetch-depth: 2
@@ -57,7 +57,7 @@ jobs:
     env:
       LERNA_SCOPES: ${{ needs.plan.outputs.lerna-scopes }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-node-env
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -78,14 +78,14 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.test-matrix) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-node-env
         with:
           node-version: ${{ env.NODE_VERSION }}
       - run: pnpm install --frozen-lockfile
       - name: Cache Playwright browsers
         id: playwright-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
@@ -103,7 +103,7 @@ jobs:
           --shard=${{ matrix.shard }}/${{ matrix.total }}
       - name: Upload test results
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: vitest-blob-${{ matrix.id }}-${{ matrix.shard }}
           path: ${{ matrix.directory }}/.vitest/blob
@@ -116,7 +116,7 @@ jobs:
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup-node-env
@@ -125,7 +125,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Download test results
         if: needs.test.result != 'skipped'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: vitest-blob-*
           path: .vitest-blobs
@@ -152,7 +152,7 @@ jobs:
           done < <(jq -r '.[] | "\(.directory) \(.id)"' <<< "$TESTED_PACKAGES")
       - name: Upload detailed coverage reports
         if: needs.test.result != 'skipped'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-coverage-reports
           path: |
@@ -195,11 +195,34 @@ jobs:
             exit 1
           fi
           mkdir -p coverage
+          repo_root="$(realpath "$GITHUB_WORKSPACE")"
           : > coverage/lcov.info
           for report in "${reports[@]}"; do
             package_path="${report%/coverage/lcov.info}"
-            sed -i "s|^SF:src/|SF:${package_path}/src/|" "$report"
-            cat "$report" >> coverage/lcov.info
+            while IFS= read -r line || [ -n "$line" ]; do
+              if [[ "$line" == SF:* ]]; then
+                source_file="${line#SF:}"
+                if [[ "$source_file" != /* ]]; then
+                  source_file="$package_path/$source_file"
+                fi
+                if ! absolute_source="$(realpath "$source_file")"; then
+                  echo "::error::Could not resolve LCOV source path $source_file from $report"
+                  exit 1
+                fi
+                case "$absolute_source" in
+                  "$repo_root"/*)
+                  source_path="${absolute_source#"$repo_root"/}"
+                  ;;
+                  *)
+                  echo "::error::LCOV source path is outside the repository: $source_file"
+                  exit 1
+                  ;;
+                esac
+                printf 'SF:%s\n' "$source_path"
+              else
+                printf '%s\n' "$line"
+              fi
+            done < "$report" >> coverage/lcov.info
           done
       - name: SonarCloud Scan
         if: >-
