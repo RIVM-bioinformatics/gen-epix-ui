@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.14.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-phylogenetic-tree-v3.13.1...ui-phylogenetic-tree-v3.14.0) (2026-12-09)
+
+
+### Features
+
+* add label to collapsed ancestor nodes ([5dae0f0](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/5dae0f01f33d25d0268068ba6ce0fc83666179d1))
+
+
+### Bug Fixes
+
+* ancestor node label should be spaced according to dot size ([c97ba75](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/c97ba756781b24e808b30400aa5afd0601a4a9ad))
+
 ## [3.13.1](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-phylogenetic-tree-v3.13.0...ui-phylogenetic-tree-v3.13.1) (2026-12-08)
 
 
