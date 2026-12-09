@@ -940,34 +940,33 @@ export class TreeService {
     }
     const width = treeWidthMinusPadding / zoomLevel;
 
-    let minNumLines = Math.floor(width / maxScaleWidthPx) + 1;
-    let maxNumLines = Math.ceil(width / minScaleWidthPx) + 1;
+    let minNumIntervals = Math.max(Math.ceil(width / maxScaleWidthPx), 1);
+    let maxNumIntervals = Math.max(Math.floor(width / minScaleWidthPx), 1);
 
-    if (geneticTreeWidth.div(minGeneticScaleUnit).add(1).lessThan(maxNumLines)) {
-      maxNumLines = Math.max(geneticTreeWidth.div(minGeneticScaleUnit).ceil().toNumber(), 2);
+    const geneticWidthInMinimumUnits = geneticTreeWidth.div(minGeneticScaleUnit);
+    if (geneticWidthInMinimumUnits.lessThan(maxNumIntervals)) {
+      maxNumIntervals = Math.max(geneticWidthInMinimumUnits.ceil().toNumber(), 1);
     }
-    if (minNumLines > maxNumLines) {
-      minNumLines = maxNumLines;
-    }
-    if (maxNumLines === 2) {
-      return { geneticDistanceOfSingleLine: minGeneticScaleUnit.toNumber(), minGeneticScaleUnit, numberOfLines: 2 };
+    if (minNumIntervals > maxNumIntervals) {
+      minNumIntervals = maxNumIntervals;
     }
 
     const geneticTreeWidthDecimal = new Decimal(geneticTreeWidth);
     const multiplier = new Decimal(10).pow(geneticTreeWidthDecimal.log(10).floor().minus(1));
     const multipliedIncrements = scaleIncrements.map(i => new Decimal(i).times(multiplier));
+    const validIncrements = multipliedIncrements.filter(increment => !increment.lt(minGeneticScaleUnit));
+    if (validIncrements.length === 0) {
+      validIncrements.push(minGeneticScaleUnit);
+    }
 
     let bestCombination: [Decimal, Decimal, Decimal] = [new Decimal(0), new Decimal(0), new Decimal(Infinity)];
 
-    for (let numLines = minNumLines; numLines <= maxNumLines; numLines++) {
-      for (const increment of multipliedIncrements) {
-        if (increment.lt(minGeneticScaleUnit)) {
-          continue;
-        }
-        const product = increment.times(numLines);
+    for (let numberOfIntervals = minNumIntervals; numberOfIntervals <= maxNumIntervals; numberOfIntervals++) {
+      for (const increment of validIncrements) {
+        const product = increment.times(numberOfIntervals);
         const leftover = product.minus(geneticTreeWidthDecimal).abs();
         if (leftover.lt(bestCombination[2])) {
-          bestCombination = [Decimal(numLines), increment, leftover];
+          bestCombination = [Decimal(numberOfIntervals), increment, leftover];
         }
       }
     }

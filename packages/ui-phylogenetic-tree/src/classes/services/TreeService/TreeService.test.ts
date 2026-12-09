@@ -218,26 +218,27 @@ describe('TreeService', () => {
       })).toEqual({ geneticDistanceOfSingleLine: 0, minGeneticScaleUnit: new Decimal(0), numberOfLines: 0 });
     });
 
-    it('returns [2, minGeneticScaleUnit, minGeneticScaleUnit] when geneticTree fits only 2 lines (maxNumLines clamped to 2, minNumLines > maxNumLines)', () => {
-      // geneticTreeWidth=0.8, minGeneticScaleUnit=1:
-      // 0.8/1 + 1 = 1.8 < maxNumLines(26) -> maxNumLines = max(ceil(0.8), 2) = 2
-      // minNumLines(9) > 2 -> minNumLines = 2 -> maxNumLines === 2 -> [2, 1, 1]
+    it.each([
+      { geneticDistanceOfSingleLine: 1, geneticTreeWidth: 0.8, numberOfLines: 2, treeWidthMinusPadding: 1200 },
+      { geneticDistanceOfSingleLine: 1, geneticTreeWidth: 2, numberOfLines: 3, treeWidthMinusPadding: 1200 },
+      { geneticDistanceOfSingleLine: 5, geneticTreeWidth: 4, numberOfLines: 2, treeWidthMinusPadding: 48 },
+    ])('selects $numberOfLines ticks for geneticTreeWidth $geneticTreeWidth at pixel width $treeWidthMinusPadding', ({ geneticDistanceOfSingleLine, geneticTreeWidth, numberOfLines, treeWidthMinusPadding }) => {
       expect(treeService.getTickerMarkScale({
-        geneticTreeWidth: new Decimal(0.8),
+        geneticTreeWidth: new Decimal(geneticTreeWidth),
         maxScaleWidthPx: MAX_SCALE_WIDTH_PX,
         minGeneticScaleUnit: new Decimal(1),
         minScaleWidthPx: MIN_SCALE_WIDTH_PX,
         scaleIncrements: SCALE_INCREMENTS,
-        treeWidthMinusPadding: 1200,
+        treeWidthMinusPadding,
         zoomLevel: 1,
-      })).toEqual({ geneticDistanceOfSingleLine: 1, minGeneticScaleUnit: new Decimal(1), numberOfLines: 2 });
+      })).toEqual({ geneticDistanceOfSingleLine, minGeneticScaleUnit: new Decimal(1), numberOfLines });
     });
 
-    it('clamps maxNumLines and sets minNumLines = maxNumLines when geneticTree has few divisions', () => {
+    it('clamps the interval count when geneticTree has few divisions', () => {
       // geneticTreeWidth=4, minGeneticScaleUnit=1:
-      // 4/1 + 1 = 5 < maxNumLines(26) -> maxNumLines = max(ceil(4), 2) = 4
-      // minNumLines(9) > 4 -> minNumLines = 4, maxNumLines = 4
-      // numLines=4, increment=1: product=4, leftover=0 -> [5, 1, 1]
+      // 4 < maxNumIntervals(25) -> maxNumIntervals = ceil(4) = 4
+      // minNumIntervals(9) > 4 -> minNumIntervals = 4
+      // 4 intervals at increment 1 cover the tree exactly -> 5 ticks
       expect(treeService.getTickerMarkScale({
         geneticTreeWidth: new Decimal(4),
         maxScaleWidthPx: MAX_SCALE_WIDTH_PX,
