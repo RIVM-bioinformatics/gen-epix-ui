@@ -3,7 +3,7 @@
   "packages/ui-core": "3.14.1",
   "packages/ui-core-components": "4.11.0",
   "packages/ui-core-form": "4.10.0",
-  "packages/ui-phylogenetic-tree": "3.13.1",
+  "packages/ui-phylogenetic-tree": "3.14.0",
   "packages/ui-client-casedb": "4.14.1",
   "packages/ui-client-omopdb": "4.10.0",
   "packages/ui-client-seqdb": "4.10.0",
