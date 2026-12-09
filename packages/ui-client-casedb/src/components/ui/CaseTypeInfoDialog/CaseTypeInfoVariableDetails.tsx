@@ -107,7 +107,7 @@ export const CaseTypeInfoVariableDetails = ({ completeCaseType, dim }: CaseTypeI
                       {t('from: {{from}}; to: {{to}}', { from: col.min_datetime ?? '-', to: col.max_datetime ?? '-' })}
                     </>
                   )}
-                  {refCol.col_type === CaseDbColType.TEXT && col.max_length && (
+                  {refCol.col_type === CaseDbColType.TEXT && isNumber(col.max_length) && (
                     <>
                       {t('Max length: {{maxLength}}', { maxLength: col.max_length })}
                     </>

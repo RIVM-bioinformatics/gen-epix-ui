@@ -97,7 +97,7 @@ export const MapWidget = () => {
   const [contextMenuConfig, setContextMenuConfig] = useState<ContextMenuConfigWithPosition | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [chartRef, setChartRef] = useState<EChartsReact>();
-  const { dimensions: { height, width } } = useDimensions(containerRef, undefined);
+  const { dimensions: { height, width } } = useDimensions(containerRef);
 
   const dashboardContext = use(DashboardContext);
   const dashboardStore = use(DashboardStoreContext);

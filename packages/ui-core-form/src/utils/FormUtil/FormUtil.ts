@@ -130,7 +130,7 @@ export class FormUtil {
     return ObjectUtil.deepNullifyEmptyStrings(content);
   }
 
-  public static createYupSchemaFromFormFieldDefinitions<TFormFields extends FieldValues>(formFieldDefinitions: FormFieldDefinition<TFormFields>[]): ObjectSchema<{ [key: string]: string }> {
+  public static createYupSchemaFromFormFieldDefinitions<TFormFields extends FieldValues>(formFieldDefinitions: FormFieldDefinition<TFormFields>[]): ObjectSchema<Record<string, unknown>> {
     return formFieldDefinitions.reduce((s, fieldDefinition) => {
       switch (fieldDefinition.definition) {
         case FORM_FIELD_DEFINITION_TYPE.AUTOCOMPLETE:

@@ -256,29 +256,29 @@ export const EpiCurveWidget = () => {
     let fromDate: Date;
     let toDate: Date;
 
-    if (focussedDate.match(/^\d{4}$/)) {
+    if (/^\d{4}$/.exec(focussedDate)) {
       const date = parse(focussedDate, DATE_FORMAT.YEAR, new Date());
       fromDate = startOfYear(date);
       toDate = endOfYear(date);
       // year
-    } else if (focussedDate.match(/^\d{4}-\d{2}$/)) {
+    } else if (/^\d{4}-\d{2}$/.exec(focussedDate)) {
       // month
       const date = parse(focussedDate, DATE_FORMAT.YEAR_MONTH, new Date());
       fromDate = startOfMonth(date);
       toDate = lastDayOfMonth(date);
-    } else if (focussedDate.match(/^\d{4}-\d{2}-\d{2}$/)) {
+    } else if (/^\d{4}-\d{2}-\d{2}$/.exec(focussedDate)) {
       // full date
       const date = parse(focussedDate, DATE_FORMAT.DATE, new Date());
       fromDate = date;
       toDate = date;
-    } else if (focussedDate.match(/^\d{4}-W\d{2}$/)) {
+    } else if (/^\d{4}-W\d{2}$/.exec(focussedDate)) {
       // week
       const date = parse(focussedDate, DATE_FORMAT.YEAR_WEEK, new Date(), {
         useAdditionalWeekYearTokens: true,
       });
       fromDate = startOfISOWeek(date);
       toDate = endOfISOWeek(date);
-    } else if (focussedDate.match(/^\d{4}-Q\d$/)) {
+    } else if (/^\d{4}-Q\d$/.exec(focussedDate)) {
       // quarter
       const date = parse(focussedDate, DATE_FORMAT.YEAR_QUARTER, new Date());
       fromDate = startOfQuarter(date);

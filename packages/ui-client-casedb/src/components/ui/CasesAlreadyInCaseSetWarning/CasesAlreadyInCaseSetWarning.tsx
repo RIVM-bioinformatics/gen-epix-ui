@@ -171,7 +171,7 @@ export const CasesAlreadyInCaseSetWarning = ({ cases }: CasesAlreadyInCaseSetWar
                         width: '50%',
                       }}
                     >
-                      {caseItemCaseSets.sort((a, b) => a.name.localeCompare(b.name)).map(caseItemCaseSet => (
+                      {caseItemCaseSets.toSorted((a, b) => a.name.localeCompare(b.name)).map(caseItemCaseSet => (
                         <CasesAlreadyInCaseSetWarningCaseSetLink
                           caseSet={caseItemCaseSet}
                           key={caseItemCaseSet.id}

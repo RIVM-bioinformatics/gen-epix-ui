@@ -283,7 +283,7 @@ export const AddCasesToEventDialog = withDialog<AddCasesToEventDialogProps, AddC
                 disabled={caseSetDataCollectionLinks?.length === 0}
                 infoMessage={caseSetDataCollectionLinks?.length === 0 ? t`No data collections to add` : undefined}
                 label={t`Should the selected cases be given the same access rights as the selected event?`}
-                loading={caseSetDataCollectionLinks?.length && isCaseSetDataCollectionLinksLoading}
+                loading={Boolean(caseSetDataCollectionLinks?.length) && isCaseSetDataCollectionLinksLoading}
                 name={'shouldApplySharingToCases'}
                 options={booleanOptions}
               />

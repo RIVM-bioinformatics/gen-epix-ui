@@ -188,7 +188,7 @@ export class DataService {
     if (currentTreeAlgorithms) {
       return;
     }
-    const treeAlgorithms = (await this.caseDbCaseApi.treeAlgorithmsGetAll(null, null, { signal })).data.sort((a, b) => {
+    const treeAlgorithms = (await this.caseDbCaseApi.treeAlgorithmsGetAll(null, null, { signal })).data.toSorted((a, b) => {
       const aHasRank = a.rank !== undefined && a.rank !== null;
       const bHasRank = b.rank !== undefined && b.rank !== null;
 

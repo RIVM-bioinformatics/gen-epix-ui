@@ -91,7 +91,7 @@ export class CaseDbDownloadUtil {
   public static async downloadExcelTemplate(caseTypeId: string, t: TFunction<'translation', undefined>): Promise<void> {
     const queryClient = container.resolve(QueryClientService).queryClient;
     try {
-      const completeCaseType = await queryClient.fetchQuery({
+      const completeCaseType = await queryClient.query({
         queryFn: async ({ signal }) => {
           return (await container.resolve(CaseDbCaseApi).completeCaseTypesGetOne(caseTypeId, { signal })).data;
         },

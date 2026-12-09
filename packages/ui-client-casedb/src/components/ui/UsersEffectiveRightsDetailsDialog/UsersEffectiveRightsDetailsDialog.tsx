@@ -186,7 +186,7 @@ export const UsersEffectiveRightsDetailsDialog = withDialog<UsersEffectiveRights
                 {userEffectiveRight.case_type_set_ids.map((caseTypeSetId) => {
                   const caseTypeSet = caseTypeSetMapQuery.map.get(caseTypeSetId);
                   const caseTypeSetMembers = caseTypeSetMembersQuery.data.filter(x => x.case_type_set_id === caseTypeSetId);
-                  const sortedCaseTypeSetMembers = caseTypeSetMembers.sort((a, b) => {
+                  const sortedCaseTypeSetMembers = caseTypeSetMembers.toSorted((a, b) => {
                     const caseTypeA = caseTypeMapQuery.map.get(a.case_type_id);
                     const caseTypeB = caseTypeMapQuery.map.get(b.case_type_id);
                     return (caseTypeA?.name ?? '').localeCompare(caseTypeB?.name ?? '');
@@ -237,7 +237,7 @@ export const UsersEffectiveRightsDetailsDialog = withDialog<UsersEffectiveRights
                   {t`Uncategorized case types`}
                 </Link>
                 <Box sx={{ display: visibleItems.includes(`uncategorized-case-type-sets`) ? 'block' : 'none' }}>
-                  {userEffectiveRight.uncategorized_case_type_ids.sort((a, b) => {
+                  {userEffectiveRight.uncategorized_case_type_ids.toSorted((a, b) => {
                     const caseTypeA = caseTypeMapQuery.map.get(a);
                     const caseTypeB = caseTypeMapQuery.map.get(b);
                     return (caseTypeA?.name ?? '').localeCompare(caseTypeB?.name ?? '');
@@ -271,7 +271,7 @@ export const UsersEffectiveRightsDetailsDialog = withDialog<UsersEffectiveRights
                 {userEffectiveRight.read_col_set_ids.map((colSetId) => {
                   const colSet = colSetMapQuery.map.get(colSetId);
                   const colSetMembers = colSetMembersQuery.data.filter(x => x.col_set_id === colSetId);
-                  const sortedColSetMembers = colSetMembers.sort((a, b) => {
+                  const sortedColSetMembers = colSetMembers.toSorted((a, b) => {
                     const colA = colMapQuery.map.get(a.col_id);
                     const colB = colMapQuery.map.get(b.col_id);
                     const colAName = colA ? colNameFactory.getName(colA) : a.col_id;
@@ -327,7 +327,7 @@ export const UsersEffectiveRightsDetailsDialog = withDialog<UsersEffectiveRights
                   {t`Uncategorized read columns sets`}
                 </Link>
                 <Box sx={{ display: visibleItems.includes(`uncategorized-read-col-sets`) ? 'block' : 'none' }}>
-                  {userEffectiveRight.uncategorized_read_col_ids.sort((a, b) => {
+                  {userEffectiveRight.uncategorized_read_col_ids.toSorted((a, b) => {
                     const colA = colMapQuery.map.get(a);
                     const colB = colMapQuery.map.get(b);
                     const colAName = colA ? colNameFactory.getName(colA) : a;
@@ -363,7 +363,7 @@ export const UsersEffectiveRightsDetailsDialog = withDialog<UsersEffectiveRights
                 {userEffectiveRight.write_col_set_ids.map((colSetId) => {
                   const colSet = colSetMapQuery.map.get(colSetId);
                   const colSetMembers = colSetMembersQuery.data.filter(x => x.col_set_id === colSetId);
-                  const sortedColSetMembers = colSetMembers.sort((a, b) => {
+                  const sortedColSetMembers = colSetMembers.toSorted((a, b) => {
                     const colA = colMapQuery.map.get(a.col_id);
                     const colB = colMapQuery.map.get(b.col_id);
                     const colAName = colA ? colNameFactory.getName(colA) : a.col_id;
@@ -416,7 +416,7 @@ export const UsersEffectiveRightsDetailsDialog = withDialog<UsersEffectiveRights
                   {t`Uncategorized write columns sets`}
                 </Link>
                 <Box sx={{ display: visibleItems.includes(`uncategorized-write-col-sets`) ? 'block' : 'none' }}>
-                  {userEffectiveRight.uncategorized_write_col_ids.sort((a, b) => {
+                  {userEffectiveRight.uncategorized_write_col_ids.toSorted((a, b) => {
                     const colA = colMapQuery.map.get(a);
                     const colB = colMapQuery.map.get(b);
                     const colAName = colA ? colNameFactory.getName(colA) : a;
@@ -531,7 +531,7 @@ export const UsersEffectiveRightsDetailsDialog = withDialog<UsersEffectiveRights
                     {right.case_type_set_ids.map((caseTypeSetId) => {
                       const caseTypeSet = caseTypeSetMapQuery.map.get(caseTypeSetId);
                       const caseTypeSetMembers = caseTypeSetMembersQuery.data.filter(x => x.case_type_set_id === caseTypeSetId);
-                      const sortedCaseTypeSetMembers = caseTypeSetMembers.sort((a, b) => {
+                      const sortedCaseTypeSetMembers = caseTypeSetMembers.toSorted((a, b) => {
                         const caseTypeA = caseTypeMapQuery.map.get(a.case_type_id);
                         const caseTypeB = caseTypeMapQuery.map.get(b.case_type_id);
                         return (caseTypeA?.name ?? '').localeCompare(caseTypeB?.name ?? '');
@@ -580,7 +580,7 @@ export const UsersEffectiveRightsDetailsDialog = withDialog<UsersEffectiveRights
                           {t`Uncategorized case types`}
                         </Link>
                         <Box sx={{ display: visibleItems.includes(`${right.from_data_collection_id}-uncategorized`) ? 'block' : 'none' }}>
-                          {right.uncategorized_case_type_ids.sort((a, b) => {
+                          {right.uncategorized_case_type_ids.toSorted((a, b) => {
                             const caseTypeA = caseTypeMapQuery.map.get(a);
                             const caseTypeB = caseTypeMapQuery.map.get(b);
                             return (caseTypeA?.name ?? '').localeCompare(caseTypeB?.name ?? '');

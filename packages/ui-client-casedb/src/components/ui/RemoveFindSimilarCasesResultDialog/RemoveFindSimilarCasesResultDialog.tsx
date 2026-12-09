@@ -212,7 +212,7 @@ export const RemoveFindSimilarCasesResultDialog = withDialog<RemoveFindSimilarCa
       {emptyStateNotice}
       {steps.length > 0 && (
         <Stepper
-          activeStep={steps[steps.length - 1].key}
+          activeStep={steps.at(-1)?.key}
           direction={STEPPER_DIRECTION.VERTICAL}
           hideCompletedIndicator
           steps={steps}
