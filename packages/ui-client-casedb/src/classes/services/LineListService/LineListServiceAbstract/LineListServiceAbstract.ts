@@ -61,9 +61,7 @@ export abstract class LineListServiceAbstract {
         newCache[caseId] = true;
       });
       caseIdsToFetch.forEach(caseId => {
-        if (newCache[caseId] === undefined) {
-          newCache[caseId] = false;
-        }
+        newCache[caseId] ??= false;
         this.queuedCases[caseId]?.resolve(newCache[caseId]);
         delete this.queuedCases[caseId];
       });
