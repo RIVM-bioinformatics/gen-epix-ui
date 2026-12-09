@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.14.1](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-casedb-v4.14.0...ui-client-casedb-v4.14.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **casedb:** handle rejected line list range loads ([390c44f](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/390c44f65a876e69c6f4eabca8edaf353fd81ef1))
+
 ## [4.14.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-casedb-v4.13.0...ui-client-casedb-v4.14.0) (2026-12-08)
 
 
