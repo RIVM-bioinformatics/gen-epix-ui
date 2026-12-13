@@ -8,7 +8,7 @@ export default createUiLibraryViteConfig({
     'vitest-browser-react',
   ],
   entryDirectories: ['classes', 'components', 'utils'],
-  flatEntryDirectories: ['models'],
+  flatEntryDirectories: ['models', 'setup'],
   root: import.meta.dirname,
   unitTestServerDepsInline: ['@mui/material', 'react-transition-group'],
   useReactPlugin: true,
