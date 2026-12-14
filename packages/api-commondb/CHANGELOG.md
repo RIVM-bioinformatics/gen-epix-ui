@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.11.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/api-commondb-v4.10.0...api-commondb-v4.11.0) (2026-12-14)
+
+
+### Features
+
+* update dependencies to latest ([8034524](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/8034524647630a60ac1a638c12795cc3e1dfa8d8))
+
 ## [4.10.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/api-commondb-v4.9.0...api-commondb-v4.10.0) (2026-12-07)
 
 
