@@ -66,10 +66,6 @@
       "types": "./src/setup/setup.ts",
       "import": "./src/setup/setup.ts"
     },
-    "./setup/setup.test": {
-      "types": "./src/setup/setup.test.ts",
-      "import": "./src/setup/setup.test.ts"
-    },
     "./utils/DataUtil": {
       "types": "./src/utils/DataUtil/index.ts",
       "import": "./src/utils/DataUtil/index.ts"
@@ -211,10 +207,6 @@
       "./setup/setup": {
         "types": "./dist/setup/setup.d.ts",
         "import": "./dist/setup/setup.js"
-      },
-      "./setup/setup.test": {
-        "types": "./dist/setup/setup.test.d.ts",
-        "import": "./dist/setup/setup.test.js"
       },
       "./utils/DataUtil": {
         "types": "./dist/utils/DataUtil/index.d.ts",

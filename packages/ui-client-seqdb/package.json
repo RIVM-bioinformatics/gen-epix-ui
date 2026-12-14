@@ -274,10 +274,6 @@
       "types": "./src/setup/setup.ts",
       "import": "./src/setup/setup.ts"
     },
-    "./setup/setup.test": {
-      "types": "./src/setup/setup.test.ts",
-      "import": "./src/setup/setup.test.ts"
-    },
     "./theme/demoTheme": {
       "types": "./src/theme/demoTheme/index.ts",
       "import": "./src/theme/demoTheme/index.ts"
@@ -652,10 +648,6 @@
       "./setup/setup": {
         "types": "./dist/setup/setup.d.ts",
         "import": "./dist/setup/setup.js"
-      },
-      "./setup/setup.test": {
-        "types": "./dist/setup/setup.test.d.ts",
-        "import": "./dist/setup/setup.test.js"
       },
       "./theme/demoTheme": {
         "types": "./dist/theme/demoTheme/index.d.ts",
