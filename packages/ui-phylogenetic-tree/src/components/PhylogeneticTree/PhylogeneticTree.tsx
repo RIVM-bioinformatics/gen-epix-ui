@@ -40,8 +40,10 @@ export type PhylogeneticTreePathClickEvent = {
 };
 
 const DEFAULT_DIM_FN = (color: string) => lighten(color, 0.8);
+const NO_ANCHOR_GUIDES: number[] = [];
 
 export interface PhylogeneticTreeComponentTheme {
+  anchorGuideColor?: string;
   backgroundColor?: string;
   labelFont?: string;
   regularFillColorSupportLine?: string;
@@ -54,6 +56,7 @@ export interface PhylogeneticTreeComponentTheme {
 
 export type PhylogeneticTreeProps = {
   readonly ancestorDotRadius: number;
+  readonly anchorGuidesSubject?: number[];
   readonly ariaLabel: string;
   readonly collapsedLeaveNodesSubject?: Subject<string[]>;
   readonly dimFn?: (color: string) => string;
@@ -129,6 +132,7 @@ type PhylogeneticTreeAssemblyState = {
 export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
   const {
     ancestorDotRadius,
+    anchorGuidesSubject = NO_ANCHOR_GUIDES,
     ariaLabel,
     collapsedLeaveNodesSubject,
     dimFn = DEFAULT_DIM_FN,
@@ -168,6 +172,7 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
   const treeService = useMemo(() => container.resolve(TreeService), []);
   const phylogeneticTreeTheme = useMemo<PhylogeneticTreeComponentTheme>(() => ({
     ...{
+      anchorGuideColor: theme.palette.text.primary,
       backgroundColor: theme.palette.background.paper,
       labelFont: `bold 0.8rem ${theme.typography.fontFamily}`,
       regularFillColorSupportLine: theme.palette.divider,
@@ -565,6 +570,8 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
       cancelAnimationFrame(animationFrameId);
       animationFrameId = requestAnimationFrame(() => {
         treeService.drawTreeCanvas({
+          anchorGuideColor: phylogeneticTreeTheme.anchorGuideColor,
+          anchorGuidesSubject,
           backgroundColor: phylogeneticTreeTheme.backgroundColor,
           canvas: treeCanvas,
           devicePixelRatio,
@@ -643,6 +650,7 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
       cancelAnimationFrame(animationFrameId);
     };
   }, [
+    anchorGuidesSubject,
     devicePixelRatio,
     dimFn,
     getTickerMarkScale,

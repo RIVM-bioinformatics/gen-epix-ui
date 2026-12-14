@@ -102,6 +102,10 @@ export const TreeWidget = () => {
   const tree = useStore(dashboardStore, (state) => state.tree);
   const sortByField = useStore(dashboardStore, (state) => state.sortByField);
   const stratification = useStore(dashboardStore, (state) => state.stratification);
+  const cutoffDistanceForAnchor = stratification?.mode === STRATIFICATION_MODE.TREE_CUTOFF
+    ? stratification.treeCutoffDistance
+    : undefined;
+  const anchorGuidesSubject = useMemo(() => cutoffDistanceForAnchor === undefined ? [] : [cutoffDistanceForAnchor], [cutoffDistanceForAnchor]);
   const completeCaseType = useStore(dashboardStore, (state) => state.completeCaseType);
   const treeFilterNodeName = useStore(dashboardStore, (state) => state.filters.find(filter => filter instanceof TreeFilter)?.filterValue ?? null);
   const hasActiveTreeFilter = treeFilterNodeName !== null;
@@ -394,16 +398,18 @@ export const TreeWidget = () => {
     const maxDistance = Math.max(maxBranchLength, selectedCutoffDistance ?? 0);
     const integerNodeHeights = treeService.getTreeCutoffPoints(cutoffRootNode, maxBranchLength)
       .every(point => Number.isInteger(point.cutoffDistance));
+    const protocol = treeConfiguration?.geneticDistanceProtocol;
 
     treeCutoffDialogRef.current?.open({
       cutoffPoints: treeService.getTreeCutoffPoints(cutoffRootNode, maxDistance, selectedCutoffDistance),
       initialCutoffDistance: selectedCutoffDistance,
       integerNodeHeights,
+      isIntegerDistance: protocol?.seqdb_is_integer_distance,
       maxDistance,
-      maxStoredDistance: treeConfiguration?.geneticDistanceProtocol.seqdb_max_stored_distance,
+      maxStoredDistance: protocol?.seqdb_max_stored_distance,
       onApply: cutoffDistance => stratify(STRATIFICATION_MODE.TREE_CUTOFF, undefined, cutoffDistance),
     });
-  }, [maxBranchLength, newick, stratification, stratify, treeConfiguration?.geneticDistanceProtocol.seqdb_max_stored_distance, treeFilterNodeName]);
+  }, [maxBranchLength, newick, stratification, stratify, treeConfiguration?.geneticDistanceProtocol, treeFilterNodeName]);
 
   const onTreePathClick = useCallback(({ mouseEvent, pathProperties }: PhylogeneticTreePathClickEvent) => {
     setZoomInMenuItemConfig(null);
@@ -778,6 +784,7 @@ export const TreeWidget = () => {
         {!isTreeUnavailable && shouldShowTree && (
           <PhylogeneticTree
             ancestorDotRadius={treeConfig.ANCESTOR_DOT_RADIUS}
+            anchorGuidesSubject={anchorGuidesSubject}
             ariaLabel={treeCanvasAriaLabel}
             getLeafLabel={getLeafLabel}
             hasLink

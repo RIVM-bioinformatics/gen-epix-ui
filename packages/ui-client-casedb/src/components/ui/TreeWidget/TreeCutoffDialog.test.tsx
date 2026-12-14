@@ -84,6 +84,17 @@ const renderTreeCutoffDialog = async (openProps?: TreeCutoffDialogOpenProps) => 
 
 type Screen = Awaited<ReturnType<typeof renderTreeCutoffDialog>>;
 
+const renderFractionalCutoff = async (onApply: TreeCutoffDialogOpenProps['onApply']) => await renderTreeCutoffDialog({
+  cutoffPoints: [
+    { clusterCount: 2, cutoffDistance: 0 },
+    { clusterCount: 1, cutoffDistance: 0.3 },
+  ],
+  integerNodeHeights: false,
+  isIntegerDistance: false,
+  maxDistance: 0.3,
+  onApply,
+});
+
 afterEach(() => {
   activeDashboardStore?.getState().destroy();
   activeDashboardStore = undefined;
@@ -123,15 +134,8 @@ const triggerChartClick = (
   });
 };
 
-const getCutoffOptionTexts = () => Array.from(document.querySelectorAll('[role="option"]'))
-  .map((option) => {
-    const primaryLabel = option.querySelector('.MuiListItemText-primary')?.textContent?.trim();
-    const secondaryLabel = option.querySelector('.MuiListItemText-secondary')?.textContent?.trim();
-    return `${primaryLabel} ${secondaryLabel}`;
-  });
-
 describe('TreeCutoffDialog', () => {
-  it('lets the user select a cutoff and apply the tree grouping', async () => {
+  it('lets the user enter a cutoff and apply the tree grouping', async () => {
     const onApply = vi.fn();
     const screen = await renderTreeCutoffDialog({
       cutoffPoints: [
@@ -147,12 +151,54 @@ describe('TreeCutoffDialog', () => {
     await expect.element(screen.getByRole('img', { name: 'Number of clusters by cut-off distance' })).toBeVisible();
     await expect.element(screen.getByText('The cutoff distance is inclusive: a node at the selected height forms a cluster with its descendants.')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('combobox', { name: 'Cut-off distance' }).element());
-    await userEvent.click(screen.getByRole('option', { name: /^1(?:\s|$)/ }).element());
-    await userEvent.click(screen.getByRole('button', { name: 'Apply' }).element());
+    await screen.getByRole('textbox', { name: 'Cut-off distance' }).fill('1');
+    await screen.getByRole('button', { name: /^Apply/ }).click();
 
     expect(onApply).toHaveBeenCalledWith(1);
     await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('applies the cutoff when Enter is pressed in the form', async () => {
+    const onApply = vi.fn();
+    const screen = await renderTreeCutoffDialog({
+      cutoffPoints: [
+        { clusterCount: 3, cutoffDistance: 0 },
+        { clusterCount: 2, cutoffDistance: 1 },
+      ],
+      integerNodeHeights: true,
+      maxDistance: 1,
+      onApply,
+    });
+
+    await screen.getByRole('textbox', { name: 'Cut-off distance' }).fill('1');
+    await userEvent.keyboard('{Enter}');
+
+    expect(onApply).toHaveBeenCalledWith(1);
+    await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('rejects form submission when the cutoff input is missing', async () => {
+    const onApply = vi.fn();
+    const screen = await renderTreeCutoffDialog({
+      cutoffPoints: [
+        { clusterCount: 3, cutoffDistance: 0 },
+        { clusterCount: 2, cutoffDistance: 1 },
+      ],
+      integerNodeHeights: true,
+      maxDistance: 1,
+      onApply,
+    });
+    const input = screen.getByRole('textbox', { name: 'Cut-off distance' }).element();
+    const form = input.closest('form');
+    if (!form) {
+      throw new Error('Expected the cutoff field to be inside a form');
+    }
+    input.remove();
+
+    form.requestSubmit();
+
+    await expect.element(screen.getByRole('alert')).toBeVisible();
+    expect(onApply).not.toHaveBeenCalled();
   });
 
   it('disables applying when there are no cutoff points', async () => {
@@ -165,6 +211,7 @@ describe('TreeCutoffDialog', () => {
     });
 
     await expect.element(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+    await expect.element(screen.getByRole('textbox', { name: 'Cut-off distance' })).toBeDisabled();
     await expect.element(screen.getByRole('img', { name: 'Number of clusters by cut-off distance' })).toBeVisible();
     expect((await getChart(screen)).getOption()).toMatchObject({
       series: [{ data: [] }],
@@ -181,7 +228,7 @@ describe('TreeCutoffDialog', () => {
       onApply: vi.fn(),
     });
 
-    await expect.element(screen.getByRole('combobox', { name: 'Cut-off distance' })).not.toHaveTextContent('1');
+    await expect.element(screen.getByRole('textbox', { name: 'Cut-off distance' })).not.toHaveValue('1');
     await expect.element(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
   });
 
@@ -197,10 +244,10 @@ describe('TreeCutoffDialog', () => {
       onApply: vi.fn(),
     });
 
-    await expect.element(screen.getByRole('combobox', { name: 'Cut-off distance' })).toHaveTextContent(String(initialCutoffDistance));
+    await expect.element(screen.getByRole('textbox', { name: 'Cut-off distance' })).toHaveValue(String(initialCutoffDistance).replace('.', ','));
   });
 
-  it('labels the stored-distance cap as greater than or equal in the dropdown and graph', async () => {
+  it('labels the stored-distance cap in the graph', async () => {
     const screen = await renderTreeCutoffDialog({
       cutoffPoints: [
         { clusterCount: 2, cutoffDistance: 0 },
@@ -215,15 +262,7 @@ describe('TreeCutoffDialog', () => {
     });
     const chart = await getChart(screen);
 
-    await userEvent.click(screen.getByRole('combobox', { name: 'Cut-off distance' }).element());
-    expect(getCutoffOptionTexts()).toEqual([
-      '0 2 clusters',
-      '1 2 clusters',
-      '2 2 clusters',
-      '3 1 clusters',
-      '4 1 clusters',
-      '≥ 5 1 clusters',
-    ]);
+    await expect.element(screen.getByRole('textbox', { name: 'Cut-off distance' })).toHaveValue('5');
 
     const chartOption = chart.getOption() as {
       series: Array<{ markLine: { label: { formatter: string } } }>;
@@ -236,7 +275,7 @@ describe('TreeCutoffDialog', () => {
   it.each([
     {
       expectedGraphData: [[0, 4], [1, 3], [2, 3], [3, 1], [4, 1]],
-      expectedOptions: ['0 4 clusters', '1 3 clusters', '2 3 clusters', '3 1 clusters', '4 1 clusters'],
+      initialClusterCount: 4,
       integerNodeHeights: true,
       kind: 'integer',
       maxDistance: 4,
@@ -245,10 +284,13 @@ describe('TreeCutoffDialog', () => {
         { clusterCount: 3, cutoffDistance: 2 },
         { clusterCount: 1, cutoffDistance: 4 },
       ],
+      selectedClusterCount: 3,
+      selectedDistance: 1,
+      sliderKey: '{ArrowRight}',
     },
     {
       expectedGraphData: [[0, 4], [0.25, 3], [0.5, 3], [1.25, 1], [2, 1]],
-      expectedOptions: ['0 4 clusters', '0.25 3 clusters', '0.5 3 clusters', '1.25 1 clusters', '2 1 clusters'],
+      initialClusterCount: 4,
       integerNodeHeights: false,
       kind: 'fractional',
       maxDistance: 2,
@@ -257,34 +299,87 @@ describe('TreeCutoffDialog', () => {
         { clusterCount: 3, cutoffDistance: 0.5 },
         { clusterCount: 1, cutoffDistance: 2 },
       ],
+      selectedClusterCount: 1,
+      selectedDistance: 2,
+      sliderKey: '{End}',
     },
-  ])('offers intermediate cutoff options and chart values for $kind node heights', async ({
+  ])('keeps the chart fixed when selecting a cutoff for $kind node heights', async ({
     expectedGraphData,
-    expectedOptions,
+    initialClusterCount,
     integerNodeHeights,
     maxDistance,
     points,
+    selectedClusterCount,
+    selectedDistance,
+    sliderKey,
   }) => {
+    const onApply = vi.fn();
     const screen = await renderTreeCutoffDialog({
       cutoffPoints: points,
       integerNodeHeights,
+      isIntegerDistance: integerNodeHeights,
       maxDistance,
-      onApply: vi.fn(),
+      onApply,
     });
 
     const chart = await getChart(screen);
-    await userEvent.click(screen.getByRole('combobox', { name: 'Cut-off distance' }).element());
-    expect(getCutoffOptionTexts()).toEqual(expectedOptions);
-    expect(chart.getOption()).toMatchObject({
-      series: [{ data: expectedGraphData, type: 'bar' }],
+    const numberField = screen.getByRole('textbox', { name: 'Cut-off distance' });
+    const slider = screen.getByRole('slider', { name: 'Value' });
+    expect(screen.getByRole('combobox', { name: 'Cut-off distance' }).elements()).toHaveLength(0);
+    expect(chart.getDom().compareDocumentPosition(numberField.element())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    await expect.element(screen.getByText(`${initialClusterCount} clusters`)).toBeVisible();
+    const initialChart = chart.getOption();
+    expect(initialChart).toMatchObject({
+      series: [{
+        data: expectedGraphData,
+        markLine: { data: [{ xAxis: 0 }] },
+        type: integerNodeHeights ? 'bar' : 'line',
+      }],
       xAxis: [{
         axisLabel: { hideOverlap: false },
         interval: integerNodeHeights ? 1 : undefined,
       }],
     });
+
+    slider.element().focus();
+    await userEvent.keyboard(sliderKey);
+    await expect.element(numberField).toHaveValue(String(selectedDistance));
+    await expect.element(screen.getByText(`${selectedClusterCount} clusters`)).toBeVisible();
+    expect(chart.getOption()).toEqual(initialChart);
+
+    await screen.getByRole('button', { name: /^Apply/ }).click();
+    expect(onApply).toHaveBeenCalledWith(selectedDistance);
   });
 
-  it('does not offer an unrepresentable midpoint between adjacent floating-point heights', async () => {
+  it('applies an exact typed cutoff without snapping to a slider step', async () => {
+    const onApply = vi.fn();
+    const screen = await renderFractionalCutoff(onApply);
+
+    await screen.getByRole('textbox', { name: 'Cut-off distance' }).fill('0.275');
+    await userEvent.tab();
+    await expect.element(screen.getByText('1 clusters')).toBeVisible();
+    await screen.getByRole('button', { name: /^Apply/ }).click();
+
+    await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+    expect(onApply).toHaveBeenCalledWith(0.275);
+  });
+
+  it.each([
+    { expectedError: 'Should be greater or equal to 0', value: '-0.01' },
+    { expectedError: 'Should be lower or equal to 0.3', value: '0.31' },
+  ])('rejects a typed cutoff of $value outside the slider range', async ({ expectedError, value }) => {
+    const onApply = vi.fn();
+    const screen = await renderFractionalCutoff(onApply);
+
+    await screen.getByRole('textbox', { name: 'Cut-off distance' }).fill(value);
+    await userEvent.tab();
+    await screen.getByRole('button', { name: /^Apply/ }).click();
+
+    await expect.element(screen.getByText(expectedError)).toBeVisible();
+    expect(onApply).not.toHaveBeenCalled();
+  });
+
+  it('renders the fixed chart across adjacent floating-point heights', async () => {
     const adjacentDistance = 1 + Number.EPSILON;
     const screen = await renderTreeCutoffDialog({
       cutoffPoints: [
@@ -297,17 +392,30 @@ describe('TreeCutoffDialog', () => {
       onApply: vi.fn(),
     });
 
-    await userEvent.click(screen.getByRole('combobox', { name: 'Cut-off distance' }).element());
-
-    expect(getCutoffOptionTexts()).toEqual([
-      '0 3 clusters',
-      '0.5 2 clusters',
-      '1 2 clusters',
-      `${adjacentDistance} 1 clusters`,
-    ]);
+    const chart = await getChart(screen);
+    expect(chart.getOption()).toMatchObject({
+      series: [{ data: [[0, 3], [0.5, 2], [1, 2], [adjacentDistance, 1]] }],
+    });
   });
 
-  it('keeps decimal midpoint cutoffs exact in the dropdown and graph data', async () => {
+  it('keeps an out-of-range restored cutoff out of the chart data', async () => {
+    const screen = await renderTreeCutoffDialog({
+      cutoffPoints: [
+        { clusterCount: 2, cutoffDistance: 0 },
+        { clusterCount: 1, cutoffDistance: 1 },
+      ],
+      initialCutoffDistance: 1.5,
+      integerNodeHeights: true,
+      maxDistance: 1,
+      onApply: vi.fn(),
+    });
+
+    expect((await getChart(screen)).getOption()).toMatchObject({
+      series: [{ data: [[0, 2], [1, 1]] }],
+    });
+  });
+
+  it('keeps decimal midpoint data in the fixed chart', async () => {
     const screen = await renderTreeCutoffDialog({
       cutoffPoints: [
         { clusterCount: 4, cutoffDistance: 0.1 },
@@ -320,15 +428,6 @@ describe('TreeCutoffDialog', () => {
     });
     const chart = await getChart(screen);
 
-    await userEvent.click(screen.getByRole('combobox', { name: 'Cut-off distance' }).element());
-
-    expect(getCutoffOptionTexts()).toEqual([
-      '0.1 4 clusters',
-      '0.15 3 clusters',
-      '0.2 3 clusters',
-      '0.25 1 clusters',
-      '0.3 1 clusters',
-    ]);
     expect(chart.getOption()).toMatchObject({
       series: [{
         data: [[0.1, 4], [0.15, 3], [0.2, 3], [0.25, 1], [0.3, 1]],
@@ -362,9 +461,8 @@ describe('TreeCutoffDialog', () => {
 
     triggerChartClick(chart, event.data, event.value);
 
-    await expect.element(screen.getByRole('combobox', { name: 'Cut-off distance' })).toHaveTextContent(String(selectedDistance));
-    await userEvent.click(screen.getByRole('combobox', { name: 'Cut-off distance' }).element());
-    expect(getCutoffOptionTexts()).toContain(`${selectedDistance} ${selectedDistance === 1 ? '2' : '1'} clusters`);
+    await expect.element(screen.getByRole('textbox', { name: 'Cut-off distance' })).toHaveValue(String(selectedDistance).replace('.', ','));
+    await expect.element(screen.getByText(`${selectedDistance === 1 ? '2' : '1'} clusters`)).toBeVisible();
   });
 
   it('ignores malformed and out-of-range chart clicks', async () => {
@@ -385,7 +483,7 @@ describe('TreeCutoffDialog', () => {
     triggerChartClick(chart, { other: 'not a cutoff coordinate' });
     triggerChartClick(chart, [2, 1]);
 
-    await expect.element(screen.getByRole('combobox', { name: 'Cut-off distance' })).toHaveTextContent('0');
+    await expect.element(screen.getByRole('textbox', { name: 'Cut-off distance' })).toHaveValue('0');
   });
 
   it('disables applying after the selected cutoff is cleared', async () => {
@@ -399,7 +497,8 @@ describe('TreeCutoffDialog', () => {
       onApply: vi.fn(),
     });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Clear selection' }).element());
+    await screen.getByTestId('NumberField').hover();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear text field' }).element());
 
     await expect.element(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
   });

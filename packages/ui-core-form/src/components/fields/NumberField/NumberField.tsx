@@ -40,6 +40,7 @@ export type NumberFieldProps<TFieldValues extends FieldValues, TName extends Pat
   readonly min?: number;
   readonly name: TName;
   readonly onChange?: (value: number) => void;
+  readonly onSliderChange?: (value: number) => void;
   readonly placeholder?: string;
   readonly required?: boolean;
   readonly showSlider?: boolean;
@@ -58,6 +59,7 @@ export const NumberField = <TFieldValues extends FieldValues, TName extends Path
   min,
   name,
   onChange: onChangeProp,
+  onSliderChange: onSliderChangeProp,
   placeholder,
   required = false,
   showSlider = false,
@@ -175,7 +177,8 @@ export const NumberField = <TFieldValues extends FieldValues, TName extends Path
     const [value] = [sliderValue].flat();
     updateInputValue(value);
     setInternalValue(value);
-  }, [updateInputValue]);
+    onSliderChangeProp?.(value);
+  }, [onSliderChangeProp, updateInputValue]);
 
   let sliderValue = NumberUtil.parse(internalValue);
   if (Number.isNaN(sliderValue)) {
@@ -193,6 +196,7 @@ export const NumberField = <TFieldValues extends FieldValues, TName extends Path
       error={hasError}
       inputRef={inputRef}
       label={label}
+      name={name}
       onBlur={onMuiTextFieldBlur}
       placeholder={placeholder}
       slotProps={{

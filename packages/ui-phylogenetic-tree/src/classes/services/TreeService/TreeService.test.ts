@@ -2072,6 +2072,7 @@ describe('TreeService', () => {
       beginPath: vi.fn(),
       closePath: vi.fn(),
       lineTo: vi.fn(),
+      lineWidth: 1,
       moveTo: vi.fn(),
       scale: vi.fn(),
       setLineDash: vi.fn(),
@@ -2182,6 +2183,42 @@ describe('TreeService', () => {
       expect(ctx.moveTo).toHaveBeenNthCalledWith(1, 10, 40);
       expect(ctx.lineTo).toHaveBeenNthCalledWith(1, 10, 140);
     });
+
+    it('draws emphasized anchors at inclusive scale boundaries and ignores out-of-range values', () => {
+      const ctx = makeGuidesCtx();
+      const strokeStyles: string[] = [];
+      const strokeWidths: number[] = [];
+      ctx.stroke.mockImplementation(() => {
+        strokeStyles.push(ctx.strokeStyle);
+        strokeWidths.push(ctx.lineWidth);
+      });
+      const canvas = {
+        getContext: vi.fn().mockReturnValue(ctx),
+        height: 300,
+        width: 800,
+      } as unknown as HTMLCanvasElement;
+
+      treeService.drawGuides({
+        anchorGuideColor: '#222222',
+        anchorGuidesSubject: [0, 4, 10, -1, 11, Number.NaN, Number.POSITIVE_INFINITY],
+        canvas,
+        devicePixelRatio: 1,
+        geneticTreeWidth: new Decimal(10),
+        horizontalScrollPosition: 0,
+        pixelToGeneticDistanceRatio: 100,
+        regularFillColorSupportLine: REGULAR_FILL_COLOR,
+        tickerMarkScale: { geneticDistanceOfSingleLine: 0, minGeneticScaleUnit: new Decimal(0), numberOfLines: 0 },
+        treePadding: TREE_PADDING_GUIDES,
+        zoomLevel: 1,
+      });
+
+      expect(ctx.moveTo).toHaveBeenCalledTimes(3);
+      expect(ctx.moveTo).toHaveBeenNthCalledWith(1, 1010, 0);
+      expect(ctx.moveTo).toHaveBeenNthCalledWith(2, 610, 0);
+      expect(ctx.moveTo).toHaveBeenNthCalledWith(3, 10, 0);
+      expect(strokeStyles).toEqual(['#222222', '#222222', '#222222']);
+      expect(strokeWidths).toEqual([2, 2, 2]);
+    });
   });
 
   describe('drawScale', () => {
@@ -2280,6 +2317,7 @@ describe('TreeService', () => {
 
       expect(ctx.fillStyle).toBe('#111111');
     });
+
   });
 
   describe('drawTreeCanvas', () => {

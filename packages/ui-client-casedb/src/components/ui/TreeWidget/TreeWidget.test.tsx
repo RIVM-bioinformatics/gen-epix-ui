@@ -27,6 +27,7 @@ import {
   vi,
 } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import { getInstanceByDom } from 'echarts/core';
 
 import { EventBusService } from '../../../classes/services/EventBusService';
 import { DASHBOARD_COMPONENT_NAME } from '../../../constants/dashboard.constants';
@@ -91,7 +92,7 @@ const createTreeAlgorithm = (code: string, isUltrametric = false): CaseDbTreeAlg
   tree_algorithm_class_id: `tree-algorithm-class-${code}`,
 } as CaseDbTreeAlgorithm);
 
-const createTreeCompleteCaseType = (props: Partial<CaseDbCompleteCaseType['props']> = {}, isUltrametric = false): CaseDbCompleteCaseType => {
+const createTreeCompleteCaseType = (props: Partial<CaseDbCompleteCaseType['props']> = {}, isUltrametric = false, isIntegerDistance = true): CaseDbCompleteCaseType => {
   const baseCaseType = createDashboardCompleteCaseType({ props: { read_max_n_cases: 1000, read_max_tree_size: 100, ...props } });
   const dimId = baseCaseType.ordered_dim_ids[0];
   const refDimId = baseCaseType.dims[dimId].ref_dim_id;
@@ -116,7 +117,7 @@ const createTreeCompleteCaseType = (props: Partial<CaseDbCompleteCaseType['props
     id: 'gdp-snp',
     min_scale_unit: 1,
     name: SNP_PROTOCOL_NAME,
-    seqdb_is_integer_distance: true,
+    seqdb_is_integer_distance: isIntegerDistance,
     seqdb_max_stored_distance: 5,
     seqdb_seq_distance_protocol_id: 'seqdb-protocol-snp',
     seqdb_seq_distance_type: CaseDbSeqDistanceType.SNP_HAMMING,
@@ -316,10 +317,13 @@ describe('TreeWidget', () => {
     await expect.element(screen.getByRole('menuitem', { name: 'Cut tree at distance X' })).toBeDisabled();
   });
 
-  it('opens the cutoff dialog and applies the selected tree grouping', async () => {
+  it.each([
+    { chartType: 'bar', isIntegerDistance: true },
+    { chartType: 'line', isIntegerDistance: false },
+  ])('shows a $chartType chart and applies the selected tree grouping', async ({ chartType, isIntegerDistance }) => {
     const { dashboardStore, screen } = await renderTreeWidget({
       cases: THREE_CASES,
-      completeCaseType: createTreeCompleteCaseType({}, true),
+      completeCaseType: createTreeCompleteCaseType({}, true, isIntegerDistance),
       treeResponder: () => Response.json({ newick_repr: NESTED_NEWICK, protocol_id: 'gdp-snp' }),
     });
     await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
@@ -328,10 +332,15 @@ describe('TreeWidget', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Cut tree at distance X' }).element());
 
     await expect.element(screen.getByRole('dialog')).toBeVisible();
-    await expect.element(screen.getByRole('img', { name: 'Number of clusters by cut-off distance' })).toBeVisible();
-    await userEvent.click(screen.getByRole('combobox', { name: 'Cut-off distance' }).element());
-    await userEvent.click(screen.getByRole('option', { name: /^2(?:\s|$)/ }).element());
-    await userEvent.click(screen.getByRole('button', { name: 'Apply' }).element());
+    const chart = screen.getByRole('img', { name: 'Number of clusters by cut-off distance' });
+    await expect.element(chart).toBeVisible();
+    await expect.poll(() => {
+      const chartElement = chart.element().querySelector<HTMLElement>('[_echarts_instance_]');
+      return chartElement ? getInstanceByDom(chartElement)?.getOption().series : undefined;
+    }).toMatchObject([{ type: chartType }]);
+    expect(screen.getByRole('slider').elements()).toHaveLength(1);
+    await screen.getByRole('textbox', { name: 'Cut-off distance' }).fill('2');
+    await screen.getByRole('button', { name: /^Apply/ }).click();
 
     expect(dashboardStore.getState().stratification).toMatchObject({
       mode: STRATIFICATION_MODE.TREE_CUTOFF,
@@ -340,6 +349,43 @@ describe('TreeWidget', () => {
     expect(dashboardStore.getState().stratification.legendaItems.map(item => item.caseIds)).toEqual([['row-a', 'row-b']]);
     expect(dashboardStore.getState().stratification.caseIdColors).not.toHaveProperty('row-c');
     await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('does not render a separate label for the active tree cut-off', async () => {
+    const cutoffDistance = 1.25;
+    const { dashboardStore, screen } = await renderTreeWidget({
+      cases: THREE_CASES,
+      completeCaseType: createTreeCompleteCaseType({}, true, false),
+      treeResponder: () => Response.json({ newick_repr: NESTED_NEWICK, protocol_id: 'gdp-snp' }),
+    });
+    await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
+    const canvas = screen.getByRole('figure', { name: TREE_FIGURE_NAME }).element() as HTMLCanvasElement;
+    const context = canvas.getContext('2d');
+
+    if (!context) {
+      throw new Error('Expected the tree canvas to expose a 2D rendering context.');
+    }
+
+    const fillTextSpy = vi.spyOn(context, 'fillText');
+
+    try {
+      await userEvent.click(screen.getByRole('button', { name: 'Actions' }).element());
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Cut tree at distance X' }).element());
+      await screen.getByRole('textbox', { name: 'Cut-off distance' }).fill(String(cutoffDistance));
+      fillTextSpy.mockClear();
+      await screen.getByRole('button', { name: /^Apply/ }).click();
+
+      expect(dashboardStore.getState().stratification).toMatchObject({
+        mode: STRATIFICATION_MODE.TREE_CUTOFF,
+        treeCutoffDistance: cutoffDistance,
+      });
+      await vi.waitFor(() => {
+        expect(fillTextSpy).toHaveBeenCalled();
+      });
+      expect(fillTextSpy).not.toHaveBeenCalledWith(String(cutoffDistance), expect.any(Number), expect.any(Number));
+    } finally {
+      fillTextSpy.mockRestore();
+    }
   });
 
   it('labels the sequence distance cap in the cutoff menu', async () => {
@@ -359,12 +405,10 @@ describe('TreeWidget', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Actions' }).element());
     await userEvent.click(screen.getByRole('menuitem', { name: 'Cut tree at distance X' }).element());
-    await userEvent.click(screen.getByRole('combobox', { name: 'Cut-off distance' }).element());
-
-    await expect.element(screen.getByRole('option', { name: '≥ 5 1 clusters' })).toBeInTheDocument();
+    await expect.element(screen.getByRole('slider', { name: 'Value' })).toHaveAttribute('aria-valuemax', '5');
   });
 
-  it('keeps the cutoff selected and updates its options for the filtered subtree', async () => {
+  it('keeps the cutoff selected and updates the cluster count for the filtered subtree', async () => {
     const { dashboardStore, screen } = await renderTreeWidget({
       cases: FOUR_CASES,
       completeCaseType: createTreeCompleteCaseType({}, true),
@@ -374,9 +418,8 @@ describe('TreeWidget', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Actions' }).element());
     await userEvent.click(screen.getByRole('menuitem', { name: 'Cut tree at distance X' }).element());
-    await userEvent.click(screen.getByRole('combobox', { name: 'Cut-off distance' }).element());
-    await userEvent.click(screen.getByRole('option', { name: /^2(?:\s|$)/ }).element());
-    await userEvent.click(screen.getByRole('button', { name: 'Apply' }).element());
+    await screen.getByRole('textbox', { name: 'Cut-off distance' }).fill('2');
+    await screen.getByRole('button', { name: /^Apply/ }).click();
 
     expect(dashboardStore.getState().stratification).toMatchObject({
       mode: STRATIFICATION_MODE.TREE_CUTOFF,
@@ -396,11 +439,8 @@ describe('TreeWidget', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Actions' }).element());
     await userEvent.click(screen.getByRole('menuitem', { name: 'Cut tree at distance X' }).element());
 
-    await expect.element(screen.getByRole('combobox', { name: 'Cut-off distance' })).toHaveTextContent('2');
-    await userEvent.click(screen.getByRole('combobox', { name: 'Cut-off distance' }).element());
-    const cutoffOptions = Array.from(document.querySelectorAll('[role="option"]'))
-      .map(option => option.querySelector('.MuiListItemText-primary')?.textContent?.trim());
-    expect(cutoffOptions).toEqual(['0', '1', '2']);
+    await expect.element(screen.getByRole('textbox', { name: 'Cut-off distance' })).toHaveValue('2');
+    await expect.element(screen.getByText('1 clusters')).toBeVisible();
   });
 
   it('shows the loading spinner while the tree is being generated', async () => {
