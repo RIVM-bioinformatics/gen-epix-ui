@@ -41,13 +41,17 @@ export const Grouping = () => {
         label = t`Grouped by Selected rows`;
       } else if (stratification.mode === STRATIFICATION_MODE.SIMILAR_CASES) {
         label = t`Grouped by Similar cases`;
+      } else if (stratification.mode === STRATIFICATION_MODE.TREE_CUTOFF) {
+        label = stratification.treeCutoffDistance === undefined
+          ? t`Grouped by tree cutoff`
+          : t('Grouped by tree cutoff at distance {{distance}}', { distance: stratification.treeCutoffDistance });
       } else {
-        label = t('Grouped by {{fieldName}}', { fieldName: stratification.col.label });
+        label = stratification.col ? t('Grouped by {{fieldName}}', { fieldName: stratification.col.label }) : t`Grouping`;
       }
     }
 
     return produce<MenuItemData>({
-      disabled: stratifyableColumns.length === 0,
+      disabled: stratifyableColumns.length === 0 && stratification?.mode !== STRATIFICATION_MODE.TREE_CUTOFF,
       items: [
         {
           active: !stratification,
@@ -75,7 +79,7 @@ export const Grouping = () => {
         },
       ],
       label,
-      tooltip: t('Grouping allows you to group cases by a selected field. Grouping will be disabled when the maximum unique values of the selected field exceeds {{max_stratification_unique_values}}.', {
+      tooltip: t('Grouping allows you to group cases by a selected field, selection, similar cases, or a tree cutoff. Field grouping will be disabled when the maximum unique values of the selected field exceeds {{max_stratification_unique_values}}.', {
         max_stratification_unique_values: config.epi.STRATIFICATION.MAX_ALLOWED_UNIQUE_VALUES,
       }),
     }, draft => {
@@ -103,7 +107,7 @@ export const Grouping = () => {
         <NestedDropdown
           ButtonProps={{
             color: 'inherit',
-            disabled: stratifyableColumns.length === 0,
+            disabled: stratifyableColumns.length === 0 && stratification?.mode !== STRATIFICATION_MODE.TREE_CUTOFF,
             size: 'small',
             sx: {
               '& span': {

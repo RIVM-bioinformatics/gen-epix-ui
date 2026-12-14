@@ -84,7 +84,7 @@ interface DashboardStoreActions extends TableStoreActions<CaseDbCase, CaseDbComp
   setFindSimilarCasesResults: (findSimilarCasesResults: FindSimilarCasesResult[]) => Promise<void>;
   setNumVisibleAttributesInSummary: (numVisibleAttributesInSummary: number) => void;
   setPhylogeneticTreeResponse: (phylogeneticTree: CaseDbPhylogeneticTree) => void;
-  stratify: (mode: STRATIFICATION_MODE, col?: CaseDbCol) => void;
+  stratify: (mode: STRATIFICATION_MODE, col?: CaseDbCol, treeCutoffDistance?: number) => void;
   treeFilterStepOut: () => Promise<void>;
   updateWidgetData: <TData, TPartialData = Partial<TData>>(widgetName: string, data: TPartialData) => void;
   updateWidgetDataPersistable: <TData, TPartialData = Partial<TData>>(widgetName: string, data: TPartialData) => void;
@@ -302,6 +302,9 @@ export const createDashboardStore = (kwArgs: CreateDashboardStoreKwArgs) => {
                 return;
               }
             }
+            if (stratification?.mode === STRATIFICATION_MODE.TREE_CUTOFF) {
+              stratify(STRATIFICATION_MODE.TREE_CUTOFF, undefined, stratification.treeCutoffDistance);
+            }
           },
           reloadFilterData: () => {
             const { reloadFieldStratification, reloadStratifyableColumns } = get();
@@ -464,6 +467,15 @@ export const createDashboardStore = (kwArgs: CreateDashboardStoreKwArgs) => {
             reloadTree();
             reloadSortedData();
             reloadSelectedIds();
+            const { stratification } = get();
+            if (stratification?.mode === STRATIFICATION_MODE.TREE_CUTOFF) {
+              const treeConfiguration = get().getWidgetDataPersistable<TreeWidgetDataPersistable>(DASHBOARD_COMPONENT_NAME.TREE).treeConfiguration;
+              if (get().tree && treeConfiguration?.treeAlgorithm.is_ultrametric === true) {
+                get().stratify(STRATIFICATION_MODE.TREE_CUTOFF, undefined, stratification.treeCutoffDistance);
+              } else {
+                get().stratify(null);
+              }
+            }
           },
           setSelectedIds: (selectedIds: string[]) => {
             tableStoreActions.setSelectedIds(selectedIds);
@@ -478,8 +490,24 @@ export const createDashboardStore = (kwArgs: CreateDashboardStoreKwArgs) => {
             }
           },
 
-          stratify: (mode: STRATIFICATION_MODE, col?: CaseDbCol) => {
-            const { findSimilarCasesResults, selectedIds, sortedData } = get();
+          stratify: (mode: STRATIFICATION_MODE, col?: CaseDbCol, treeCutoffDistance?: number) => {
+            const { filters, findSimilarCasesResults, newick, selectedIds, sortedData } = get();
+            const treeConfiguration = get().getWidgetDataPersistable<TreeWidgetDataPersistable>(DASHBOARD_COMPONENT_NAME.TREE).treeConfiguration;
+            let treeCutoffClusters: string[][] | undefined;
+            let treeCutoffSingletonCaseIds: string[] | undefined;
+            if (mode === STRATIFICATION_MODE.TREE_CUTOFF
+              && treeConfiguration?.treeAlgorithm.is_ultrametric === true
+              && newick
+              && treeCutoffDistance !== undefined) {
+              const treeService = container.resolve(TreeService);
+              const parsedTree = NewickUtil.parse(newick);
+              const treeFilterNodeName = filters.find(filter => filter instanceof TreeFilter)?.filterValue;
+              const cutoffRootNode = treeFilterNodeName
+                ? treeService.findNewTreeRoot(parsedTree, treeFilterNodeName, 'node')
+                : parsedTree;
+              treeCutoffClusters = treeService.getTreeCutoffClusters(cutoffRootNode, treeCutoffDistance);
+              treeCutoffSingletonCaseIds = treeService.getTreeCutoffSingletonCaseIds(cutoffRootNode);
+            }
             set({
               stratification: StratificationUtil.getStratification({
                 col,
@@ -488,6 +516,9 @@ export const createDashboardStore = (kwArgs: CreateDashboardStoreKwArgs) => {
                 selectedIds,
                 similarCaseIds: findSimilarCasesResults.flatMap(result => result.similarCaseIds),
                 sortedData,
+                treeCutoffClusters,
+                treeCutoffDistance,
+                treeCutoffSingletonCaseIds,
               }),
             });
           },

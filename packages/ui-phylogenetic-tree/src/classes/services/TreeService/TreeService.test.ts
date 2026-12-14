@@ -735,6 +735,267 @@ describe('TreeService', () => {
     });
   });
 
+  describe('getTreeCutoffPoints', () => {
+    it('returns sorted cluster counts without root singleton leaves', () => {
+      const root = makeNode('root', 0, [
+        makeNode('clade-ab', 2, [makeLeaf('A', 1), makeLeaf('B', 1)]),
+        makeLeaf('C', 3),
+      ]);
+
+      expect(treeService.getTreeCutoffPoints(root, 4)).toEqual([
+        { clusterCount: 2, cutoffDistance: 0 },
+        { clusterCount: 1, cutoffDistance: 1 },
+        { clusterCount: 1, cutoffDistance: 3 },
+        { clusterCount: 1, cutoffDistance: 4 },
+      ]);
+    });
+
+    it('omits node heights above the maximum cutoff boundary', () => {
+      const root = makeNode('root', 0, [
+        makeNode('clade-ab', 2, [makeLeaf('A', 1), makeLeaf('B', 1)]),
+        makeLeaf('C', 3),
+      ]);
+
+      expect(treeService.getTreeCutoffPoints(root, 2)).toEqual([
+        { clusterCount: 2, cutoffDistance: 0 },
+        { clusterCount: 1, cutoffDistance: 1 },
+        { clusterCount: 1, cutoffDistance: 2 },
+      ]);
+    });
+
+    it('omits negative node heights', () => {
+      const root = makeNode('root', 0, [makeNode('clade-a', 0, [makeLeaf('A', -1)])]);
+
+      expect(treeService.getTreeCutoffPoints(root, 1)).toEqual([
+        { clusterCount: 1, cutoffDistance: 0 },
+        { clusterCount: 1, cutoffDistance: 1 },
+      ]);
+    });
+
+    it('includes a previously selected distance even when it is not a node height', () => {
+      const root = makeNode('root', 0, [
+        makeNode('clade-ab', 2, [makeLeaf('A', 1), makeLeaf('B', 1)]),
+        makeLeaf('C', 3),
+      ]);
+
+      expect(treeService.getTreeCutoffPoints(root, 3, 1.5)).toEqual([
+        { clusterCount: 2, cutoffDistance: 0 },
+        { clusterCount: 1, cutoffDistance: 1 },
+        { clusterCount: 1, cutoffDistance: 1.5 },
+        { clusterCount: 1, cutoffDistance: 3 },
+      ]);
+    });
+
+    it('treats a child without a branch length as zero distance', () => {
+      const root: TreeNode = {
+        children: [{ children: [{ name: 'A' }], name: 'clade-a' }],
+        name: 'root',
+      };
+
+      expect(treeService.getTreeCutoffPoints(root, 1)).toEqual([
+        { clusterCount: 1, cutoffDistance: 0 },
+        { clusterCount: 1, cutoffDistance: 1 },
+      ]);
+    });
+
+    it('returns no cutoff points when the root has only singleton leaves', () => {
+      const root = makeNode('root', 0, [makeLeaf('A'), makeLeaf('B')]);
+
+      expect(treeService.getTreeCutoffPoints(root, 1)).toEqual([]);
+    });
+
+    it('preserves fractional branch heights without floating-point drift', () => {
+      const root = makeNode('root', 0, [
+        makeNode('clade-ab', 0.1, [makeLeaf('A', 0.15), makeLeaf('B', 0.15)]),
+        makeNode('clade-cd', 0.2, [makeLeaf('C', 0.1), makeLeaf('D', 0.1)]),
+      ]);
+
+      expect(treeService.getTreeCutoffPoints(root, 0.3)).toEqual([
+        { clusterCount: 4, cutoffDistance: 0 },
+        { clusterCount: 3, cutoffDistance: 0.1 },
+        { clusterCount: 2, cutoffDistance: 0.15 },
+        { clusterCount: 1, cutoffDistance: 0.3 },
+      ]);
+      expect(treeService.getTreeCutoffClusters(root, 0.15)).toEqual([['A', 'B'], ['C', 'D']]);
+    });
+
+    it('counts internal root branches while excluding its direct singleton leaves', () => {
+      const root = makeNode('root', 0, [
+        makeNode('clade-ab', 2, [makeLeaf('A', 1), makeLeaf('B', 1)]),
+        makeNode('clade-cd', 2, [makeLeaf('C', 1), makeLeaf('D', 1)]),
+        makeLeaf('singleton', 3),
+      ]);
+
+      expect(treeService.getTreeCutoffPoints(root, 4)).toEqual([
+        { clusterCount: 4, cutoffDistance: 0 },
+        { clusterCount: 2, cutoffDistance: 1 },
+        { clusterCount: 1, cutoffDistance: 3 },
+        { clusterCount: 1, cutoffDistance: 4 },
+      ]);
+    });
+
+    it('counts a root leaf that is not a direct descendant singleton', () => {
+      expect(treeService.getTreeCutoffPoints(makeLeaf('root'), 1)).toEqual([
+        { clusterCount: 1, cutoffDistance: 0 },
+        { clusterCount: 1, cutoffDistance: 1 },
+      ]);
+    });
+
+    it('rejects an unnamed non-singleton leaf when building cutoff points', () => {
+      const root: TreeNode = {
+        children: [{ children: [{ branchLength: new Decimal(1) }], name: 'clade' }],
+        name: 'root',
+      };
+
+      expect(() => treeService.getTreeCutoffPoints(root, 1)).toThrowError('Tree leaf nodes must have a name.');
+    });
+
+    it.each([
+      { distance: -1, reason: 'negative' },
+      { distance: Number.POSITIVE_INFINITY, reason: 'infinite' },
+      { distance: Number.NaN, reason: 'not a number' },
+    ])('rejects a $reason maximum distance', ({ distance }) => {
+      expect(() => treeService.getTreeCutoffPoints(makeLeaf('A'), distance)).toThrowError('Maximum cutoff distance must be a finite non-negative number.');
+    });
+
+    it.each([
+      { maxDistance: 4, selectedDistance: -1 },
+      { maxDistance: 4, selectedDistance: Number.POSITIVE_INFINITY },
+      { maxDistance: 4, selectedDistance: Number.NaN },
+      { maxDistance: 2, selectedDistance: 3 },
+    ])('rejects selected distance $selectedDistance outside maximum $maxDistance', ({ maxDistance, selectedDistance }) => {
+      expect(() => treeService.getTreeCutoffPoints(makeLeaf('A'), maxDistance, selectedDistance)).toThrowError('Selected cutoff distance must be finite, non-negative, and no greater than the maximum distance.');
+    });
+  });
+
+  describe('getTreeNodeHeight', () => {
+    it.each([
+      { height: 0, node: makeLeaf('leaf', 5) },
+      { height: 2, node: makeNode('clade', 4, [makeLeaf('A', 1), makeLeaf('B', 2)]) },
+    ])('returns the height above descendant leaves as $height', ({ height, node }) => {
+      expect(treeService.getTreeNodeHeight(node)).toBe(height);
+    });
+
+    it('treats a leaf with an empty children array and no leaf metadata as height zero', () => {
+      const leaf: TreeNode = {
+        branchLength: new Decimal(5),
+        children: [],
+        name: 'leaf',
+      };
+
+      expect(treeService.getTreeNodeHeight(leaf)).toBe(0);
+    });
+
+    it('uses the maximum branch length for collapsed internal nodes', () => {
+      const collapsedNode: TreeNode = {
+        branchLength: new Decimal(1),
+        maxBranchLength: new Decimal(2),
+        name: 'clade-ab',
+        subTreeLeaveNames: ['A', 'B'],
+      };
+
+      expect(treeService.getTreeNodeHeight(collapsedNode)).toBe(1);
+    });
+
+    it('uses a zero branch length when collapsed node metadata omits it', () => {
+      const collapsedNode: TreeNode = {
+        maxBranchLength: new Decimal(2),
+        name: 'clade-ab',
+        subTreeLeaveNames: ['A', 'B'],
+      };
+
+      expect(treeService.getTreeNodeHeight(collapsedNode)).toBe(2);
+    });
+
+    it('rejects a collapsed internal node without maximum branch length', () => {
+      const collapsedNode: TreeNode = {
+        branchLength: new Decimal(1),
+        name: 'clade-ab',
+        subTreeLeaveNames: ['A', 'B'],
+      };
+
+      expect(() => treeService.getTreeNodeHeight(collapsedNode)).toThrowError('Collapsed tree nodes must have a maximum branch length.');
+    });
+  });
+
+  describe('getTreeCutoffClusters', () => {
+    const root = makeNode('root', 0, [
+      makeNode('clade-ab', 2, [makeLeaf('A', 1), makeLeaf('B', 1)]),
+      makeLeaf('C', 3),
+    ]);
+
+    it.each([
+      { clusters: [['A'], ['B']], cutoffDistance: 0 },
+      { clusters: [['A', 'B']], cutoffDistance: 1 },
+      { clusters: [['A', 'B']], cutoffDistance: 1.01 },
+      { clusters: [['A', 'B']], cutoffDistance: 3 },
+      { clusters: [['A', 'B']], cutoffDistance: 3.01 },
+    ])('groups nodes at or below cutoff height when distance is $cutoffDistance', ({ clusters, cutoffDistance }) => {
+      expect(treeService.getTreeCutoffClusters(root, cutoffDistance)).toEqual(clusters);
+    });
+
+    it('returns no clusters for a tree containing only root singleton leaves', () => {
+      const singletonRoot = makeNode('root', 0, [makeLeaf('A'), makeLeaf('B')]);
+
+      expect(treeService.getTreeCutoffClusters(singletonRoot, 10)).toEqual([]);
+    });
+
+    it.each([
+      { distance: -1, reason: 'negative' },
+      { distance: Number.POSITIVE_INFINITY, reason: 'infinite' },
+      { distance: Number.NaN, reason: 'not a number' },
+    ])('rejects a $reason cutoff distance', ({ distance }) => {
+      expect(() => treeService.getTreeCutoffClusters(root, distance)).toThrowError('Cutoff distance must be a finite non-negative number.');
+    });
+
+    it('rejects a leaf without a name', () => {
+      const unnamedRoot: TreeNode = {
+        branchLength: new Decimal(0),
+        children: [{ branchLength: new Decimal(1) }],
+      };
+
+      expect(() => treeService.getTreeCutoffClusters(unnamedRoot, 0)).toThrowError('Tree leaf nodes must have a name.');
+    });
+
+    it('rejects an unnamed non-singleton leaf when building cutoff clusters', () => {
+      const unnamedNestedRoot: TreeNode = {
+        children: [{ children: [{ branchLength: new Decimal(1) }], name: 'clade' }],
+        name: 'root',
+      };
+
+      expect(() => treeService.getTreeCutoffClusters(unnamedNestedRoot, 0)).toThrowError('Tree leaf nodes must have a name.');
+    });
+  });
+
+  describe('getTreeCutoffSingletonCaseIds', () => {
+    it('returns only leaf IDs that are direct children of the root', () => {
+      const singletonRoot = makeNode('root', 0, [
+        makeNode('clade-ab', 1, [makeLeaf('A'), makeLeaf('B')]),
+        makeLeaf('singleton'),
+      ]);
+
+      expect(treeService.getTreeCutoffSingletonCaseIds(singletonRoot)).toEqual(['singleton']);
+    });
+
+    it('returns an empty list when the root has no direct singleton leaves', () => {
+      const clusteredRoot = makeNode('root', 0, [makeNode('clade-ab', 1, [makeLeaf('A'), makeLeaf('B')])]);
+
+      expect(treeService.getTreeCutoffSingletonCaseIds(clusteredRoot)).toEqual([]);
+    });
+
+    it('returns an empty list when the root has no children', () => {
+      expect(treeService.getTreeCutoffSingletonCaseIds(makeLeaf('root'))).toEqual([]);
+    });
+
+    it('rejects a root singleton leaf without a name', () => {
+      const unnamedRoot: TreeNode = {
+        children: [{ branchLength: new Decimal(1) }],
+      };
+
+      expect(() => treeService.getTreeCutoffSingletonCaseIds(unnamedRoot)).toThrowError('Tree leaf nodes must have a name.');
+    });
+  });
+
   describe('findNewTreeRoot', () => {
     it("selector 'node': returns a new object — not the original node reference", () => {
       const target = { ...makeLeaf('target', 3), maxBranchLength: new Decimal(10) };

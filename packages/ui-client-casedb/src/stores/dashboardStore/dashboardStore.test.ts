@@ -112,12 +112,12 @@ const createTreeNode = (name: string): TreeNode => ({
   subTreeNames: [name],
 });
 
-const createTreeConfiguration = (): TreeConfiguration => ({
+const createTreeConfiguration = (isUltrametric = false): TreeConfiguration => ({
   col: createColumn(),
   computedId: 'tree-column',
   geneticDistanceProtocol: {} as unknown as CaseDbGeneticDistanceProtocol,
   refCol: {} as unknown as CaseDbRefCol,
-  treeAlgorithm: { code: 'NJ' } as unknown as CaseDbTreeAlgorithm,
+  treeAlgorithm: { code: 'NJ', is_ultrametric: isUltrametric } as unknown as CaseDbTreeAlgorithm,
 });
 
 const createFieldStratification = (col: CaseDbCol): Stratification => ({
@@ -492,6 +492,79 @@ describe('dashboard data and filters', () => {
     expect(getStratification.mock.calls[0]?.[0].col?.id).toBe('column-1');
   });
 
+  it('creates tree cutoff stratification from the selected ultrametric tree', () => {
+    const { store } = createDashboardHarness();
+    const treeCutoffNewick = '((case-1:1,case-2:1):1,case-3:2);';
+    store.getState().updateWidgetDataPersistable(DASHBOARD_COMPONENT_NAME.TREE, {
+      treeConfiguration: createTreeConfiguration(true),
+    });
+    store.setState({
+      newick: treeCutoffNewick,
+      sortedData: [createCase('case-1'), createCase('case-2'), createCase('case-3')],
+    });
+
+    store.getState().stratify(STRATIFICATION_MODE.TREE_CUTOFF, undefined, 1.5);
+
+    expect(store.getState().stratification).toMatchObject({
+      mode: STRATIFICATION_MODE.TREE_CUTOFF,
+      treeCutoffDistance: 1.5,
+    });
+    expect(store.getState().stratification.legendaItems.map(item => item.caseIds)).toEqual([['case-1', 'case-2']]);
+    expect(store.getState().stratification.caseIdColors).not.toHaveProperty('case-3');
+  });
+
+  it('calculates tree cutoff stratification from the active tree-filter subtree', () => {
+    const { store } = createDashboardHarness();
+    const newick = '(((case-1:1,case-2:1)clade-ab:1,case-3:2)clade-abc:1,case-4:3);';
+    store.getState().updateWidgetDataPersistable(DASHBOARD_COMPONENT_NAME.TREE, {
+      treeConfiguration: createTreeConfiguration(true),
+    });
+    store.setState({
+      newick,
+      sortedData: [createCase('case-1'), createCase('case-2'), createCase('case-3'), createCase('case-4')],
+    });
+    store.getState().filters.find(filter => filter.id === 'sequence_id').filterValue = 'clade-abc';
+
+    store.getState().stratify(STRATIFICATION_MODE.TREE_CUTOFF, undefined, 1.5);
+
+    expect(store.getState().stratification.legendaItems.map(item => item.caseIds)).toEqual([['case-1', 'case-2'], ['case-4']]);
+    expect(store.getState().stratification.legendaItems[1].rowValue.isMissing).toBe(true);
+    expect(store.getState().stratification.caseIdColors).not.toHaveProperty('case-3');
+  });
+
+  it('does not apply tree cutoff stratification when the selected algorithm is not ultrametric', () => {
+    const { store } = createDashboardHarness();
+    store.getState().updateWidgetDataPersistable(DASHBOARD_COMPONENT_NAME.TREE, {
+      treeConfiguration: createTreeConfiguration(false),
+    });
+    store.setState({
+      newick: '(case-1:1,case-2:1);',
+      sortedData: [createCase('case-1'), createCase('case-2')],
+    });
+
+    store.getState().stratify(STRATIFICATION_MODE.TREE_CUTOFF, undefined, 1);
+
+    expect(store.getState().stratification).toBeNull();
+  });
+
+  it('reapplies tree cutoff stratification to the current filtered rows', () => {
+    const { store } = createDashboardHarness();
+    store.getState().updateWidgetDataPersistable(DASHBOARD_COMPONENT_NAME.TREE, {
+      treeConfiguration: createTreeConfiguration(true),
+    });
+    store.setState({
+      newick: '((case-1:1,case-2:1):1,case-3:2);',
+      sortedData: [createCase('case-1'), createCase('case-2'), createCase('case-3')],
+    });
+    store.getState().stratify(STRATIFICATION_MODE.TREE_CUTOFF, undefined, 1.5);
+    store.setState({ sortedData: [createCase('case-1'), createCase('case-3')] });
+
+    store.getState().reloadFieldStratification();
+
+    expect(store.getState().stratification.legendaItems.map(item => item.caseIds)).toEqual([['case-1']]);
+    expect(store.getState().stratification.caseIdColors).not.toHaveProperty('case-3');
+  });
+
   it.each([
     { fallbackDistance: 10, protocolId: 'protocol-1' },
     { fallbackDistance: undefined, protocolId: null },
@@ -522,6 +595,55 @@ describe('dashboard data and filters', () => {
     expect(store.getState().sortedIds).toEqual(['case-1', 'case-2']);
     expect(store.getState().tree).toBe(sanitizedTree);
     expect(store.getState().treeResponse).toBe(sanitizedTree);
+  });
+
+  it('reapplies tree cutoff stratification after receiving a new ultrametric tree', () => {
+    const { store } = createDashboardHarness();
+    const sanitizedTree = createTreeNode('sanitized');
+    store.getState().updateWidgetDataPersistable(DASHBOARD_COMPONENT_NAME.TREE, {
+      treeConfiguration: createTreeConfiguration(true),
+    });
+    store.setState({
+      newick: 'previous-tree',
+      stratification: {
+        ...createStratification(STRATIFICATION_MODE.TREE_CUTOFF),
+        treeCutoffDistance: 1.5,
+      },
+    });
+    vi.spyOn(treeService, 'sanitizeTree').mockReturnValue(sanitizedTree);
+    vi.spyOn(treeService, 'createTreeAddresses').mockReturnValue({});
+    vi.spyOn(NewickUtil, 'getSortedNames').mockReturnValue(['case-1', 'case-2']);
+    const stratify = vi.spyOn(store.getState(), 'stratify').mockImplementation(() => undefined);
+
+    store.getState().setPhylogeneticTreeResponse({
+      newick_repr: '(case-1:1,case-2:1);',
+      protocol_id: null,
+      tree_algorithm_code: CaseDbTreeAlgorithmType.NJ,
+    });
+
+    expect(stratify).toHaveBeenCalledWith(STRATIFICATION_MODE.TREE_CUTOFF, undefined, 1.5);
+  });
+
+  it('clears tree cutoff stratification when the selected algorithm is not ultrametric', () => {
+    const { store } = createDashboardHarness();
+    store.getState().updateWidgetDataPersistable(DASHBOARD_COMPONENT_NAME.TREE, {
+      treeConfiguration: createTreeConfiguration(false),
+    });
+    store.setState({
+      newick: 'previous-tree',
+      stratification: {
+        ...createStratification(STRATIFICATION_MODE.TREE_CUTOFF),
+        treeCutoffDistance: 1.5,
+      },
+    });
+    const stratify = vi.spyOn(store.getState(), 'stratify').mockImplementation(() => undefined);
+
+    store.getState().setPhylogeneticTreeResponse({
+      newick_repr: '();',
+      tree_algorithm_code: CaseDbTreeAlgorithmType.NJ,
+    });
+
+    expect(stratify).toHaveBeenCalledWith(null);
   });
 
   it.each(['', '  ', '();'])('clears tree state for an empty tree representation %j', (newick) => {

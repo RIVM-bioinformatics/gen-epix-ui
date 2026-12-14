@@ -11,6 +11,11 @@ import type {
 } from '../../../models/tree.models';
 import { DistanceLabelUtil } from '../../../utils/DistanceLabelUtil';
 
+export type TreeCutoffPoint = {
+  clusterCount: number;
+  cutoffDistance: number;
+};
+
 type NodeAssemblyResult = {
   firstLeafY: number;
   lastLeafY: number;
@@ -974,6 +979,125 @@ export class TreeService {
     return { geneticDistanceOfSingleLine: bestCombination[1].toNumber(), minGeneticScaleUnit, numberOfLines: bestCombination[0].add(1).toNumber() };
   }
 
+  public getTreeCutoffClusters(rootNode: TreeNode, cutoffDistance: number): string[][] {
+    if (!Number.isFinite(cutoffDistance) || cutoffDistance < 0) {
+      throw new Error('Cutoff distance must be a finite non-negative number.');
+    }
+
+    const singletonCaseIds = new Set(this.getTreeCutoffSingletonCaseIds(rootNode));
+    const nodeHeights = new Map(this.getNodesWithHeights(rootNode).map(({ height, node }) => [node, height]));
+    const getLeafNames = (node: TreeNode): string[] => {
+      if (!node.children?.length) {
+        if (singletonCaseIds.has(node.name)) {
+          return [];
+        }
+        if (!node.name) {
+          throw new Error('Tree leaf nodes must have a name.');
+        }
+        return [node.name];
+      }
+      return node.children.flatMap(getLeafNames);
+    };
+    const createCluster = (node: TreeNode): string[][] => {
+      const leafNames = getLeafNames(node);
+      return leafNames.length ? [leafNames] : [];
+    };
+    const traverse = (node: TreeNode): string[][] => {
+      const height = nodeHeights.get(node);
+      if (node.children?.length && height?.lte(cutoffDistance)) {
+        return createCluster(node);
+      }
+      if (!node.children?.length) {
+        return createCluster(node);
+      }
+      return node.children.flatMap(traverse);
+    };
+
+    return traverse(rootNode);
+  }
+
+  public getTreeCutoffPoints(rootNode: TreeNode, maxDistance: number, selectedCutoffDistance?: number): TreeCutoffPoint[] {
+    if (!Number.isFinite(maxDistance) || maxDistance < 0) {
+      throw new Error('Maximum cutoff distance must be a finite non-negative number.');
+    }
+    if (selectedCutoffDistance !== undefined && (
+      !Number.isFinite(selectedCutoffDistance)
+      || selectedCutoffDistance < 0
+      || selectedCutoffDistance > maxDistance
+    )) {
+      throw new Error('Selected cutoff distance must be finite, non-negative, and no greater than the maximum distance.');
+    }
+
+    const singletonCaseIds = new Set(this.getTreeCutoffSingletonCaseIds(rootNode));
+    const nodesWithHeights = this.getNodesWithHeights(rootNode);
+    const leafCount = nodesWithHeights.reduce((count, { node }) => {
+      if (node.children?.length) {
+        return count;
+      }
+      if (!node.name) {
+        throw new Error('Tree leaf nodes must have a name.');
+      }
+      return singletonCaseIds.has(node.name) ? count : count + 1;
+    }, 0);
+    if (leafCount === 0) {
+      return [];
+    }
+
+    const maximumDistance = new Decimal(maxDistance);
+    const zeroDistance = new Decimal(0);
+    const uniqueCutoffDistances = new Map<string, Decimal>([[zeroDistance.toString(), zeroDistance]]);
+    nodesWithHeights.forEach(({ height, node }) => {
+      if (node.children?.length && height.gte(0) && height.lte(maximumDistance)) {
+        uniqueCutoffDistances.set(height.toString(), height);
+      }
+    });
+    if (selectedCutoffDistance !== undefined) {
+      const selectedDistance = new Decimal(selectedCutoffDistance);
+      uniqueCutoffDistances.set(selectedDistance.toString(), selectedDistance);
+    }
+    uniqueCutoffDistances.set(maximumDistance.toString(), maximumDistance);
+
+    return [...uniqueCutoffDistances.values()]
+      .sort((firstHeight, secondHeight) => firstHeight.comparedTo(secondHeight))
+      .map((cutoffDistance) => {
+        const clusterCount = nodesWithHeights.reduce((count, { height, node }) => {
+          const childCount = node.children?.length ?? 0;
+          const clusterChildCount = node === rootNode
+            ? (node.children ?? []).filter(child => child.children?.length).length
+            : childCount;
+          if (clusterChildCount <= 1 || !height.lte(cutoffDistance)) {
+            return count;
+          }
+          return count - clusterChildCount + 1;
+        }, leafCount);
+        return {
+          clusterCount,
+          cutoffDistance: cutoffDistance.toNumber(),
+        };
+      });
+  }
+
+  public getTreeCutoffSingletonCaseIds(rootNode: TreeNode): string[] {
+    return (rootNode.children ?? [])
+      .filter(node => !node.children?.length)
+      .map((node) => {
+        if (!node.name) {
+          throw new Error('Tree leaf nodes must have a name.');
+        }
+        return node.name;
+      });
+  }
+
+  public getTreeNodeHeight(node: TreeNode): number {
+    if (!node.children?.length && (node.subTreeLeaveNames?.length ?? 0) > 1) {
+      if (!node.maxBranchLength) {
+        throw new Error('Collapsed tree nodes must have a maximum branch length.');
+      }
+      return node.maxBranchLength.minus(node.branchLength ?? 0).toNumber();
+    }
+    return this.getNodesWithHeights(node).at(-1).height.toNumber();
+  }
+
   /**
    * Collapses zero-length internal nodes for trees with measurable distances.
    * When every leaf has zero distance, it preserves the original tree and adds
@@ -1348,7 +1472,6 @@ export class TreeService {
     });
   }
 
-
   /**
    * Iterates over each scale line position and invokes a callback with its
    * canvas X coordinate.
@@ -1379,6 +1502,7 @@ export class TreeService {
       callback(x, i, numberOfLines);
     }
   }
+
 
   private getCanvasContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
     const ctx = canvas.getContext('2d');
@@ -1437,6 +1561,19 @@ export class TreeService {
       return dimFn(color);
     }
     return color;
+  }
+
+  private getNodesWithHeights(rootNode: TreeNode): Array<{ height: Decimal; node: TreeNode }> {
+    const nodesWithHeights: Array<{ height: Decimal; node: TreeNode }> = [];
+    const calculateHeight = (node: TreeNode): Decimal => {
+      const childHeights = (node.children ?? []).map(child => calculateHeight(child).plus(child.branchLength ?? 0));
+      const height = childHeights.length ? Decimal.max(...childHeights) : new Decimal(0);
+      nodesWithHeights.push({ height, node });
+      return height;
+    };
+
+    calculateHeight(rootNode);
+    return nodesWithHeights;
   }
 
   private setPathVerticalBounds(path: Path2D, firstY: number, secondY: number): void {
