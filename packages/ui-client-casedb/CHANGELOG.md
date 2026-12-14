@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.15.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-casedb-v4.14.1...ui-client-casedb-v4.15.0) (2026-12-14)
+
+
+### Features
+
+* update dependencies to latest ([8034524](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/8034524647630a60ac1a638c12795cc3e1dfa8d8))
+
+
+### Bug Fixes
+
+* check abac for showing add to event / create new event / remove from event ([ea49b66](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/ea49b6653f71d1d8b86f69378c8b155780c51395))
+* fix vite-config factory and support windows during build ([b19e2a5](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/b19e2a51318f0ebf7c4c93479ecb472b406d8804))
+* resolve open sonarcube issues ([6caaeb9](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/6caaeb9a5a9bc2821d3bc7ddf03a6dfb02211b58))
+
 ## [4.14.1](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-casedb-v4.14.0...ui-client-casedb-v4.14.1) (2026-12-09)
 
 
