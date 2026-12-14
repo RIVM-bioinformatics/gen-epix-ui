@@ -507,6 +507,7 @@ export const TreeWidget = () => {
           </MenuItem>
           <MenuItem
             disabled={treeConfiguration?.treeAlgorithm.is_ultrametric !== true}
+            divider
             // eslint-disable-next-line @eslint-react/kit/jsx-no-bind
             onClick={() => onCutOffHereMenuItemClick(zoomInMenuItemConfig.cutoffDistance, onMenuClose)}
           >
