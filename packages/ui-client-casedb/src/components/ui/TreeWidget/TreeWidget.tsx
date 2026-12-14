@@ -638,15 +638,10 @@ export const TreeWidget = () => {
       leftIcon: <ClearIcon />,
     },
     {
-      items: [
-        {
-          callback: () => onCutTreeClick(),
-          disabled: treeConfiguration?.treeAlgorithm.is_ultrametric !== true || isTreeUnavailable || !newick || maxBranchLength === undefined,
-          label: t`Cut tree at distance X`,
-        },
-      ],
-      label: t`Actions`,
-      uppercase: true,
+      callback: () => onCutTreeClick(),
+      disabled: treeConfiguration?.treeAlgorithm.is_ultrametric !== true || isTreeUnavailable || !newick || maxBranchLength === undefined,
+      label: t`Cut tree at distance X`,
+      leftIcon: <ContentCutIcon fontSize={'small'} />,
     },
   ];
 

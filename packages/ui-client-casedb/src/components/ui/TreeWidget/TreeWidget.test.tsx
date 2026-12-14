@@ -312,9 +312,7 @@ describe('TreeWidget', () => {
     const { screen } = await renderTreeWidget();
     await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Actions' }).element());
-
-    await expect.element(screen.getByRole('menuitem', { name: 'Cut tree at distance X' })).toBeDisabled();
+    await expect.element(screen.getByRole('button', { name: 'Cut tree at distance X' })).toBeDisabled();
   });
 
   it.each([
@@ -328,8 +326,7 @@ describe('TreeWidget', () => {
     });
     await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Actions' }).element());
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Cut tree at distance X' }).element());
+    await userEvent.click(screen.getByRole('button', { name: 'Cut tree at distance X' }).element());
 
     await expect.element(screen.getByRole('dialog')).toBeVisible();
     const chart = screen.getByRole('img', { name: 'Number of clusters by cut-off distance' });
@@ -369,8 +366,7 @@ describe('TreeWidget', () => {
     const fillTextSpy = vi.spyOn(context, 'fillText');
 
     try {
-      await userEvent.click(screen.getByRole('button', { name: 'Actions' }).element());
-      await userEvent.click(screen.getByRole('menuitem', { name: 'Cut tree at distance X' }).element());
+      await userEvent.click(screen.getByRole('button', { name: 'Cut tree at distance X' }).element());
       await screen.getByRole('textbox', { name: 'Cut-off distance' }).fill(String(cutoffDistance));
       fillTextSpy.mockClear();
       await screen.getByRole('button', { name: /^Apply/ }).click();
@@ -403,8 +399,7 @@ describe('TreeWidget', () => {
     });
     await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Actions' }).element());
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Cut tree at distance X' }).element());
+    await userEvent.click(screen.getByRole('button', { name: 'Cut tree at distance X' }).element());
     await expect.element(screen.getByRole('slider', { name: 'Value' })).toHaveAttribute('aria-valuemax', '5');
   });
 
@@ -416,8 +411,7 @@ describe('TreeWidget', () => {
     });
     await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Actions' }).element());
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Cut tree at distance X' }).element());
+    await userEvent.click(screen.getByRole('button', { name: 'Cut tree at distance X' }).element());
     await screen.getByRole('textbox', { name: 'Cut-off distance' }).fill('2');
     await screen.getByRole('button', { name: /^Apply/ }).click();
 
@@ -436,8 +430,7 @@ describe('TreeWidget', () => {
     });
     expect(dashboardStore.getState().stratification.legendaItems.map(item => item.caseIds)).toEqual([['row-a', 'row-b']]);
     expect(dashboardStore.getState().stratification.caseIdColors).not.toHaveProperty('row-c');
-    await userEvent.click(screen.getByRole('button', { name: 'Actions' }).element());
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Cut tree at distance X' }).element());
+    await userEvent.click(screen.getByRole('button', { name: 'Cut tree at distance X' }).element());
 
     await expect.element(screen.getByRole('textbox', { name: 'Cut-off distance' })).toHaveValue('2');
     await expect.element(screen.getByText('1 clusters')).toBeVisible();
