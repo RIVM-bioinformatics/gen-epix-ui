@@ -299,6 +299,7 @@ describe('TreeWidget', () => {
     await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
     await expect.element(screen.getByRole('heading', { name: 'Tree' })).toBeInTheDocument();
     await expect.element(screen.getByRole('button', { name: SNP_CONFIGURATION_LABEL })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cut tree at distance X' }).element().querySelector('svg')).not.toBeNull();
     expect(requestBodies).toEqual([
       expect.objectContaining({
         case_ids: ['row-a', 'row-b'],
