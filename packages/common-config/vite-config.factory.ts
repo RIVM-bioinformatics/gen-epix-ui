@@ -107,16 +107,21 @@ const discoverEntries = (
 ): { entries: Record<string, string>; flatKeys: Set<string> } => {
   const entries: Record<string, string> = {};
   const flatKeys = new Set<string>();
-  const srcDirectory = join(root, 'src');
+  const normalizedRoot = normalizePath(root);
+  const srcDirectory = normalizePath(join(root, 'src'));
   const srcDirectoryPrefix = `${srcDirectory}/`;
-  const rootPrefix = `${root}/`;
+  const rootPrefix = `${normalizedRoot}/`;
 
   globSync(entryDirectories.map((directory) => join(srcDirectory, directory, '**', 'index.ts'))).forEach((file) => {
-    const relativeKey = dirname(file).replace(srcDirectoryPrefix, '');
-    entries[relativeKey] = `./${file.replace(rootPrefix, '')}`;
+    const normalizedFile = normalizePath(file);
+    const relativeKey = dirname(normalizedFile).replace(srcDirectoryPrefix, '');
+    entries[relativeKey] = `./${normalizedFile.replace(rootPrefix, '')}`;
   });
 
-  globSync(flatEntryDirectories.map((directory) => join(srcDirectory, directory, '*.ts')))
+  globSync(flatEntryDirectories.map((directory) => join(srcDirectory, directory, '*.ts')), {
+    exclude: ['**/*.test.ts', '**/*.spec.ts'],
+  })
+    .map(normalizePath)
     .filter((file) => !file.endsWith('/index.ts'))
     .forEach((file) => {
       const relativeKey = file.replace(srcDirectoryPrefix, '').replace(/\.ts$/, '');

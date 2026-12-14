@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.15.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-phylogenetic-tree-v3.14.0...ui-phylogenetic-tree-v3.15.0) (2026-12-14)
+
+
+### Features
+
+* update dependencies to latest ([8034524](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/8034524647630a60ac1a638c12795cc3e1dfa8d8))
+
+
+### Bug Fixes
+
+* fix optimal tick mark scale for the genetic distance axis ([ae36609](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/ae36609750a48a8af194a8fb6c37df42ac0faea2))
+
 ## [3.14.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-phylogenetic-tree-v3.13.1...ui-phylogenetic-tree-v3.14.0) (2026-12-09)
 
 

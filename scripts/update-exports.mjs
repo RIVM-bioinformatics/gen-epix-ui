@@ -9,13 +9,13 @@ import {
   globSync,
   readFileSync,
   writeFileSync,
-} from 'fs';
+} from 'node:fs';
 import {
   basename,
   dirname,
   join,
   relative,
-} from 'path';
+} from 'node:path';
 
 const pkgDir = process.cwd();
 const srcDir = join(pkgDir, 'src');
@@ -42,12 +42,19 @@ const indexBasedKeys = globSync([
 ]).map((file) => relative(srcDir, dirname(file)));
 
 // flat .ts entries: key = file path without extension
-const flatKeys = globSync([join(srcDir, 'models', '*.ts'), join(srcDir, 'constants', '*.ts'), join(srcDir, 'setup', '*.ts')])
+const flatKeys = globSync([join(srcDir, 'models', '*.ts'), join(srcDir, 'constants', '*.ts'), join(srcDir, 'setup', '*.ts')], {
+  exclude: ['**/*.test.ts', '**/*.spec.ts'],
+})
   .filter((file) => !file.endsWith('/index.ts'))
   .map((file) => relative(srcDir, file).replace(/\.ts$/, ''));
 
 const flatKeySet = new Set(flatKeys);
-const componentKeys = [...indexBasedKeys, ...flatKeys].sort();
+const componentKeys = [...indexBasedKeys, ...flatKeys].sort((left, right) => {
+  if (left === right) {
+    return 0;
+  }
+  return left < right ? -1 : 1;
+});
 
 // Check for a types declaration file matching the package name (e.g., src/@types/ui-client-common.d.ts for @gen-epix/ui-client-common)
 const pkgBaseName = basename(pkg.name.replace(/^@[^/]+\//, ''));
@@ -90,7 +97,7 @@ if (hasExportEntries) {
   };
 }
 
-const indentMatch = raw.match(/^(\s+)"/m);
+const indentMatch = raw.match(/^([ \t]+)"/m);
 const indent = indentMatch ? indentMatch[1] : '  ';
 writeFileSync(pkgPath, `${JSON.stringify(pkg, null, indent)}\n`, 'utf8');
 
