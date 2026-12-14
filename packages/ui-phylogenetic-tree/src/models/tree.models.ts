@@ -2,7 +2,7 @@ import type { Decimal } from 'decimal.js';
 
 export type TreeAssembly = {
   ancestorNodes: Array<{ nodeNames: string[]; shape: Path2D }>;
-  distanceTexts: Array<{ nodeNames: string[]; text: string; x: number; y: number }>;
+  distanceTexts: Array<{ branchWidth?: number; nodeNames: string[]; text: string; x: number; y: number }>;
   horizontalAncestorTreeLines: Array<{ isFakeDistance?: boolean; nodeNames: string[]; shape: Path2D }>;
   horizontalLinePathPropertiesMap: TreeAssemblyPathPropertiesMap;
   leafNodes: Array<{ nodeName: string; nodeNames?: string[]; shape: Path2D }>;

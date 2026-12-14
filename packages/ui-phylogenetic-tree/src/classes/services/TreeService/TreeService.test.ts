@@ -1363,9 +1363,9 @@ describe('TreeService', () => {
     });
 
     it.each([
-      { expectedDistanceTexts: ['5'], isFakeDistance: false },
-      { expectedDistanceTexts: [], isFakeDistance: true },
-    ])('uses the branch-distance label rules for a collapsed node (fake distance: $isFakeDistance)', ({ expectedDistanceTexts, isFakeDistance }) => {
+      { expectedBranchWidths: [5 * pixelToGeneticDistanceRatio], expectedDistanceTexts: ['5'], isFakeDistance: false },
+      { expectedBranchWidths: [], expectedDistanceTexts: [], isFakeDistance: true },
+    ])('uses the branch-distance label rules for a collapsed node (fake distance: $isFakeDistance)', ({ expectedBranchWidths, expectedDistanceTexts, isFakeDistance }) => {
       const collapsedGroup = makeNode('group', 5, [makeLeaf('a', 1), makeLeaf('b', 1)]);
       collapsedGroup.isFakeDistance = isFakeDistance;
       const root = makeNode('root', 0, [collapsedGroup, makeLeaf('c', 1)]);
@@ -1382,6 +1382,9 @@ describe('TreeService', () => {
       expect(asm.distanceTexts
         .filter(distanceText => distanceText.nodeNames.includes('group'))
         .map(distanceText => distanceText.text)).toEqual(expectedDistanceTexts);
+      expect(asm.distanceTexts
+        .filter(distanceText => distanceText.nodeNames.includes('group'))
+        .map(distanceText => distanceText.branchWidth)).toEqual(expectedBranchWidths);
       expect(asm.leafTreeLines[0].isFakeDistance).toBe(isFakeDistance);
     });
 
@@ -1657,8 +1660,10 @@ describe('TreeService', () => {
       expect(asm.distanceTexts).toHaveLength(2);
       expect(asm.distanceTexts[0].nodeNames).toEqual(['a']);
       expect(asm.distanceTexts[0].text).toBe('5');
+      expect(asm.distanceTexts[0].branchWidth).toBe(5 * pixelToGeneticDistanceRatio);
       expect(asm.distanceTexts[1].nodeNames).toEqual(['b']);
       expect(asm.distanceTexts[1].text).toBe('10');
+      expect(asm.distanceTexts[1].branchWidth).toBe(10 * pixelToGeneticDistanceRatio);
     });
 
     it('suppresses distance labels for branches below MINIMUM_DISTANCE_PERCENTAGE_TO_SHOW_LABEL', () => {
@@ -1762,6 +1767,7 @@ describe('TreeService', () => {
       const asm = assembleTreeForTest({ itemHeight: TABLE_ROW_HEIGHT, pixelToGeneticDistanceRatio, rootNode, treeCanvasWidth });
       const ancestorText = asm.distanceTexts.find(t => t.nodeNames.includes('inner'));
       expect(ancestorText).toBeDefined();
+      expect(ancestorText?.branchWidth).toBe(5 * pixelToGeneticDistanceRatio);
     });
 
     it('keeps the first sorted index when a leaf name appears more than once in sortedLeafNames', () => {
@@ -3490,6 +3496,39 @@ describe('TreeService', () => {
       });
       expect(ctx.fillText).toHaveBeenCalledTimes(1);
       expect(ctx.fillText).toHaveBeenCalledWith('label-a', 100, 20);
+    });
+
+    it.each([
+      { branchWidth: 9, expectedRenderCount: 0 },
+      { branchWidth: 10, expectedRenderCount: 1 },
+      { branchWidth: 11, expectedRenderCount: 1 },
+    ])('renders distance text only when its measured width fits a $branchWidth px branch', ({ branchWidth, expectedRenderCount }) => {
+      const { ctx } = makeTrackedCtx();
+      const assembly = makeAssembly();
+      assembly.distanceTexts = [{ branchWidth, nodeNames: ['a'], text: 'x', x: 100, y: 20 }];
+      treeService.drawTree({
+        canvas: makeCanvas(ctx),
+        devicePixelRatio: 1,
+        dimFn: makeDimFn(),
+        highlightedNodeNames: ['a'],
+        horizontalScrollPosition: 0,
+        isLinked: false,
+        itemHeight: 30,
+        labelFont: TREE_FONT,
+        nodeNameColors: null,
+        range: { endIndex: 0, startIndex: 0 },
+        shouldShowDistances: true,
+        shouldShowSupportLinesWhenUnlinked: false,
+        supportLineColorLinked: TREE_COLOR,
+        supportLineColorUnlinked: DIM_COLOR,
+        treeAssembly: assembly,
+        treeColor: TREE_COLOR,
+        verticalScrollPosition: 0,
+        zoomLevel: 1,
+      });
+
+      expect(ctx.measureText).toHaveBeenCalledWith('x');
+      expect(ctx.fillText).toHaveBeenCalledTimes(expectedRenderCount);
     });
 
     it('does not call fillText for node labels when shouldShowLeafLabels is false', () => {

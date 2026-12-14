@@ -446,15 +446,16 @@ export class TreeService {
         return;
       }
 
-      treeAssembly.distanceTexts.forEach(({ nodeNames, text, x, y }) => {
+      treeAssembly.distanceTexts.forEach(({ branchWidth, nodeNames, text, x, y }) => {
         if (!isTextVisible(y)) {
           return;
         }
         const isHighlighted = nodeNames.some(nodeName => highlightedNodeNamesSet.has(nodeName));
-        if (isHighlighted) {
-          ctx.fillStyle = treeColor;
-          ctx.fillText(text, x, y);
+        if (!isHighlighted || (branchWidth !== undefined && ctx.measureText(text).width > branchWidth)) {
+          return;
         }
+        ctx.fillStyle = treeColor;
+        ctx.fillText(text, x, y);
       });
     };
     const drawLeafLabels = () => {
@@ -1222,7 +1223,7 @@ export class TreeService {
 
     // add distance text
     if (label) {
-      treeAssemblyContext.treeAssembly.distanceTexts.push({ nodeNames: [node.name, ...nodeNames], text: label, x: (ancestorXPxStart + ancestorXPxEnd) / 2, y: ancestorYPx + 12 });
+      treeAssemblyContext.treeAssembly.distanceTexts.push({ branchWidth: Math.abs(ancestorXPxEnd - ancestorXPxStart), nodeNames: [node.name, ...nodeNames], text: label, x: (ancestorXPxStart + ancestorXPxEnd) / 2, y: ancestorYPx + 12 });
     }
 
     if (node.children.every(child => (child.branchLength?.toNumber() ?? 0) > 0)) {
@@ -1271,7 +1272,7 @@ export class TreeService {
     });
 
     if (distanceLabel) {
-      treeAssemblyContext.treeAssembly.distanceTexts.push({ nodeNames, text: distanceLabel, x: (branchStartX + branchEndX) / 2, y: nodeY + 12 });
+      treeAssemblyContext.treeAssembly.distanceTexts.push({ branchWidth: Math.abs(branchEndX - branchStartX), nodeNames, text: distanceLabel, x: (branchStartX + branchEndX) / 2, y: nodeY + 12 });
     }
 
     const dotRadius = Math.max(
@@ -1378,7 +1379,7 @@ export class TreeService {
 
     // add distance text
     if (distanceLabel) {
-      treeAssemblyContext.treeAssembly.distanceTexts.push({ nodeNames: [node.name], text: distanceLabel, x: (leafXPxStart + leafXPxEnd) / 2, y: leafYPx + 12 });
+      treeAssemblyContext.treeAssembly.distanceTexts.push({ branchWidth: Math.abs(leafXPxEnd - leafXPxStart), nodeNames: [node.name], text: distanceLabel, x: (leafXPxStart + leafXPxEnd) / 2, y: leafYPx + 12 });
     }
     // add node label
     treeAssemblyContext.treeAssembly.nodeLabels.push({ nodeName: node.name, x: Math.max(leafXPxEnd, leafXPxStart) + (treeAssemblyContext.leafDotRadius * 2), y: leafYPx });
