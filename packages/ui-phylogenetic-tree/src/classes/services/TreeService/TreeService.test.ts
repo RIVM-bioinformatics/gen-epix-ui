@@ -735,6 +735,267 @@ describe('TreeService', () => {
     });
   });
 
+  describe('getTreeCutoffPoints', () => {
+    it('returns sorted cluster counts without root singleton leaves', () => {
+      const root = makeNode('root', 0, [
+        makeNode('clade-ab', 2, [makeLeaf('A', 1), makeLeaf('B', 1)]),
+        makeLeaf('C', 3),
+      ]);
+
+      expect(treeService.getTreeCutoffPoints(root, 4)).toEqual([
+        { clusterCount: 2, cutoffDistance: 0 },
+        { clusterCount: 1, cutoffDistance: 1 },
+        { clusterCount: 1, cutoffDistance: 3 },
+        { clusterCount: 1, cutoffDistance: 4 },
+      ]);
+    });
+
+    it('omits node heights above the maximum cutoff boundary', () => {
+      const root = makeNode('root', 0, [
+        makeNode('clade-ab', 2, [makeLeaf('A', 1), makeLeaf('B', 1)]),
+        makeLeaf('C', 3),
+      ]);
+
+      expect(treeService.getTreeCutoffPoints(root, 2)).toEqual([
+        { clusterCount: 2, cutoffDistance: 0 },
+        { clusterCount: 1, cutoffDistance: 1 },
+        { clusterCount: 1, cutoffDistance: 2 },
+      ]);
+    });
+
+    it('omits negative node heights', () => {
+      const root = makeNode('root', 0, [makeNode('clade-a', 0, [makeLeaf('A', -1)])]);
+
+      expect(treeService.getTreeCutoffPoints(root, 1)).toEqual([
+        { clusterCount: 1, cutoffDistance: 0 },
+        { clusterCount: 1, cutoffDistance: 1 },
+      ]);
+    });
+
+    it('includes a previously selected distance even when it is not a node height', () => {
+      const root = makeNode('root', 0, [
+        makeNode('clade-ab', 2, [makeLeaf('A', 1), makeLeaf('B', 1)]),
+        makeLeaf('C', 3),
+      ]);
+
+      expect(treeService.getTreeCutoffPoints(root, 3, 1.5)).toEqual([
+        { clusterCount: 2, cutoffDistance: 0 },
+        { clusterCount: 1, cutoffDistance: 1 },
+        { clusterCount: 1, cutoffDistance: 1.5 },
+        { clusterCount: 1, cutoffDistance: 3 },
+      ]);
+    });
+
+    it('treats a child without a branch length as zero distance', () => {
+      const root: TreeNode = {
+        children: [{ children: [{ name: 'A' }], name: 'clade-a' }],
+        name: 'root',
+      };
+
+      expect(treeService.getTreeCutoffPoints(root, 1)).toEqual([
+        { clusterCount: 1, cutoffDistance: 0 },
+        { clusterCount: 1, cutoffDistance: 1 },
+      ]);
+    });
+
+    it('returns no cutoff points when the root has only singleton leaves', () => {
+      const root = makeNode('root', 0, [makeLeaf('A'), makeLeaf('B')]);
+
+      expect(treeService.getTreeCutoffPoints(root, 1)).toEqual([]);
+    });
+
+    it('preserves fractional branch heights without floating-point drift', () => {
+      const root = makeNode('root', 0, [
+        makeNode('clade-ab', 0.1, [makeLeaf('A', 0.15), makeLeaf('B', 0.15)]),
+        makeNode('clade-cd', 0.2, [makeLeaf('C', 0.1), makeLeaf('D', 0.1)]),
+      ]);
+
+      expect(treeService.getTreeCutoffPoints(root, 0.3)).toEqual([
+        { clusterCount: 4, cutoffDistance: 0 },
+        { clusterCount: 3, cutoffDistance: 0.1 },
+        { clusterCount: 2, cutoffDistance: 0.15 },
+        { clusterCount: 1, cutoffDistance: 0.3 },
+      ]);
+      expect(treeService.getTreeCutoffClusters(root, 0.15)).toEqual([['A', 'B'], ['C', 'D']]);
+    });
+
+    it('counts internal root branches while excluding its direct singleton leaves', () => {
+      const root = makeNode('root', 0, [
+        makeNode('clade-ab', 2, [makeLeaf('A', 1), makeLeaf('B', 1)]),
+        makeNode('clade-cd', 2, [makeLeaf('C', 1), makeLeaf('D', 1)]),
+        makeLeaf('singleton', 3),
+      ]);
+
+      expect(treeService.getTreeCutoffPoints(root, 4)).toEqual([
+        { clusterCount: 4, cutoffDistance: 0 },
+        { clusterCount: 2, cutoffDistance: 1 },
+        { clusterCount: 1, cutoffDistance: 3 },
+        { clusterCount: 1, cutoffDistance: 4 },
+      ]);
+    });
+
+    it('counts a root leaf that is not a direct descendant singleton', () => {
+      expect(treeService.getTreeCutoffPoints(makeLeaf('root'), 1)).toEqual([
+        { clusterCount: 1, cutoffDistance: 0 },
+        { clusterCount: 1, cutoffDistance: 1 },
+      ]);
+    });
+
+    it('rejects an unnamed non-singleton leaf when building cutoff points', () => {
+      const root: TreeNode = {
+        children: [{ children: [{ branchLength: new Decimal(1) }], name: 'clade' }],
+        name: 'root',
+      };
+
+      expect(() => treeService.getTreeCutoffPoints(root, 1)).toThrowError('Tree leaf nodes must have a name.');
+    });
+
+    it.each([
+      { distance: -1, reason: 'negative' },
+      { distance: Number.POSITIVE_INFINITY, reason: 'infinite' },
+      { distance: Number.NaN, reason: 'not a number' },
+    ])('rejects a $reason maximum distance', ({ distance }) => {
+      expect(() => treeService.getTreeCutoffPoints(makeLeaf('A'), distance)).toThrowError('Maximum cutoff distance must be a finite non-negative number.');
+    });
+
+    it.each([
+      { maxDistance: 4, selectedDistance: -1 },
+      { maxDistance: 4, selectedDistance: Number.POSITIVE_INFINITY },
+      { maxDistance: 4, selectedDistance: Number.NaN },
+      { maxDistance: 2, selectedDistance: 3 },
+    ])('rejects selected distance $selectedDistance outside maximum $maxDistance', ({ maxDistance, selectedDistance }) => {
+      expect(() => treeService.getTreeCutoffPoints(makeLeaf('A'), maxDistance, selectedDistance)).toThrowError('Selected cutoff distance must be finite, non-negative, and no greater than the maximum distance.');
+    });
+  });
+
+  describe('getTreeNodeHeight', () => {
+    it.each([
+      { height: 0, node: makeLeaf('leaf', 5) },
+      { height: 2, node: makeNode('clade', 4, [makeLeaf('A', 1), makeLeaf('B', 2)]) },
+    ])('returns the height above descendant leaves as $height', ({ height, node }) => {
+      expect(treeService.getTreeNodeHeight(node)).toBe(height);
+    });
+
+    it('treats a leaf with an empty children array and no leaf metadata as height zero', () => {
+      const leaf: TreeNode = {
+        branchLength: new Decimal(5),
+        children: [],
+        name: 'leaf',
+      };
+
+      expect(treeService.getTreeNodeHeight(leaf)).toBe(0);
+    });
+
+    it('uses the maximum branch length for collapsed internal nodes', () => {
+      const collapsedNode: TreeNode = {
+        branchLength: new Decimal(1),
+        maxBranchLength: new Decimal(2),
+        name: 'clade-ab',
+        subTreeLeaveNames: ['A', 'B'],
+      };
+
+      expect(treeService.getTreeNodeHeight(collapsedNode)).toBe(1);
+    });
+
+    it('uses a zero branch length when collapsed node metadata omits it', () => {
+      const collapsedNode: TreeNode = {
+        maxBranchLength: new Decimal(2),
+        name: 'clade-ab',
+        subTreeLeaveNames: ['A', 'B'],
+      };
+
+      expect(treeService.getTreeNodeHeight(collapsedNode)).toBe(2);
+    });
+
+    it('rejects a collapsed internal node without maximum branch length', () => {
+      const collapsedNode: TreeNode = {
+        branchLength: new Decimal(1),
+        name: 'clade-ab',
+        subTreeLeaveNames: ['A', 'B'],
+      };
+
+      expect(() => treeService.getTreeNodeHeight(collapsedNode)).toThrowError('Collapsed tree nodes must have a maximum branch length.');
+    });
+  });
+
+  describe('getTreeCutoffClusters', () => {
+    const root = makeNode('root', 0, [
+      makeNode('clade-ab', 2, [makeLeaf('A', 1), makeLeaf('B', 1)]),
+      makeLeaf('C', 3),
+    ]);
+
+    it.each([
+      { clusters: [['A'], ['B']], cutoffDistance: 0 },
+      { clusters: [['A', 'B']], cutoffDistance: 1 },
+      { clusters: [['A', 'B']], cutoffDistance: 1.01 },
+      { clusters: [['A', 'B']], cutoffDistance: 3 },
+      { clusters: [['A', 'B']], cutoffDistance: 3.01 },
+    ])('groups nodes at or below cutoff height when distance is $cutoffDistance', ({ clusters, cutoffDistance }) => {
+      expect(treeService.getTreeCutoffClusters(root, cutoffDistance)).toEqual(clusters);
+    });
+
+    it('returns no clusters for a tree containing only root singleton leaves', () => {
+      const singletonRoot = makeNode('root', 0, [makeLeaf('A'), makeLeaf('B')]);
+
+      expect(treeService.getTreeCutoffClusters(singletonRoot, 10)).toEqual([]);
+    });
+
+    it.each([
+      { distance: -1, reason: 'negative' },
+      { distance: Number.POSITIVE_INFINITY, reason: 'infinite' },
+      { distance: Number.NaN, reason: 'not a number' },
+    ])('rejects a $reason cutoff distance', ({ distance }) => {
+      expect(() => treeService.getTreeCutoffClusters(root, distance)).toThrowError('Cutoff distance must be a finite non-negative number.');
+    });
+
+    it('rejects a leaf without a name', () => {
+      const unnamedRoot: TreeNode = {
+        branchLength: new Decimal(0),
+        children: [{ branchLength: new Decimal(1) }],
+      };
+
+      expect(() => treeService.getTreeCutoffClusters(unnamedRoot, 0)).toThrowError('Tree leaf nodes must have a name.');
+    });
+
+    it('rejects an unnamed non-singleton leaf when building cutoff clusters', () => {
+      const unnamedNestedRoot: TreeNode = {
+        children: [{ children: [{ branchLength: new Decimal(1) }], name: 'clade' }],
+        name: 'root',
+      };
+
+      expect(() => treeService.getTreeCutoffClusters(unnamedNestedRoot, 0)).toThrowError('Tree leaf nodes must have a name.');
+    });
+  });
+
+  describe('getTreeCutoffSingletonCaseIds', () => {
+    it('returns only leaf IDs that are direct children of the root', () => {
+      const singletonRoot = makeNode('root', 0, [
+        makeNode('clade-ab', 1, [makeLeaf('A'), makeLeaf('B')]),
+        makeLeaf('singleton'),
+      ]);
+
+      expect(treeService.getTreeCutoffSingletonCaseIds(singletonRoot)).toEqual(['singleton']);
+    });
+
+    it('returns an empty list when the root has no direct singleton leaves', () => {
+      const clusteredRoot = makeNode('root', 0, [makeNode('clade-ab', 1, [makeLeaf('A'), makeLeaf('B')])]);
+
+      expect(treeService.getTreeCutoffSingletonCaseIds(clusteredRoot)).toEqual([]);
+    });
+
+    it('returns an empty list when the root has no children', () => {
+      expect(treeService.getTreeCutoffSingletonCaseIds(makeLeaf('root'))).toEqual([]);
+    });
+
+    it('rejects a root singleton leaf without a name', () => {
+      const unnamedRoot: TreeNode = {
+        children: [{ branchLength: new Decimal(1) }],
+      };
+
+      expect(() => treeService.getTreeCutoffSingletonCaseIds(unnamedRoot)).toThrowError('Tree leaf nodes must have a name.');
+    });
+  });
+
   describe('findNewTreeRoot', () => {
     it("selector 'node': returns a new object — not the original node reference", () => {
       const target = { ...makeLeaf('target', 3), maxBranchLength: new Decimal(10) };
@@ -1102,9 +1363,9 @@ describe('TreeService', () => {
     });
 
     it.each([
-      { expectedDistanceTexts: ['5'], isFakeDistance: false },
-      { expectedDistanceTexts: [], isFakeDistance: true },
-    ])('uses the branch-distance label rules for a collapsed node (fake distance: $isFakeDistance)', ({ expectedDistanceTexts, isFakeDistance }) => {
+      { expectedBranchWidths: [5 * pixelToGeneticDistanceRatio], expectedDistanceTexts: ['5'], isFakeDistance: false },
+      { expectedBranchWidths: [], expectedDistanceTexts: [], isFakeDistance: true },
+    ])('uses the branch-distance label rules for a collapsed node (fake distance: $isFakeDistance)', ({ expectedBranchWidths, expectedDistanceTexts, isFakeDistance }) => {
       const collapsedGroup = makeNode('group', 5, [makeLeaf('a', 1), makeLeaf('b', 1)]);
       collapsedGroup.isFakeDistance = isFakeDistance;
       const root = makeNode('root', 0, [collapsedGroup, makeLeaf('c', 1)]);
@@ -1121,6 +1382,9 @@ describe('TreeService', () => {
       expect(asm.distanceTexts
         .filter(distanceText => distanceText.nodeNames.includes('group'))
         .map(distanceText => distanceText.text)).toEqual(expectedDistanceTexts);
+      expect(asm.distanceTexts
+        .filter(distanceText => distanceText.nodeNames.includes('group'))
+        .map(distanceText => distanceText.branchWidth)).toEqual(expectedBranchWidths);
       expect(asm.leafTreeLines[0].isFakeDistance).toBe(isFakeDistance);
     });
 
@@ -1396,8 +1660,10 @@ describe('TreeService', () => {
       expect(asm.distanceTexts).toHaveLength(2);
       expect(asm.distanceTexts[0].nodeNames).toEqual(['a']);
       expect(asm.distanceTexts[0].text).toBe('5');
+      expect(asm.distanceTexts[0].branchWidth).toBe(5 * pixelToGeneticDistanceRatio);
       expect(asm.distanceTexts[1].nodeNames).toEqual(['b']);
       expect(asm.distanceTexts[1].text).toBe('10');
+      expect(asm.distanceTexts[1].branchWidth).toBe(10 * pixelToGeneticDistanceRatio);
     });
 
     it('suppresses distance labels for branches below MINIMUM_DISTANCE_PERCENTAGE_TO_SHOW_LABEL', () => {
@@ -1501,6 +1767,7 @@ describe('TreeService', () => {
       const asm = assembleTreeForTest({ itemHeight: TABLE_ROW_HEIGHT, pixelToGeneticDistanceRatio, rootNode, treeCanvasWidth });
       const ancestorText = asm.distanceTexts.find(t => t.nodeNames.includes('inner'));
       expect(ancestorText).toBeDefined();
+      expect(ancestorText?.branchWidth).toBe(5 * pixelToGeneticDistanceRatio);
     });
 
     it('keeps the first sorted index when a leaf name appears more than once in sortedLeafNames', () => {
@@ -1805,6 +2072,7 @@ describe('TreeService', () => {
       beginPath: vi.fn(),
       closePath: vi.fn(),
       lineTo: vi.fn(),
+      lineWidth: 1,
       moveTo: vi.fn(),
       scale: vi.fn(),
       setLineDash: vi.fn(),
@@ -1915,6 +2183,42 @@ describe('TreeService', () => {
       expect(ctx.moveTo).toHaveBeenNthCalledWith(1, 10, 40);
       expect(ctx.lineTo).toHaveBeenNthCalledWith(1, 10, 140);
     });
+
+    it('draws emphasized anchors at inclusive scale boundaries and ignores out-of-range values', () => {
+      const ctx = makeGuidesCtx();
+      const strokeStyles: string[] = [];
+      const strokeWidths: number[] = [];
+      ctx.stroke.mockImplementation(() => {
+        strokeStyles.push(ctx.strokeStyle);
+        strokeWidths.push(ctx.lineWidth);
+      });
+      const canvas = {
+        getContext: vi.fn().mockReturnValue(ctx),
+        height: 300,
+        width: 800,
+      } as unknown as HTMLCanvasElement;
+
+      treeService.drawGuides({
+        anchorGuideColor: '#222222',
+        anchorGuides: [0, 4, 10, -1, 11, Number.NaN, Number.POSITIVE_INFINITY],
+        canvas,
+        devicePixelRatio: 1,
+        geneticTreeWidth: new Decimal(10),
+        horizontalScrollPosition: 0,
+        pixelToGeneticDistanceRatio: 100,
+        regularFillColorSupportLine: REGULAR_FILL_COLOR,
+        tickerMarkScale: { geneticDistanceOfSingleLine: 0, minGeneticScaleUnit: new Decimal(0), numberOfLines: 0 },
+        treePadding: TREE_PADDING_GUIDES,
+        zoomLevel: 1,
+      });
+
+      expect(ctx.moveTo).toHaveBeenCalledTimes(3);
+      expect(ctx.moveTo).toHaveBeenNthCalledWith(1, 1010, 0);
+      expect(ctx.moveTo).toHaveBeenNthCalledWith(2, 610, 0);
+      expect(ctx.moveTo).toHaveBeenNthCalledWith(3, 10, 0);
+      expect(strokeStyles).toEqual(['#222222', '#222222', '#222222']);
+      expect(strokeWidths).toEqual([2, 2, 2]);
+    });
   });
 
   describe('drawScale', () => {
@@ -2013,6 +2317,7 @@ describe('TreeService', () => {
 
       expect(ctx.fillStyle).toBe('#111111');
     });
+
   });
 
   describe('drawTreeCanvas', () => {
@@ -3229,6 +3534,39 @@ describe('TreeService', () => {
       });
       expect(ctx.fillText).toHaveBeenCalledTimes(1);
       expect(ctx.fillText).toHaveBeenCalledWith('label-a', 100, 20);
+    });
+
+    it.each([
+      { branchWidth: 9, expectedRenderCount: 0 },
+      { branchWidth: 10, expectedRenderCount: 1 },
+      { branchWidth: 11, expectedRenderCount: 1 },
+    ])('renders distance text only when its measured width fits a $branchWidth px branch', ({ branchWidth, expectedRenderCount }) => {
+      const { ctx } = makeTrackedCtx();
+      const assembly = makeAssembly();
+      assembly.distanceTexts = [{ branchWidth, nodeNames: ['a'], text: 'x', x: 100, y: 20 }];
+      treeService.drawTree({
+        canvas: makeCanvas(ctx),
+        devicePixelRatio: 1,
+        dimFn: makeDimFn(),
+        highlightedNodeNames: ['a'],
+        horizontalScrollPosition: 0,
+        isLinked: false,
+        itemHeight: 30,
+        labelFont: TREE_FONT,
+        nodeNameColors: null,
+        range: { endIndex: 0, startIndex: 0 },
+        shouldShowDistances: true,
+        shouldShowSupportLinesWhenUnlinked: false,
+        supportLineColorLinked: TREE_COLOR,
+        supportLineColorUnlinked: DIM_COLOR,
+        treeAssembly: assembly,
+        treeColor: TREE_COLOR,
+        verticalScrollPosition: 0,
+        zoomLevel: 1,
+      });
+
+      expect(ctx.measureText).toHaveBeenCalledWith('x');
+      expect(ctx.fillText).toHaveBeenCalledTimes(expectedRenderCount);
     });
 
     it('does not call fillText for node labels when shouldShowLeafLabels is false', () => {

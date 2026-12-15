@@ -12,6 +12,7 @@ import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/
 import { container } from 'tsyringe';
 
 import type { CaseDbConfig } from '../../../models/config.models';
+import { STRATIFICATION_MODE } from '../../../models/stratification.models';
 import { DashboardStoreContext } from '../../../stores/dashboardStore/dashboardStoreContext';
 import { createDashboardStore } from '../../../stores/dashboardStore/dashboardStore';
 import {
@@ -199,5 +200,43 @@ describe('Grouping', () => {
 
     await expect.element(screen.getByText(GROUPING_LABEL, { exact: true })).toBeInTheDocument();
     expect(dashboardStore.getState().stratification).toBeNull();
+  });
+
+  it.each([
+    { expectedLabel: 'Grouped by tree cutoff at distance 2', treeCutoffDistance: 2 },
+    { expectedLabel: 'Grouped by tree cutoff', treeCutoffDistance: undefined },
+  ])('shows $expectedLabel and lets the user clear the tree cutoff grouping', async ({ expectedLabel, treeCutoffDistance }) => {
+    const { dashboardStore, screen } = await renderGrouping();
+    dashboardStore.setState({
+      stratification: {
+        caseIdColors: {},
+        colorForIsMissing: '#000000',
+        legendaItems: [],
+        mode: STRATIFICATION_MODE.TREE_CUTOFF,
+        treeCutoffDistance,
+      },
+      stratifyableColumns: [],
+    });
+
+    await expect.element(screen.getByText(expectedLabel, { exact: true })).toBeInTheDocument();
+    await expect.element(screen.getByRole('button')).toBeEnabled();
+    await screen.getByText(expectedLabel, { exact: true }).click();
+    await screen.getByRole('menuitem', { exact: true, name: 'None' }).click();
+
+    expect(dashboardStore.getState().stratification).toBeNull();
+  });
+
+  it('falls back to the default label when field stratification has no column', async () => {
+    const { dashboardStore, screen } = await renderGrouping();
+    dashboardStore.setState({
+      stratification: {
+        caseIdColors: {},
+        colorForIsMissing: '#000000',
+        legendaItems: [],
+        mode: STRATIFICATION_MODE.FIELD,
+      },
+    });
+
+    await expect.element(screen.getByText(GROUPING_LABEL, { exact: true })).toBeInTheDocument();
   });
 });

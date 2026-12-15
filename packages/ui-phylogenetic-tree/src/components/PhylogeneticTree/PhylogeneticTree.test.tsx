@@ -32,6 +32,7 @@ import type {
 import { PhylogeneticTree } from './PhylogeneticTree';
 
 const ANCESTOR_DOT_RADIUS = 3;
+const ANCHOR_GUIDE_COLOR = '#b00020';
 const BACKGROUND_COLOR = '#fff';
 const DEFAULT_HEIGHT = 320;
 const DEFAULT_ITEM_HEIGHT = 32;
@@ -63,6 +64,7 @@ const TREE_THEME = createTheme({
   components: {
     // eslint-disable-next-line @typescript-eslint/naming-convention
     GenEpixUiPhylogeneticTree: {
+      anchorGuideColor: ANCHOR_GUIDE_COLOR,
       backgroundColor: BACKGROUND_COLOR,
       labelFont: undefined,
       regularFillColorSupportLine: REGULAR_FILL_COLOR_SUPPORT_LINE,
@@ -82,6 +84,7 @@ afterEach(() => {
 let ariaLabelCounter = 0;
 
 type RenderTreeOptions = {
+  anchorGuides?: number[];
   collapsedLeaveNodesSubject?: Subject<string[]>;
   dimFn?: ((color: string) => string) | undefined;
   externalScrollSubject?: Subject<PhylogeneticTreeScrollSubjectValue>;
@@ -362,6 +365,7 @@ const createTreeElement = (options: ResolvedRenderTreeOptions) => {
       >
         <PhylogeneticTree
           ancestorDotRadius={ANCESTOR_DOT_RADIUS}
+          anchorGuides={options.anchorGuides}
           ariaLabel={options.ariaLabel}
           collapsedLeaveNodesSubject={options.collapsedLeaveNodesSubject}
           dimFn={Object.prototype.hasOwnProperty.call(options, 'dimFn') ? options.dimFn : DIM_FN}
@@ -531,6 +535,40 @@ describe('PhylogeneticTree', () => {
     await renderResult.unmount();
 
     expect(onCanvasChange).toHaveBeenCalledTimes(1);
+  });
+
+  test('renders body-only colored anchor guides without anchor labels', async () => {
+    const { canvas, renderResult, resolvedOptions, tree } = await renderTree({
+      newick: '(LeafA:1,LeafB:2);',
+    });
+
+    if (!(canvas instanceof HTMLCanvasElement) || !tree) {
+      throw new Error('Expected a rendered canvas and parsed tree.');
+    }
+
+    const context = canvas.getContext('2d');
+
+    if (!context) {
+      throw new Error('Expected the tree canvas to expose a 2D rendering context.');
+    }
+
+    const anchorDistance = 0.75;
+    const pixelToGeneticDistanceRatio = (canvas.clientWidth - (2 * TREE_PADDING)) / tree.maxBranchLength.toNumber();
+    const anchorX = TREE_PADDING + (tree.maxBranchLength.toNumber() - anchorDistance) * pixelToGeneticDistanceRatio;
+    const fillTextSpy = vi.spyOn(context, 'fillText');
+
+    await renderResult.rerender(createTreeElement({
+      ...resolvedOptions,
+      anchorGuides: [anchorDistance],
+    }));
+
+    await waitForCanvasPaint(canvas, () => hasRedPixelAround(canvas, anchorX, HEADER_HEIGHT + DEFAULT_ITEM_HEIGHT / 2, 4));
+
+    expect(hasRedPixelAround(canvas, anchorX, HEADER_HEIGHT * 0.15, 4)).toBe(false);
+    expect(hasRedPixelAround(canvas, anchorX, HEADER_HEIGHT * 0.85, 4)).toBe(false);
+    expect(fillTextSpy).not.toHaveBeenCalledWith(String(anchorDistance), anchorX, HEADER_HEIGHT * 0.61);
+
+    await renderResult.unmount();
   });
 
   test('starts unlinked when hasLink is false and applies initial collapsed leaves', async () => {

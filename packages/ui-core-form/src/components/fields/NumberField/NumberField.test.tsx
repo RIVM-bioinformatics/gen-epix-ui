@@ -67,6 +67,7 @@ describe('NumberField', () => {
     const slider = screen.getByRole('slider', { name: 'Value' });
 
     await expect.element(input).toHaveValue('12,5');
+    await expect.element(input).toHaveAttribute('name', 'amount');
     await expect.element(input).toHaveAttribute('placeholder', 'Enter an amount');
     await expect.element(input).toHaveAttribute('autocomplete', 'off');
     await expect.element(slider).toHaveAttribute('aria-valuenow', '12.5');
@@ -91,6 +92,7 @@ describe('NumberField', () => {
 
   it('commits slider changes on blur', async () => {
     const onChange = vi.fn();
+    const onSliderChange = vi.fn();
     const screen = await renderComponent(
       <>
         <NumberField<NumberForm, 'amount'>
@@ -99,6 +101,7 @@ describe('NumberField', () => {
           min={0}
           name={'amount'}
           onChange={onChange}
+          onSliderChange={onSliderChange}
           showSlider
           step={1}
         />
@@ -122,6 +125,8 @@ describe('NumberField', () => {
     }));
     await expect.element(slider).toHaveAttribute('aria-valuenow', '4');
     await expect.element(screen.getByRole('textbox', { name: 'Amount' })).toHaveValue('4');
+    expect(onSliderChange).toHaveBeenLastCalledWith(4);
+    expect(onChange).not.toHaveBeenCalled();
     await screen.getByRole('button', { name: 'Finish slider' }).click();
 
     expect(onChange).toHaveBeenCalledOnce();

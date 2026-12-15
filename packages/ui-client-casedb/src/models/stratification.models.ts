@@ -9,6 +9,7 @@ export enum STRATIFICATION_MODE {
   FIELD = 'FIELD',
   SELECTION = 'SELECTION',
   SIMILAR_CASES = 'SIMILAR_CASES',
+  TREE_CUTOFF = 'TREE_CUTOFF',
 }
 
 export enum STRATIFICATION_SELECTED {
@@ -34,6 +35,7 @@ export type Stratification = {
   legendaItemsByColor?: { [key: string]: StratificationLegendaItem };
   legendaItemsByValue?: { [key: string]: StratificationLegendaItem };
   mode: STRATIFICATION_MODE;
+  treeCutoffDistance?: number;
 };
 
 export type StratificationLegendaItem = {

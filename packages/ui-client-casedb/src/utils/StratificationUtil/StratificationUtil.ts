@@ -48,6 +48,9 @@ export class StratificationUtil {
       selectedIds?: string[];
       similarCaseIds?: string[];
       sortedData: CaseDbCase[];
+      treeCutoffClusters?: string[][];
+      treeCutoffDistance?: number;
+      treeCutoffSingletonCaseIds?: string[];
       useExtraGradients?: boolean;
     },
   ): Stratification {
@@ -72,6 +75,18 @@ export class StratificationUtil {
         return null;
       }
       return StratificationUtil.getSimilarCasesStratification({ similarCaseIds, sortedData });
+    }
+
+    if (mode === STRATIFICATION_MODE.TREE_CUTOFF) {
+      if (!kwArgs.treeCutoffClusters || kwArgs.treeCutoffDistance === undefined) {
+        return null;
+      }
+      return StratificationUtil.getTreeCutoffStratification({
+        clusters: kwArgs.treeCutoffClusters,
+        cutoffDistance: kwArgs.treeCutoffDistance,
+        singletonCaseIds: kwArgs.treeCutoffSingletonCaseIds,
+        sortedData,
+      });
     }
 
     return null;
@@ -326,6 +341,85 @@ export class StratificationUtil {
       legendaItemsByColor,
       legendaItemsByValue,
       mode: STRATIFICATION_MODE.SIMILAR_CASES,
+    };
+  }
+
+  private static getTreeCutoffStratification(kwArgs: {
+    clusters: string[][];
+    cutoffDistance: number;
+    singletonCaseIds?: string[];
+    sortedData: CaseDbCase[];
+  }): Stratification {
+    const { STRATIFICATION } = DependencyContainerUtil.resolveConfig<CaseDbConfig>().epi;
+    const { clusters, cutoffDistance, sortedData } = kwArgs;
+    const singletonCaseIds = new Set(kwArgs.singletonCaseIds ?? []);
+    const caseIdsInData = new Set(sortedData.map(row => row.id));
+    const clusterIndexesWithData = clusters
+      .map((cluster, index) => cluster.some(caseId => caseIdsInData.has(caseId)) ? index : -1)
+      .filter(index => index >= 0);
+    const colors = clusterIndexesWithData.length > STRATIFICATION.BASE_COLORS.length
+      ? clusterIndexesWithData.map((_, index) => STRATIFICATION.BASE_UNORDERED_GRADIENT(index / clusterIndexesWithData.length).toString({ format: 'hex' }))
+      : STRATIFICATION.BASE_COLORS;
+    const caseIdColors: { [key: string]: string } = {};
+    const legendaItems: StratificationLegendaItem[] = [];
+    const legendaItemsByColor: { [key: string]: StratificationLegendaItem } = {};
+    const legendaItemsByValue: { [key: string]: StratificationLegendaItem } = {};
+    const legendaItemsByCaseId = new Map<string, StratificationLegendaItem>();
+
+    clusterIndexesWithData.forEach((clusterIndex, colorIndex) => {
+      const clusterNumber = clusterIndex + 1;
+      const color = colors[colorIndex];
+      const label = t('Cluster {{clusterNumber}}', { clusterNumber });
+      const legendaItem: StratificationLegendaItem = {
+        caseIds: [],
+        color,
+        rowValue: {
+          full: label,
+          isMissing: false,
+          long: label,
+          raw: String(clusterNumber),
+          short: label,
+        },
+      };
+      clusters[clusterIndex].forEach(caseId => legendaItemsByCaseId.set(caseId, legendaItem));
+      legendaItemsByColor[color] = legendaItem;
+      legendaItemsByValue[legendaItem.rowValue.raw] = legendaItem;
+      legendaItems.push(legendaItem);
+    });
+
+    const legendaItemMissingData: StratificationLegendaItem = {
+      caseIds: [],
+      color: STRATIFICATION.ITEM_MISSING_COLOR,
+      rowValue: CaseUtil.getMissingRowValue(''),
+    };
+    sortedData.forEach((row) => {
+      if (singletonCaseIds.has(row.id)) {
+        return;
+      }
+      const legendaItem = legendaItemsByCaseId.get(row.id);
+      if (!legendaItem) {
+        legendaItemMissingData.caseIds.push(row.id);
+        caseIdColors[row.id] = legendaItemMissingData.color;
+        return;
+      }
+      legendaItem.caseIds.push(row.id);
+      caseIdColors[row.id] = legendaItem.color;
+    });
+
+    if (legendaItemMissingData.caseIds.length > 0) {
+      legendaItemsByColor[STRATIFICATION.ITEM_MISSING_COLOR] = legendaItemMissingData;
+      legendaItemsByValue[''] = legendaItemMissingData;
+      legendaItems.push(legendaItemMissingData);
+    }
+
+    return {
+      caseIdColors,
+      colorForIsMissing: STRATIFICATION.ITEM_MISSING_COLOR,
+      legendaItems,
+      legendaItemsByColor,
+      legendaItemsByValue,
+      mode: STRATIFICATION_MODE.TREE_CUTOFF,
+      treeCutoffDistance: cutoffDistance,
     };
   }
 
