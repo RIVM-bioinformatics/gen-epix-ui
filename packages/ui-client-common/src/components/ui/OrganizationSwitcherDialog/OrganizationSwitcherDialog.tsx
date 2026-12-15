@@ -104,7 +104,8 @@ export const OrganizationSwitcherDialog = withDialog<OrganizationSwitcherDialogP
         setNewOrganizationId(formValues.organization_id);
         setIsChanging(false);
         container.resolve(NotificationService).fulfillNotification(notificationKey, t`Successfully changed organization.`, 'success');
-      } catch (_error: unknown) {
+      } catch (error: unknown) {
+        console.error('Failed to switch organization', error);
         container.resolve(NotificationService).fulfillNotification(notificationKey, t`Could not change organization.`, 'error');
         onClose();
       }

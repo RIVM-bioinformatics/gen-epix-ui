@@ -83,22 +83,22 @@ export const CaseTypesAdminPage = () => {
       create_max_n_cases: SchemaUtil.number.min(0),
       delete_max_n_cases: SchemaUtil.number.min(0),
       description: SchemaUtil.description,
-      disease_id: string().uuid4().nullable().test(function(value: string) {
-        const { etiological_agent_id } = this.parent as FormFields;
+      disease_id: string().uuid4().nullable().test((value: string, context) => {
+        const { etiological_agent_id } = context.parent as FormFields;
         if (value !== null || !!etiological_agent_id) {
           return true;
         }
-        return this.createError({
+        return context.createError({
           message: t`Disease is required when no etiological agent is selected`,
           path: 'disease_id',
         });
       }),
-      etiological_agent_id: string().uuid4().nullable().test(function(value: string) {
-        const { disease_id } = this.parent as FormFields;
+      etiological_agent_id: string().uuid4().nullable().test((value: string, context) => {
+        const { disease_id } = context.parent as FormFields;
         if (value !== null || !!disease_id) {
           return true;
         }
-        return this.createError({
+        return context.createError({
           message: t`Etiological agent is required when no disease is selected`,
           path: 'etiological_agent_id',
         });

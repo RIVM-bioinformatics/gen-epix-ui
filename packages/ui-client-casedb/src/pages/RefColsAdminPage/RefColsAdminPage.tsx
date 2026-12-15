@@ -53,7 +53,14 @@ import { CaseDbDataUtil } from '../../utils/CaseDbDataUtil';
 
 type FormFields = OmitWithMetaData<CaseDbRefCol, 'concept_set' | 'genetic_distance_protocol' | 'props' | 'ref_dim' | 'region_set'>;
 
-const CONCEPT_COL_TYPES: CaseDbColType[] = [CaseDbColType.NOMINAL, CaseDbColType.ORDINAL, CaseDbColType.INTERVAL];
+const CONCEPT_COL_TYPES = new Set<CaseDbColType>([CaseDbColType.INTERVAL, CaseDbColType.NOMINAL, CaseDbColType.ORDINAL]);
+
+const getReplacementValueIfOptionIsInvalid = (options: OptionBase<string>[], value: string): null | string | undefined => {
+  if (options.some(option => option.value === value)) {
+    return undefined;
+  }
+  return options.length === 1 ? options[0].value : null;
+};
 
 export const RefColsAdminPage = () => {
   const { refDimId } = useParams();
@@ -114,7 +121,7 @@ export const RefColsAdminPage = () => {
       code_suffix: SchemaUtil.code,
       col_type: mixed<CaseDbColType>().required().oneOf(Object.values(CaseDbColType)),
       concept_set_id: string().when('col_type', {
-        is: (colType: CaseDbColType) => CONCEPT_COL_TYPES.includes(colType),
+        is: (colType: CaseDbColType) => CONCEPT_COL_TYPES.has(colType),
         otherwise: () => string().nullable().notRequired(),
         then: () => string().uuid4().required(),
       }),
@@ -193,17 +200,15 @@ export const RefColsAdminPage = () => {
   }, [colTypeOptionsQuery.options, colsValidationRulesQuery.data?.valid_col_types_by_dim_type, refDimMapQuery.map]);
 
   const onFormChange = useCallback((_item: CaseDbRefCol, values: FormFields, formMethods: UseFormReturn<FormFields>) => {
-    if (values.col_type && values.concept_set_id && !CONCEPT_COL_TYPES.includes(values.col_type)) {
+    if (values.col_type && values.concept_set_id && !CONCEPT_COL_TYPES.has(values.col_type)) {
       formMethods.setValue('concept_set_id', null);
     }
     if (values.col_type && values.unit && !colTypesThatRequireUnit.includes(values.col_type)) {
       formMethods.setValue('unit', null);
     }
-    if (values.concept_set_id) {
-      const conceptSetUnit = conceptSetMapQuery.map.get(values.concept_set_id)?.unit;
-      if (conceptSetUnit && values.unit !== conceptSetUnit) {
-        formMethods.setValue('unit', conceptSetUnit);
-      }
+    const conceptSetUnit = values.concept_set_id ? conceptSetMapQuery.map.get(values.concept_set_id)?.unit : undefined;
+    if (conceptSetUnit && values.unit !== conceptSetUnit) {
+      formMethods.setValue('unit', conceptSetUnit);
     }
     if (values.col_type && values.region_set_id && values.col_type !== CaseDbColType.GEO_REGION) {
       formMethods.setValue('region_set_id', null);
@@ -213,8 +218,9 @@ export const RefColsAdminPage = () => {
     }
     if (values.col_type && values.ref_dim_id) {
       const validColOptions = getColTypeOptionsForDimId(values.ref_dim_id);
-      if (!validColOptions.find(option => option.value === values.col_type)) {
-        formMethods.setValue('col_type', validColOptions.length === 1 ? validColOptions[0].value as CaseDbColType : null);
+      const replacementColType = getReplacementValueIfOptionIsInvalid(validColOptions, values.col_type);
+      if (replacementColType !== undefined) {
+        formMethods.setValue('col_type', replacementColType as CaseDbColType | null);
       }
     }
 

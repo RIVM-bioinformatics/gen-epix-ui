@@ -61,7 +61,7 @@ export const SampleDataCollectionLinksAdminPage = () => {
   }, []);
 
   const deleteOne = useCallback(async (item: SeqDbSampleDataCollectionLink) => {
-    return container.resolve(SeqDbSeqApi).sampleDataCollectionLinksDeleteOne(requireId(item.id));
+    return await container.resolve(SeqDbSeqApi).sampleDataCollectionLinksDeleteOne(requireId(item.id));
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbSampleDataCollectionLink) => {

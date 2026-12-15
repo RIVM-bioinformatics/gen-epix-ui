@@ -8,22 +8,22 @@ import { useTranslation } from 'react-i18next';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 
 export type DatePickerInputAdornmentProps = {
-  readonly disabled: boolean;
-  readonly loading: boolean;
-  readonly onResetButtonClick: () => void;
+  readonly disabled?: boolean;
+  readonly loading?: boolean;
+  readonly onResetButtonClick?: () => void;
 } & InputAdornmentProps;
 
 export const DatePickerInputAdornment = ({
   children,
-  disabled,
-  loading,
+  disabled = false,
+  loading = false,
   onResetButtonClick,
   ...props
 }: DatePickerInputAdornmentProps) => {
   const { t } = useTranslation();
   return (
     <InputAdornment {...props}>
-      {!disabled && !loading && (
+      {!disabled && !loading && onResetButtonClick && (
         <IconButton
           {...TestIdUtil.createAttributes('DatePicker-reset')}
           aria-label={t`Clear date field`}

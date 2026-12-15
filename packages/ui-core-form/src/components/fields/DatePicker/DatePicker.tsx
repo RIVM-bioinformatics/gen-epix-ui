@@ -42,6 +42,7 @@ import { FormUtil } from '../../../utils/FormUtil';
 import { FormFieldHelperText } from '../../helpers/FormFieldHelperText';
 import { FormFieldLoadingIndicator } from '../../helpers/FormFieldLoadingIndicator';
 
+import type { DatePickerInputAdornmentProps } from './DatePickerInputAdornment';
 import { DatePickerInputAdornment } from './DatePickerInputAdornment';
 
 
@@ -145,6 +146,11 @@ export const DatePicker = <TFieldValues extends FieldValues, TName extends Path<
             onChange={onMuiDatePickerChange(onChange)}
             openTo={dateFormat === DATE_FORMAT.DATE_TIME ? undefined : 'year'}
             slotProps={{
+              inputAdornment: {
+                disabled,
+                loading,
+                onResetButtonClick,
+              } as DatePickerInputAdornmentProps,
               textField: {
                 className: classNames({ 'Mui-warning': hasWarning }),
                 error: hasError,
@@ -158,14 +164,7 @@ export const DatePicker = <TFieldValues extends FieldValues, TName extends Path<
               },
             }}
             slots={{
-              inputAdornment: (props) => (
-                <DatePickerInputAdornment
-                  {...props}
-                  disabled={disabled}
-                  loading={loading}
-                  onResetButtonClick={onResetButtonClick}
-                />
-              ),
+              inputAdornment: DatePickerInputAdornment,
             }}
             value={value}
             views={views as MuiDatePickerProps['views']}

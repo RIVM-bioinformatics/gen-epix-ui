@@ -64,6 +64,7 @@ import { DashboardContext } from '../Dashboard/context/DashboardContext';
 import type { DashboardContextValue } from '../Dashboard/context/DashboardContext';
 import type { FindSimilarCasesDialogOpenProps } from '../FindSimilarCasesDialog';
 import type { RemoveFindSimilarCasesResultDialogOpenProps } from '../RemoveFindSimilarCasesResultDialog/RemoveFindSimilarCasesResultDialog';
+import { COMPLETE_CASE_TYPE_DATA_COLLECTION_ID } from '../../../test/fixtures/completeCaseType';
 
 import { LineListWidget } from './LineListWidget';
 
@@ -75,6 +76,24 @@ const LINKED_ZOOM_LEVEL = 1;
 const UNLINKED_ZOOM_LEVEL = 2;
 const LINK_LABEL = 'Link Tree and Line List';
 const UNLINK_LABEL = 'Unlink Tree and Line List';
+
+const createLineListCompleteCaseTypeWithCaseSetAccess = (): CaseDbCompleteCaseType => {
+  const completeCaseType = createLineListCompleteCaseType();
+  const dataCollectionAccess = completeCaseType.case_type_access_abacs[COMPLETE_CASE_TYPE_DATA_COLLECTION_ID];
+
+  return {
+    ...completeCaseType,
+    case_type_access_abacs: {
+      ...completeCaseType.case_type_access_abacs,
+      [COMPLETE_CASE_TYPE_DATA_COLLECTION_ID]: {
+        ...dataCollectionAccess,
+        add_case: true,
+        add_case_set: true,
+        remove_case: true,
+      },
+    },
+  };
+};
 
 const CASE_SET_MEMBERS_PATH = '/v1/case_set_members/query';
 const IS_OWN_CASES_PATH = '/v1/retrieve/is_own_cases';
@@ -279,7 +298,10 @@ describe('LineListWidgetMenu', () => {
 
   it('enables the selection based items when cases are selected', async () => {
     container.resolve(AuthorizationService).apiPermissions = ALL_PERMISSIONS as unknown as CommonDbApiPermission[];
-    const { dashboardStore, screen } = await renderPrimaryMenu({ caseSet: createCaseSet() });
+    const { dashboardStore, screen } = await renderPrimaryMenu({
+      caseSet: createCaseSet(),
+      completeCaseType: createLineListCompleteCaseTypeWithCaseSetAccess(),
+    });
     await waitForRows();
     dashboardStore.getState().setSelectedIds(['case-1']);
     await openActionsMenu(screen);
@@ -290,6 +312,18 @@ describe('LineListWidgetMenu', () => {
     await expect.element(screen.getByRole('menuitem', { exact: true, name: 'Add selected cases to an existing event' })).not.toHaveAttribute('aria-disabled', 'true');
     await expect.element(screen.getByRole('menuitem', { exact: true, name: 'Remove selected cases from this event' })).not.toHaveAttribute('aria-disabled', 'true');
     await expect.element(screen.getByRole('menuitem', { exact: true, name: 'Edit selected cases' })).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('disables event actions when the case type access denies the changes', async () => {
+    container.resolve(AuthorizationService).apiPermissions = ALL_PERMISSIONS as unknown as CommonDbApiPermission[];
+    const { dashboardStore, screen } = await renderPrimaryMenu({ caseSet: createCaseSet() });
+    await waitForRows();
+    dashboardStore.getState().setSelectedIds(['case-1']);
+    await openActionsMenu(screen);
+
+    await expect.element(screen.getByRole('menuitem', { exact: true, name: 'Create new event with selected cases' })).toHaveAttribute('aria-disabled', 'true');
+    await expect.element(screen.getByRole('menuitem', { exact: true, name: 'Add selected cases to an existing event' })).toHaveAttribute('aria-disabled', 'true');
+    await expect.element(screen.getByRole('menuitem', { exact: true, name: 'Remove selected cases from this event' })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('creates a selection filter from the selected cases and clears the selection', async () => {
@@ -404,7 +438,10 @@ describe('LineListWidgetMenu', () => {
     const listener = vi.fn();
     eventBus.addEventListener('openCreateEventDialog', listener);
     try {
-      const { dashboardStore, screen } = await renderPrimaryMenu({ caseSet: createCaseSet() });
+      const { dashboardStore, screen } = await renderPrimaryMenu({
+        caseSet: createCaseSet(),
+        completeCaseType: createLineListCompleteCaseTypeWithCaseSetAccess(),
+      });
       await waitForRows();
       dashboardStore.getState().setSelectedIds(['case-1']);
       await openActionsMenu(screen);
@@ -425,7 +462,10 @@ describe('LineListWidgetMenu', () => {
     eventBus.addEventListener('openAddCasesToEventDialog', listener);
     const caseSet = createCaseSet();
     try {
-      const { dashboardStore, screen } = await renderPrimaryMenu({ caseSet });
+      const { dashboardStore, screen } = await renderPrimaryMenu({
+        caseSet,
+        completeCaseType: createLineListCompleteCaseTypeWithCaseSetAccess(),
+      });
       await waitForRows();
       dashboardStore.getState().setSelectedIds(['case-1']);
       await openActionsMenu(screen);
@@ -447,7 +487,10 @@ describe('LineListWidgetMenu', () => {
     eventBus.addEventListener('openRemoveCasesFromEventDialog', listener);
     const caseSet = createCaseSet();
     try {
-      const { dashboardStore, screen } = await renderPrimaryMenu({ caseSet });
+      const { dashboardStore, screen } = await renderPrimaryMenu({
+        caseSet,
+        completeCaseType: createLineListCompleteCaseTypeWithCaseSetAccess(),
+      });
       await waitForRows();
       dashboardStore.getState().setSelectedIds(['case-1', 'case-2']);
       await dashboardStore.getState().setFindSimilarCasesResults([{

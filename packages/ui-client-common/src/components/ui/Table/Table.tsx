@@ -11,7 +11,6 @@ import {
 } from '@mui/material';
 import isNumber from 'lodash/isNumber';
 import noop from 'lodash/noop';
-import omit from 'lodash/omit';
 import sumBy from 'lodash/sumBy';
 import type {
   CSSProperties,
@@ -21,7 +20,6 @@ import type {
   Ref,
 } from 'react';
 import {
-  forwardRef,
   Fragment,
   useCallback,
   useEffect,
@@ -34,13 +32,9 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 import type {
-  FillerRowProps,
-  ItemProps,
   ListItem,
   ListRange,
-  TableBodyProps,
   TableVirtuosoHandle,
-  TableProps as VirtuosoTableProps,
 } from 'react-virtuoso';
 import { TableVirtuoso } from 'react-virtuoso';
 import { useDebouncedCallback } from 'use-debounce';
@@ -78,7 +72,22 @@ import type {
 import { TableCheckboxCell } from './TableCheckboxCell';
 import { TableCheckboxHeader } from './TableCheckboxHeader';
 import { TableReadableIndexCell } from './TableReadableIndexCell';
+import { TableVirtuosoEmptyPlaceholder } from './TableVirtuosoEmptyPlaceholder';
+import { TableVirtuosoFillerRow } from './TableVirtuosoFillerRow';
+import { TableVirtuosoTable } from './TableVirtuosoTable';
+import { TableVirtuosoTableBody } from './TableVirtuosoTableBody';
+import { TableVirtuosoTableHead } from './TableVirtuosoTableHead';
+import { TableVirtuosoTableRow } from './TableVirtuosoTableRow';
 import { tableHeaderCellClassNames } from './classNames';
+
+const TABLE_VIRTUOSO_COMPONENT_NAME = {
+  EMPTY_PLACEHOLDER: 'EmptyPlaceholder',
+  FILLER_ROW: 'FillerRow',
+  TABLE: 'Table',
+  TABLE_BODY: 'TableBody',
+  TABLE_HEAD: 'TableHead',
+  TABLE_ROW: 'TableRow',
+} as const;
 
 export type TableProps<TRowData, TDataContext = null> = {
   readonly font?: string;
@@ -137,11 +146,10 @@ export const Table = <TRowData, TDataContext = null>({
 }: TableProps<TRowData, TDataContext>) => {
   const theme = useTheme();
   const tableTheme = useMemo<TableTheme>(() => ({
-    ...{
-      headerDivider: darken(theme.palette.divider, 0.15),
-      rowDivider: lighten(theme.palette.divider, 0.1),
-    } satisfies TableTheme,
-    ...(theme.components?.GenEpixUiClientCommonTable ?? {}),
+    headerDivider: darken(theme.palette.divider, 0.15),
+    rowDivider: lighten(theme.palette.divider, 0.1),
+    // createTheme always sets components, so the optional-chaining fallback is unreachable in practice
+    ...theme.components?.GenEpixUiClientCommonTable,
   }), [theme]);
   const rowHeightCss = theme.spacing(rowHeight);
   const rowHeightPx = +rowHeightCss.replace('px', '');
@@ -172,7 +180,7 @@ export const Table = <TRowData, TDataContext = null>({
   const fixedHeaderRowRef = useRef<HTMLDivElement>(null);
   const scrollbarSize = useScrollbarSize();
   const tableRef = useRef<TableVirtuosoHandle>(null);
-  const tableWidthRef = useRef<number>(0);
+  const [tableWidth, setTableWidth] = useState(0);
   const tableRangeRef = useRef<ListRange>(null);
   const renderedItemIndexesRef = useRef<Set<number>>(new Set());
   const isScrollingRef = useRef(false);
@@ -225,12 +233,12 @@ export const Table = <TRowData, TDataContext = null>({
     if (!tableColumnVisualSettingsRef?.current?.length || !tableContainer) {
       return;
     }
-    const tableWidth = sumBy(getVisibleTableSettingsColumns(), tableSettingsColumn => tableSettingsColumn.calculatedWidth);
+    const calculatedTableWidth = sumBy(getVisibleTableSettingsColumns(), tableSettingsColumn => tableSettingsColumn.calculatedWidth);
     const tableElement: HTMLDivElement = tableContainer.querySelector('[role=table]');
-    tableWidthRef.current = tableWidth;
+    setTableWidth(calculatedTableWidth);
     if (tableElement) {
       // update the width of the table
-      tableElement.style.width = `${tableWidth}px`;
+      tableElement.style.width = `${calculatedTableWidth}px`;
     }
   }, [getVisibleTableSettingsColumns, tableContainer]);
 
@@ -315,9 +323,12 @@ export const Table = <TRowData, TDataContext = null>({
 
     if (isInitialized) {
       // update the width of the cells in the current table imperatively
-      tableContainer.querySelectorAll('[data-column-index]').forEach(cell => {
-        const id = cell.getAttribute('data-id');
-        (cell as HTMLDivElement).style.width = `${tableSettingsMap.get(id).calculatedWidth}px`;
+      tableContainer.querySelectorAll<HTMLElement>('[data-column-index]').forEach(cell => {
+        const id = cell.dataset.id;
+        if (id === undefined) {
+          return;
+        }
+        cell.style.width = `${tableSettingsMap.get(id).calculatedWidth}px`;
       });
       updateTableWidth();
     }
@@ -419,9 +430,12 @@ export const Table = <TRowData, TDataContext = null>({
   }, [columnDimensions, tableColumns]);
 
   const updateColumnOrderInDOM = useCallback(() => {
-    tableContainer.querySelectorAll('[data-column-index]').forEach(cell => {
-      const id = cell.getAttribute('data-id');
-      (cell as HTMLDivElement).style.order = tableColumnVisualSettingsRef.current.findIndex(c => c.id === id).toString();
+    tableContainer.querySelectorAll<HTMLElement>('[data-column-index]').forEach(cell => {
+      const id = cell.dataset.id;
+      if (id === undefined) {
+        return;
+      }
+      cell.style.order = tableColumnVisualSettingsRef.current.findIndex(c => c.id === id).toString();
     });
   }, [tableContainer]);
 
@@ -657,12 +671,18 @@ export const Table = <TRowData, TDataContext = null>({
     );
   }, [getVisibleTableSettingsColumns, isRowEnabledCallback, onTableRowClick, renderSelectableCell, renderReadableIndexCell, rowHeightCss, t, tableColumnsById, dataContext, isCondensed]);
 
-  const onRowMouseEnterCallback = useCallback((row: TRowData) => {
-    onRowMouseEnter(row);
+  const getVirtuosoRowId = useCallback((row: unknown) => idSelectorCallback(row as TRowData), [idSelectorCallback]);
+
+  const isVirtuosoRowEnabled = useCallback((row: unknown) => {
+    return isRowEnabledCallback ? isRowEnabledCallback(row as TRowData, dataContext) : true;
+  }, [dataContext, isRowEnabledCallback]);
+
+  const onRowMouseEnterCallback = useCallback((row: unknown) => {
+    onRowMouseEnter(row as TRowData);
   }, [onRowMouseEnter]);
 
-  const onRowMouseLeaveCallback = useCallback((row: TRowData) => {
-    onRowMouseLeave(row);
+  const onRowMouseLeaveCallback = useCallback((row: unknown) => {
+    onRowMouseLeave(row as TRowData);
   }, [onRowMouseLeave]);
 
   // Setup highlighting
@@ -679,9 +699,9 @@ export const Table = <TRowData, TDataContext = null>({
       const currentHighlightedIds = new Set(highlightedRowIds);
       const previousHighlightedIds = new Set(previousHighlightedRowIds);
       tableContainer.querySelectorAll<HTMLElement>('[data-testid=virtuoso-item-list] [data-id]').forEach(rowNode => {
-        const rowId = rowNode.getAttribute('data-id');
+        const rowId = rowNode.dataset.id;
         /* v8 ignore next 3 -- the selector only matches elements that have a data-id attribute */
-        if (rowId === null) {
+        if (rowId === undefined) {
           return;
         }
 
@@ -834,91 +854,25 @@ export const Table = <TRowData, TDataContext = null>({
         <TableVirtuoso
           {...TestIdUtil.createAttributes('Table')}
           components={{
-            // eslint-disable-next-line @eslint-react/no-forward-ref, @typescript-eslint/naming-convention, @eslint-react/kit/no-multi-comp
-            EmptyPlaceholder: forwardRef((props: { readonly context?: unknown }, emptyPlaceHolderRef) => (
-              <Box
-                {...props}
-                ref={emptyPlaceHolderRef}
-              />
-            )),
-            // eslint-disable-next-line @eslint-react/no-forward-ref, @typescript-eslint/naming-convention, @eslint-react/kit/no-multi-comp
-            FillerRow: forwardRef((props: FillerRowProps, fillerRowRef) => (
-              <Box
-                ref={fillerRowRef}
-                style={{
-                  height: props.height,
-                }}
-              />
-            )),
-            // eslint-disable-next-line @eslint-react/no-forward-ref, @typescript-eslint/naming-convention, @eslint-react/kit/no-multi-comp, react-hooks/refs
-            Table: forwardRef((props: VirtuosoTableProps, tableElementRef) => (
-              <Box
-                {...props}
-                data-row-count={sortedData.length}
-                ref={tableElementRef}
-                role={'table'}
-                sx={{
-                  minWidth: '100%',
-                  position: 'relative',
-
-                  width: tableWidthRef.current,
-                }}
-              />
-            )),
-            // eslint-disable-next-line @eslint-react/no-forward-ref, @typescript-eslint/naming-convention, @eslint-react/kit/no-multi-comp
-            TableBody: forwardRef((props: TableBodyProps, tableBodyRef) => (
-              <Box
-                {...props}
-                ref={tableBodyRef}
-                sx={{
-                  font,
-                }}
-              />
-            )),
-            // eslint-disable-next-line @eslint-react/no-forward-ref, @typescript-eslint/naming-convention, @eslint-react/kit/no-multi-comp
-            TableHead: forwardRef((props: { readonly dataContext?: unknown }, tableHeadRef) => (
-              <Box
-                {...props}
-                ref={tableHeadRef}
-              />
-            )),
-            // eslint-disable-next-line @eslint-react/no-forward-ref, @typescript-eslint/naming-convention, @eslint-react/kit/no-multi-comp
-            TableRow: forwardRef((props: ItemProps<TRowData>, tableRowRef) => {
-              const isRowEnabled = isRowEnabledCallback ? isRowEnabledCallback(props.item, dataContext) : true;
-              return (
-                <Box
-                  data-id={idSelectorCallback(props.item)}
-                  // eslint-disable-next-line @eslint-react/kit/jsx-no-bind
-                  onMouseEnter={() => onRowMouseEnterCallback(props.item)}
-                  // eslint-disable-next-line @eslint-react/kit/jsx-no-bind
-                  onMouseLeave={() => onRowMouseLeaveCallback(props.item)}
-                  ref={tableRowRef}
-                  role={'row'}
-                  sx={{
-                    '&:hover, &.highlighted': {
-                      '*': {
-                        color: `${theme.palette.text.primary} !important`,
-                      },
-                      '& [role=cell]': {
-                        '*': {
-                          color: `${theme.palette.text.primary} !important`,
-                        },
-                        backgroundColor: theme.palette.grey[100],
-                        color: `${theme.palette.text.primary} !important`,
-                      },
-                      backgroundColor: theme.palette.grey[100],
-                      color: `${theme.palette.text.primary} !important`,
-                    },
-                    borderBottom: `1px solid ${tableTheme.rowDivider}`,
-                    color: isRowEnabled ? undefined : 'text.disabled',
-                    cursor: isRowEnabled && onRowClick ? 'pointer' : undefined,
-                    display: 'flex',
-                    height: theme.spacing(rowHeight),
-                  }}
-                  {...omit(props, 'item')}
-                />
-              );
-            }),
+            [TABLE_VIRTUOSO_COMPONENT_NAME.EMPTY_PLACEHOLDER]: TableVirtuosoEmptyPlaceholder,
+            [TABLE_VIRTUOSO_COMPONENT_NAME.FILLER_ROW]: TableVirtuosoFillerRow,
+            [TABLE_VIRTUOSO_COMPONENT_NAME.TABLE]: TableVirtuosoTable,
+            [TABLE_VIRTUOSO_COMPONENT_NAME.TABLE_BODY]: TableVirtuosoTableBody,
+            [TABLE_VIRTUOSO_COMPONENT_NAME.TABLE_HEAD]: TableVirtuosoTableHead,
+            [TABLE_VIRTUOSO_COMPONENT_NAME.TABLE_ROW]: TableVirtuosoTableRow,
+          }}
+          context={{
+            font,
+            getRowId: getVirtuosoRowId,
+            isRowClickable: !!onRowClick,
+            isRowEnabled: isVirtuosoRowEnabled,
+            onRowMouseEnter: onRowMouseEnterCallback,
+            onRowMouseLeave: onRowMouseLeaveCallback,
+            rowCount: sortedData.length,
+            rowDivider: tableTheme.rowDivider,
+            rowHeight: theme.spacing(rowHeight),
+            tableWidth,
+            theme,
           }}
           data={sortedData}
           fixedHeaderContent={renderFixedHeaderContent}

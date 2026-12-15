@@ -264,8 +264,6 @@ export const CaseInfoDialog = withDialog<CaseInfoDialogProps, CaseInfoDialogOpen
           startIcon: <DeleteIcon />,
           variant: 'outlined',
         },
-      );
-      actions.push(
         {
           ...TestIdUtil.createAttributes('CaseInfoDialog-editDataCollectionsButton'),
           color: 'primary',
@@ -275,8 +273,6 @@ export const CaseInfoDialog = withDialog<CaseInfoDialogProps, CaseInfoDialogOpen
           startIcon: <ShareIcon />,
           variant: 'outlined',
         },
-      );
-      actions.push(
         {
           ...TestIdUtil.createAttributes('CaseInfoDialog-editCaseContentButton'),
           color: 'primary',

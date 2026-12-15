@@ -100,10 +100,10 @@ const mockAssociationApi = (organizationId: string): MockCrudApiCall[] => {
   return calls;
 };
 
-const renderPage = async (permissions = ORGANIZATION_PERMISSIONS) => {
+const renderPage = async (permissions = ORGANIZATION_PERMISSIONS, respondWithLinks: () => Response = () => Response.json(linksFixture)) => {
   const mock = mockCrudApi(ORGANIZATIONS_PATH, [organizationOneFixture, organizationTwoFixture]);
   mockApiRequest('GET', IDENTIFIER_ISSUERS_PATH, () => Response.json([identifierIssuerOneFixture, identifierIssuerTwoFixture, identifierIssuerThreeFixture]));
-  mockApiRequest('GET', ORGANIZATION_IDENTIFIER_ISSUER_LINKS_PATH, () => Response.json(linksFixture));
+  mockApiRequest('GET', ORGANIZATION_IDENTIFIER_ISSUER_LINKS_PATH, respondWithLinks);
   const screen = await renderRoutedPage(
     <OrganizationsAdminPage />, { path: ROUTE_PATH, permissions },
   );
@@ -122,6 +122,13 @@ describe('OrganizationsAdminPage', () => {
     await expect.element(screen.getByText('2 / 3', { exact: true })).toBeInTheDocument();
     await expect.element(screen.getByText('Organization Two', { exact: true })).toBeInTheDocument();
     await expect.element(screen.getByText('0 / 3', { exact: true })).toBeInTheDocument();
+  });
+
+  it('shows an error instead of the organizations when the identifier issuer links cannot be loaded', async () => {
+    const { screen } = await renderPage(ORGANIZATION_PERMISSIONS, () => Response.json({ detail: 'Server error' }, { status: 500 }));
+
+    await expect.element(screen.getByRole('heading', { level: 1, name: 'Sorry, an unexpected error has occurred.' })).toBeVisible();
+    expect(screen.getByText('Organization One', { exact: true }).query()).toBeNull();
   });
 
   it('creates an organization and links the selected identifier issuers', async () => {

@@ -1,5 +1,32 @@
 # Changelog
 
+## [4.11.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-core-form-v4.10.0...ui-core-form-v4.11.0) (2026-12-14)
+
+
+### Features
+
+* update dependencies to latest ([8034524](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/8034524647630a60ac1a638c12795cc3e1dfa8d8))
+
+
+### Bug Fixes
+
+* fix ui-core-form build ([7061722](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/706172239163a6327b09722d94e9ad37d04c8c85))
+* fix vite-config factory and support windows during build ([b19e2a5](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/b19e2a51318f0ebf7c4c93479ecb472b406d8804))
+* resolve open sonarcube issues ([6caaeb9](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/6caaeb9a5a9bc2821d3bc7ddf03a6dfb02211b58))
+
+## [4.10.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-core-form-v4.9.0...ui-core-form-v4.10.0) (2026-12-07)
+
+
+### Features
+
+* improve TransferList performance ([367c417](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/367c4174cbf2ea4aae091ce449b6f08a3fbb0ec6))
+* update packages to latest ([dd5b6d6](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/dd5b6d6898ddbf373380f34d6a947d029b8d431d))
+
+
+### Bug Fixes
+
+* increase test coverage and remove dead code brandhes ([#224](https://github.com/RIVM-bioinformatics/gen-epix-ui/issues/224)) ([76986cb](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/76986cb51306387672a0e19feb0cbe8b82b83fb0))
+
 ## [4.9.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-core-form-v4.8.0...ui-core-form-v4.9.0) (2026-12-02)
 
 

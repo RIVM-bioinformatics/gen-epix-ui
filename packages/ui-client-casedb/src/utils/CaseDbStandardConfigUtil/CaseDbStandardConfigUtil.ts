@@ -428,10 +428,12 @@ export class CaseDbStandardConfigUtil {
 
     const color1 = new Color('rebeccapurple');
     const color2 = new Color('lch', [85, 85, 85 + 720]);
-    gradients.push(color1.range(color2, { hue: 'longer', outputSpace: 'srgb', space: 'lch' }));
-    gradients.push(color1.range(color2, { hue: 'shorter', outputSpace: 'srgb', space: 'lch' }));
-    gradients.push(color1.range(color2, { hue: 'increasing', outputSpace: 'srgb', space: 'lch' }));
-    gradients.push(color1.range(color2, { hue: 'decreasing', outputSpace: 'srgb', space: 'lch' }));
+    gradients.push(
+      color1.range(color2, { hue: 'longer', outputSpace: 'srgb', space: 'lch' }),
+      color1.range(color2, { hue: 'shorter', outputSpace: 'srgb', space: 'lch' }),
+      color1.range(color2, { hue: 'increasing', outputSpace: 'srgb', space: 'lch' }),
+      color1.range(color2, { hue: 'decreasing', outputSpace: 'srgb', space: 'lch' }),
+    );
 
     return gradients as [Range, ...Range[]];
   }

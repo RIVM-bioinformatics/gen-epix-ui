@@ -88,10 +88,8 @@ export interface LineListWidgetTheme {
 export const LineListWidget = () => {
   const theme = useTheme();
   const lineListWidgetTheme = useMemo<LineListWidgetTheme>(() => ({
-    ...{
-      font: theme.typography.fontFamily,
-    } satisfies LineListWidgetTheme,
-    ...(theme.components?.GenEpixUiClientCasedbLineList ?? {}),
+    font: theme.typography.fontFamily,
+    ...theme.components?.GenEpixUiClientCasedbLineList,
   }), [theme]);
 
   const { caseSet } = use(DashboardContext);
@@ -493,6 +491,10 @@ export const LineListWidget = () => {
 
     const initialVisibleColumnIds = CaseTypeUtil.getInitialVisibleColIds(completeCaseType);
     const caseTypeTableColumns: TableColumn<CaseDbCase, CaseDbCompleteCaseType>[] = [];
+    const createTreeAddressComparatorFactory = (colId: string) => ({ direction }: GetTableCellRowComparatorProps<TableColumnText<CaseDbCase, CaseDbCompleteCaseType>, CaseDbCompleteCaseType>) => (a: CaseDbCase, b: CaseDbCase) => {
+      const sortValue = StringUtil.advancedSortComperator(treeAddresses[colId]?.addresses?.[a.id], treeAddresses[colId]?.addresses?.[b.id]);
+      return direction === 'asc' ? sortValue : -sortValue;
+    };
 
 
     completeCaseType.ordered_dim_ids.map(x => completeCaseType.dims[x]).forEach((dim) => {
@@ -514,10 +516,7 @@ export const LineListWidget = () => {
               const value = treeAddresses[col.id]?.addresses[params.row.id] ? `${treeAddresses[col.id].algorithmCode} ${treeAddresses[col.id].addresses[params.row.id]}` : undefined;
               return value ?? undefined;
             },
-            comparatorFactory: ({ direction }: GetTableCellRowComparatorProps<TableColumnText<CaseDbCase, CaseDbCompleteCaseType>, CaseDbCompleteCaseType>) => (a: CaseDbCase, b: CaseDbCase) => {
-              const sortValue = StringUtil.advancedSortComperator(treeAddresses[col.id]?.addresses?.[a.id], treeAddresses[col.id]?.addresses?.[b.id]);
-              return direction === 'asc' ? sortValue : -sortValue;
-            },
+            comparatorFactory: createTreeAddressComparatorFactory(col.id),
             type: 'text',
             valueGetter: (params) => {
               const value = treeAddresses[col.id]?.addresses[params.row.id] ? `${treeAddresses[col.id].algorithmCode} ${treeAddresses[col.id].addresses[params.row.id]}` : undefined;
@@ -638,9 +637,6 @@ export const LineListWidget = () => {
   }, []);
 
   const onVerticalScrollPositionChange = useCallback((position: number) => {
-    if (isNaN(position)) {
-      return;
-    }
     dashboardContext.linkedScrollSubject.next({
       origin: containerRef.current,
       position,
@@ -649,7 +645,7 @@ export const LineListWidget = () => {
 
   useEffect(() => {
     let animationFrameId: null | number = null;
-    let pendingScrollPosition: null | number = null;
+    let pendingScrollPosition = 0;
 
     const unsubscribe = dashboardContext.linkedScrollSubject.subscribe((data) => {
       if (data.origin === containerRef.current) {
@@ -663,11 +659,7 @@ export const LineListWidget = () => {
 
       animationFrameId = requestAnimationFrame(() => {
         animationFrameId = null;
-        const scrollPosition = pendingScrollPosition;
-        pendingScrollPosition = null;
-        if (scrollPosition !== null) {
-          tableRef.current?.setVerticalScrollPosition(scrollPosition);
-        }
+        tableRef.current?.setVerticalScrollPosition(pendingScrollPosition);
       });
     });
 

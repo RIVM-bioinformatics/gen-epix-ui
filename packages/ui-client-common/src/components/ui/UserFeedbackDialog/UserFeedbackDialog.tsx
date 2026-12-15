@@ -110,7 +110,7 @@ export const UserFeedbackDialog = withDialog<UserFeedbackDialogProps, UserFeedba
     container.resolve(LogService).log([{
       detail: {
         ...formValues,
-        navigationHistory: navigationHistory.slice(navigationHistory.length - 50).reverse(),
+        navigationHistory: navigationHistory.slice(-50).reverse(),
       },
       level: 'INFO',
       topic: 'USER_FEEDBACK',

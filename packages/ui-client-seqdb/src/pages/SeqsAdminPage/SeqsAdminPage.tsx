@@ -73,7 +73,7 @@ const isSeqDbContig = (item: unknown): item is SeqDbContig => {
   }
 
   const seqFormat = item.seq_format;
-  if (seqFormat !== undefined && !Object.values(SeqDbSeqFormat).some(value => value === seqFormat)) {
+  if (seqFormat !== undefined && !Object.values(SeqDbSeqFormat).includes(seqFormat as SeqDbSeqFormat)) {
     return false;
   }
 
@@ -152,7 +152,7 @@ export const SeqsAdminPage = () => {
       throw new Error(t`Available sequences cannot be deleted.`);
     }
 
-    return container.resolve(SeqDbSeqApi).seqsDeleteOne(item.id);
+    return await container.resolve(SeqDbSeqApi).seqsDeleteOne(item.id);
   }, [t]);
 
   const getFormValuesFromItem = useCallback((item?: SeqDbSeqWithId): Partial<FormFields> => {

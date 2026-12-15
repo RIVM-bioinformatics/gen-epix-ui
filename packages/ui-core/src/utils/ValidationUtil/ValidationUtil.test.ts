@@ -1,6 +1,18 @@
 // @vitest-environment node
 
+import {
+  afterEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+
 import { ValidationUtil } from './ValidationUtil';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('ValidationUtil', () => {
   describe('edge cases', () => {
@@ -168,6 +180,7 @@ describe('ValidationUtil', () => {
     it('should return true for letters, digits, spaces and common punctuation', () => {
       expect(ValidationUtil.validate('EXTENDED_ALPHA_NUMERIC', 'hello world 123')).toBe(true);
       expect(ValidationUtil.validate('EXTENDED_ALPHA_NUMERIC', 'abc-xyz')).toBe(true);
+      expect(ValidationUtil.validate('EXTENDED_ALPHA_NUMERIC', 'A&B')).toBe(true);
       expect(ValidationUtil.validate('EXTENDED_ALPHA_NUMERIC', 'test: value; other.')).toBe(true);
       expect(ValidationUtil.validate('EXTENDED_ALPHA_NUMERIC', '(brackets) <angle>')).toBe(true);
     });
@@ -231,11 +244,17 @@ describe('ValidationUtil', () => {
       expect(ValidationUtil.validate('LAT_LONG', '90, 180')).toBe(true);
       expect(ValidationUtil.validate('LAT_LONG', '-90, -180')).toBe(true);
       expect(ValidationUtil.validate('LAT_LONG', '45.123456, 90.654321')).toBe(true);
+      expect(ValidationUtil.validate('LAT_LONG', '0, 12.5')).toBe(true);
+      expect(ValidationUtil.validate('LAT_LONG', '-90.000,+180.0')).toBe(true);
     });
 
     it('should return false for out-of-range or malformed coordinates', () => {
       expect(ValidationUtil.validate('LAT_LONG', '91, 0')).toBe(false);
       expect(ValidationUtil.validate('LAT_LONG', '0, 181')).toBe(false);
+      expect(ValidationUtil.validate('LAT_LONG', '90.0001, 0')).toBe(false);
+      expect(ValidationUtil.validate('LAT_LONG', '0, -180.0001')).toBe(false);
+      expect(ValidationUtil.validate('LAT_LONG', '091, 0')).toBe(false);
+      expect(ValidationUtil.validate('LAT_LONG', '0, 0180')).toBe(false);
       expect(ValidationUtil.validate('LAT_LONG', 'abc, def')).toBe(false);
       expect(ValidationUtil.validate('LAT_LONG', '51.5074')).toBe(false);
     });
@@ -316,6 +335,10 @@ describe('ValidationUtil', () => {
       expect(ValidationUtil.validate('URL', 'ftp://')).toBe(false);
       expect(ValidationUtil.validate('URL', 'http://')).toBe(false);
     });
+
+    it('validates long URL near-matches without excessive backtracking', () => {
+      expect(ValidationUtil.validate('URL', `${'a.'.repeat(200)}a!`)).toBe(false);
+    });
   });
 
   describe('validate REGEX', () => {
@@ -330,6 +353,24 @@ describe('ValidationUtil', () => {
       expect(ValidationUtil.validate('REGEX', '[')).toBe(false);
       expect(ValidationUtil.validate('REGEX', '(unclosed')).toBe(false);
       expect(ValidationUtil.validate('REGEX', '*')).toBe(false);
+    });
+
+    it('rethrows unexpected errors from the RegExp constructor', () => {
+      const unexpectedError = new Error('Unexpected RegExp failure');
+      vi.stubGlobal('RegExp', class {
+        public constructor() {
+          throw unexpectedError;
+        }
+      });
+
+      let thrownError: unknown;
+      try {
+        ValidationUtil.validate('REGEX', 'valid');
+      } catch (error: unknown) {
+        thrownError = error;
+      }
+
+      expect(thrownError).toBe(unexpectedError);
     });
   });
 });

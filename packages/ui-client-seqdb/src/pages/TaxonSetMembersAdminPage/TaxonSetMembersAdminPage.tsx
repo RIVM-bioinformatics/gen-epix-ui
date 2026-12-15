@@ -63,7 +63,7 @@ export const TaxonSetMembersAdminPage = () => {
       throw new Error('Cannot delete a taxon set member without an ID.');
     }
 
-    return container.resolve(SeqDbSeqApi).taxonSetMembersDeleteOne(item.id);
+    return await container.resolve(SeqDbSeqApi).taxonSetMembersDeleteOne(item.id);
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbTaxonSetMember) => {

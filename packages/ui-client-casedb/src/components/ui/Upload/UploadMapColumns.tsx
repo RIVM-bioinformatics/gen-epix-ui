@@ -23,7 +23,6 @@ import {
   TableRow,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import uniq from 'lodash/uniq';
 import { useStore } from 'zustand';
 import difference from 'lodash/difference';
 import { ResponseHandler } from '@gen-epix/ui-client-common/components/ui/ResponseHandler';
@@ -116,9 +115,9 @@ export const UploadMapColumns = () => {
   }, [completeCaseType]);
 
   const renderField = useCallback((definition: FormFieldDefinition<UploadMappedColumnsFormFields>, element: ReactElement) => {
-    const columnIndexInRawData = parseInt(definition.name, 10);
-    const columnValues = uniq(rawData.slice(1).map((row) => row[columnIndexInRawData] ?? '')).filter(x => !!x);
-    const firstFiveValuesString = columnValues.slice(0, 5).join(', ').trim() || t('<no data>');
+    const columnIndexInRawData = Number.parseInt(definition.name, 10);
+    const columnValues = [...new Set(rawData.slice(1).map((row) => row[columnIndexInRawData] ?? ''))].filter(x => !!x);
+    const firstFiveValuesString = columnValues.slice(0, 5).map(String).join(', ').trim() || t('<no data>');
 
     let elementWithIssuer = element;
     const fieldValue = columnMappingFormValues[definition.name];

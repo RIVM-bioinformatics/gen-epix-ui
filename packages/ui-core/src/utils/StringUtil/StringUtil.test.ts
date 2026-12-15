@@ -44,6 +44,10 @@ describe('StringUtil', () => {
       expect(StringUtil.createHash('foo', 1)).toBe(StringUtil.createHash('foo', 1));
       expect(StringUtil.createHash('foo', 1)).not.toBe(StringUtil.createHash('foo', 2));
     });
+
+    it('preserves UTF-16 hash values for non-BMP characters', () => {
+      expect(StringUtil.createHash('💊')).toBe('4688259228352967');
+    });
   });
 
   describe('createSlug', () => {

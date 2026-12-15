@@ -1,5 +1,24 @@
 # Changelog
 
+## [4.12.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-core-components-v4.11.0...ui-core-components-v4.12.0) (2026-12-14)
+
+
+### Features
+
+* update dependencies to latest ([8034524](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/8034524647630a60ac1a638c12795cc3e1dfa8d8))
+
+## [4.11.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-core-components-v4.10.0...ui-core-components-v4.11.0) (2026-12-07)
+
+
+### Features
+
+* move widget menu to own dropdown ([4891516](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/4891516fcdb7eb1fbfdfd4dbcbe761518c0d958a))
+
+
+### Bug Fixes
+
+* increase test coverage and remove dead code brandhes ([#224](https://github.com/RIVM-bioinformatics/gen-epix-ui/issues/224)) ([76986cb](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/76986cb51306387672a0e19feb0cbe8b82b83fb0))
+
 ## [4.10.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-core-components-v4.9.0...ui-core-components-v4.10.0) (2026-12-02)
 
 

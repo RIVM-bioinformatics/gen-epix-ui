@@ -36,6 +36,7 @@ import { SchemaUtil } from '@gen-epix/ui-core-form/utils/SchemaUtil';
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 
 import {
+  fetchCols,
   useColMapQuery,
   useColOptionsQuery,
 } from '../../dataHooks/useColsQuery';
@@ -60,6 +61,13 @@ import { CASEDB_QUERY_KEY } from '../../constants/query.constants';
 type FormFields = OmitWithMetaData<CaseDbCol, 'case_type' | 'dim' | 'props' | 'ref_col'>;
 
 const NCBI_TAXID_REGEX = /^NCBI:txid\d+$/;
+
+const getReplacementValueIfOptionIsInvalid = (options: OptionBase<string>[], value: string): null | string | undefined => {
+  if (options.some(option => option.value === value)) {
+    return undefined;
+  }
+  return options.length === 1 ? options[0].value : null;
+};
 
 export const ColsAdminPage = () => {
   const { t } = useTranslation();
@@ -89,10 +97,6 @@ export const ColsAdminPage = () => {
     }
     return null;
   }, [dimId, dimMapQuery.map, caseTypeId]);
-
-  const fetchAll = useCallback(async (signal: AbortSignal) => {
-    return (await container.resolve(CaseDbCaseApi).colsGetAll(null, null, { signal }))?.data;
-  }, []);
 
   const fetchAllSelect = useCallback((cols: CaseDbCol[]) => {
     if (dimId) {
@@ -197,23 +201,26 @@ export const ColsAdminPage = () => {
   const onFormChange = useCallback((_item: CaseDbCol, values: FormFields, formMethods: UseFormReturn<FormFields>) => {
     if (values.case_type_id && values.dim_id) {
       const validDimOptions = getDimOptionsForCaseTypeId(values.case_type_id);
-      if (!validDimOptions.find(option => option.value === values.dim_id)) {
-        formMethods.setValue('dim_id', validDimOptions.length === 1 ? validDimOptions[0].value : null);
+      const replacementDimId = getReplacementValueIfOptionIsInvalid(validDimOptions, values.dim_id);
+      if (replacementDimId !== undefined) {
+        formMethods.setValue('dim_id', replacementDimId);
         formMethods.setValue('ref_col_id', null);
       }
     }
 
     if (values.dim_id && values.ref_col_id) {
       const validColOptions = getRefColOptionsForDimId(values.dim_id);
-      if (!validColOptions.find(option => option.value === values.ref_col_id)) {
-        formMethods.setValue('ref_col_id', validColOptions.length === 1 ? validColOptions[0].value : null);
+      const replacementRefColId = getReplacementValueIfOptionIsInvalid(validColOptions, values.ref_col_id);
+      if (replacementRefColId !== undefined) {
+        formMethods.setValue('ref_col_id', replacementRefColId);
       }
     }
 
     if (values.case_type_id && values.genetic_sequence_col_id) {
       const validColOptions = getGeneticSequenceColOptionsForCaseTypeId(values.case_type_id);
-      if (!validColOptions.find(option => option.value === values.genetic_sequence_col_id)) {
-        formMethods.setValue('genetic_sequence_col_id', validColOptions.length === 1 ? validColOptions[0].value : null);
+      const replacementSequenceColId = getReplacementValueIfOptionIsInvalid(validColOptions, values.genetic_sequence_col_id);
+      if (replacementSequenceColId !== undefined) {
+        formMethods.setValue('genetic_sequence_col_id', replacementSequenceColId);
       }
     }
   }, [getDimOptionsForCaseTypeId, getRefColOptionsForDimId, getGeneticSequenceColOptionsForCaseTypeId]);
@@ -395,7 +402,7 @@ export const ColsAdminPage = () => {
       defaultSortByField={(dimId ?? caseTypeId) ? 'rank' : 'case_type_id'}
       defaultSortDirection={'asc'}
       deleteOne={deleteOne}
-      fetchAll={fetchAll}
+      fetchAll={fetchCols}
       fetchAllSelect={fetchAllSelect}
       formFieldDefinitions={formFieldDefinitions}
       getName={getName}

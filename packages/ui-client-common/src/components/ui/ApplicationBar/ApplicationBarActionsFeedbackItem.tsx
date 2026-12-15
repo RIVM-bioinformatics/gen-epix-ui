@@ -19,7 +19,7 @@ import { UserFeedbackDialog } from '../UserFeedbackDialog';
 import type { UserFeedbackDialogRefMethods } from '../UserFeedbackDialog';
 import { useConfig } from '../../../hooks/useConfig';
 
-const NOW = new Date().getTime();
+const NOW = Date.now();
 
 export const ApplicationBarActionsFeedbackItem = () => {
   const { t } = useTranslation();
@@ -31,7 +31,7 @@ export const ApplicationBarActionsFeedbackItem = () => {
     if (!container.resolve(UserSettingsService).showShowUserFeedbackTooltip) {
       return;
     }
-    const timeoutMs = Math.max(0, config.userFeedback.SHOW_USER_FEEDBACK_TOOLTIP_AFTER_MS - (new Date().getTime() - NOW));
+    const timeoutMs = Math.max(0, config.userFeedback.SHOW_USER_FEEDBACK_TOOLTIP_AFTER_MS - (Date.now() - NOW));
     const handle = setTimeout(() => {
       setIsFeedbackTooltipOpen(true);
     }, timeoutMs);

@@ -61,9 +61,7 @@ export abstract class LineListServiceAbstract {
         newCache[caseId] = true;
       });
       caseIdsToFetch.forEach(caseId => {
-        if (newCache[caseId] === undefined) {
-          newCache[caseId] = false;
-        }
+        newCache[caseId] ??= false;
         this.queuedCases[caseId]?.resolve(newCache[caseId]);
         delete this.queuedCases[caseId];
       });
@@ -81,7 +79,7 @@ export abstract class LineListServiceAbstract {
   public async query(caseId: string): Promise<boolean> {
     const cacheResult = this.getItemFromCache(caseId);
     if (cacheResult !== undefined) {
-      return Promise.resolve(cacheResult);
+      return cacheResult;
     }
     if (this.queuedCases[caseId]) {
       return this.queuedCases[caseId].promise;
@@ -99,6 +97,8 @@ export abstract class LineListServiceAbstract {
       resolve = res;
       reject = rej;
     });
+    // Range loads reject items that no query() caller may be awaiting; handle them here so they do not surface as unhandled rejections. Callers of query() still receive the rejection.
+    promise.catch((): void => undefined);
     return {
       caseId,
       isFetching: false,

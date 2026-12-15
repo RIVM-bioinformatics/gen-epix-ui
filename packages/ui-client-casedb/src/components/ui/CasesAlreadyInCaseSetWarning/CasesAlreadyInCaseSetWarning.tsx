@@ -9,7 +9,6 @@ import {
   TableRow,
   useTheme,
 } from '@mui/material';
-import uniq from 'lodash/uniq';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
@@ -44,7 +43,7 @@ export const CasesAlreadyInCaseSetWarning = ({ cases }: CasesAlreadyInCaseSetWar
     return {
       invert: false,
       key: 'case_id',
-      members: cases?.map(row => row.id) ?? [],
+      members: cases.map(row => row.id),
       type: 'UUID_SET',
     };
   }, [cases]);
@@ -61,7 +60,7 @@ export const CasesAlreadyInCaseSetWarning = ({ cases }: CasesAlreadyInCaseSetWar
     return {
       invert: false,
       key: 'id',
-      members: uniq((caseSetMembers ?? []).map(x => x.case_set_id)) ?? [],
+      members: [...new Set((caseSetMembers ?? []).map(x => x.case_set_id))],
       type: 'UUID_SET',
     };
   }, [caseSetMembers]);
@@ -150,7 +149,7 @@ export const CasesAlreadyInCaseSetWarning = ({ cases }: CasesAlreadyInCaseSetWar
               </TableRow>
             </TableHead>
             <TableBody>
-              {(Array.from(caseSetsByCase) ?? []).map(([caseItem, caseItemCaseSets]) => {
+              {Array.from(caseSetsByCase).map(([caseItem, caseItemCaseSets]) => {
                 return (
                   <TableRow key={caseItem.id}>
                     <TableCell
@@ -172,7 +171,7 @@ export const CasesAlreadyInCaseSetWarning = ({ cases }: CasesAlreadyInCaseSetWar
                         width: '50%',
                       }}
                     >
-                      {caseItemCaseSets.sort((a, b) => a.name.localeCompare(b.name)).map(caseItemCaseSet => (
+                      {caseItemCaseSets.toSorted((a, b) => a.name.localeCompare(b.name)).map(caseItemCaseSet => (
                         <CasesAlreadyInCaseSetWarningCaseSetLink
                           caseSet={caseItemCaseSet}
                           key={caseItemCaseSet.id}

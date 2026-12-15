@@ -33,6 +33,7 @@ import { oidcStore } from '../../../stores/oidcStore';
 import { TEST_API_ORIGIN } from '../../../test/requests/mockApi';
 import {
   mockApiRequest,
+  registerWindowServiceReloadSpy,
   renderComponent,
 } from '../../../test/lib';
 
@@ -92,6 +93,27 @@ const storeUserSession = (provider: CommonDbIdentityProvider) => {
   }));
 };
 
+const SIGNIN_STATE_ID = 'signin-state-id';
+
+// Creates an unsigned id token; the sign-in callback only checks the subject claim
+const createIdToken = (subject: string) => {
+  const encodeSegment = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+  return `${encodeSegment({ alg: 'none' })}.${encodeSegment({ sub: subject })}.`;
+};
+
+// Stores the state that the redirect to the identity provider would have stored, so that the callback can be processed
+const storeSigninState = (provider: CommonDbIdentityProvider) => {
+  localStorage.setItem(`oidc.${SIGNIN_STATE_ID}`, JSON.stringify({
+    authority: provider.issuer,
+    client_id: provider.client_id,
+    code_verifier: 'code-verifier',
+    created: Math.floor(Date.now() / 1000),
+    id: SIGNIN_STATE_ID,
+    redirect_uri: `${window.location.origin}/post-login`,
+    request_type: 'si:r',
+  }));
+};
+
 const renderRouterRoot = async (initialEntry: string) => {
   const router = createMemoryRouter([
     {
@@ -122,8 +144,10 @@ const renderRouterRoot = async (initialEntry: string) => {
 };
 
 let unsubscribeAuthenticationGuard: () => void = () => undefined;
+let initialHref = '';
 
 beforeEach(() => {
+  initialHref = window.location.href;
   container.registerInstance(RouterService, new RouterService({
     adminRoutes: [],
     homePageComponent: () => (
@@ -146,6 +170,9 @@ afterEach(() => {
   unsubscribeAuthenticationGuard();
   oidcStore.getState().setConfiguration(undefined);
   AuthenticationService.clearStaleState();
+  window.history.replaceState(null, '', initialHref);
+  localStorage.removeItem(`oidc.${SIGNIN_STATE_ID}`);
+  sessionStorage.removeItem(`oidc.user:${PROVIDER_A.issuer}:${PROVIDER_A.client_id}`);
 });
 
 describe('RouterRoot', () => {
@@ -214,6 +241,17 @@ describe('RouterRoot', () => {
 
     await expect.element(screen.getByTestId('ErrorPage')).toBeInTheDocument();
     await expect.element(screen.getByText('Gen-EpiX is currently unavailable. Please try again later.')).toBeInTheDocument();
+  });
+
+  it('reloads the window when the user clicks try again on the error page', async () => {
+    mockApiRequest('GET', '/v1/identity_providers', () => Response.json({ detail: 'Server error' }, { status: 500 }));
+    const reload = registerWindowServiceReloadSpy();
+
+    const screen = await renderRouterRoot('/');
+
+    await expect.element(screen.getByTestId('ErrorPage')).toBeInTheDocument();
+    await screen.getByRole('button', { name: 'Try again' }).click();
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it('automatically selects the only available identity provider', async () => {
@@ -306,5 +344,30 @@ describe('RouterRoot', () => {
 
     await expect.element(screen.getByText('Child content')).toBeInTheDocument();
     await expect.element(screen.getByText('Home page content')).not.toBeInTheDocument();
+  });
+
+  it('completes the sign-in callback and renders the home page for the signed-in user', async () => {
+    const provider = PROVIDER_A;
+    mockApiRequest('GET', '/v1/identity_providers', () => Response.json([provider]));
+    mockApiRequest('GET', `/${provider.name}/.well-known/openid-configuration`, () => Response.json({
+      issuer: provider.issuer,
+      token_endpoint: `${TEST_API_ORIGIN}/${provider.name}/token`,
+    }));
+    mockApiRequest('POST', `/${provider.name}/token`, () => Response.json({
+      access_token: 'access-token',
+      expires_in: 3600,
+      id_token: createIdToken(USER.id),
+      scope: 'openid',
+      token_type: 'Bearer',
+    }));
+    mockAuthenticatedEndpoints();
+    storeSigninState(provider);
+    window.history.replaceState(null, '', `/?code=authorization-code&state=${SIGNIN_STATE_ID}`);
+
+    const screen = await renderRouterRoot('/');
+
+    await expect.element(screen.getByText('Home page content')).toBeInTheDocument();
+    expect(localStorage.getItem(`oidc.${SIGNIN_STATE_ID}`)).toBeNull();
+    expect(sessionStorage.getItem(`oidc.user:${provider.issuer}:${provider.client_id}`)).not.toBeNull();
   });
 });

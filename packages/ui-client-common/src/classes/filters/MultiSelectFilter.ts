@@ -1,5 +1,4 @@
 import intersection from 'lodash/intersection';
-import isArray from 'lodash/isArray';
 import isNumber from 'lodash/isNumber';
 import type {
   CommonDbNumberSetFilter,
@@ -55,10 +54,10 @@ export class MultiSelectFilter extends FilterAbstract<MultiSelectOptionValue[]> 
       return true;
     }
 
-    if (!this.filterValue || !isArray(this.filterValue) || this.filterValue.length === 0) {
+    if (!this.filterValue || !Array.isArray(this.filterValue) || this.filterValue.length === 0) {
       return true;
     }
-    if (isArray(rowValue)) {
+    if (Array.isArray(rowValue)) {
       return intersection(rowValue, this.filterValue).length > 0;
     }
     return (this.filterValue).includes(rowValue);

@@ -40,6 +40,7 @@ export type NumberFieldProps<TFieldValues extends FieldValues, TName extends Pat
   readonly min?: number;
   readonly name: TName;
   readonly onChange?: (value: number) => void;
+  readonly onSliderChange?: (value: number) => void;
   readonly placeholder?: string;
   readonly required?: boolean;
   readonly showSlider?: boolean;
@@ -58,6 +59,7 @@ export const NumberField = <TFieldValues extends FieldValues, TName extends Path
   min,
   name,
   onChange: onChangeProp,
+  onSliderChange: onSliderChangeProp,
   placeholder,
   required = false,
   showSlider = false,
@@ -107,7 +109,7 @@ export const NumberField = <TFieldValues extends FieldValues, TName extends Path
     if (!showSlider) {
       return false;
     }
-    if (!isFinite(min) || !isFinite(max) || !isFinite(step) || min >= max) {
+    if (!Number.isFinite(min) || !Number.isFinite(max) || !Number.isFinite(step) || min >= max) {
       return false;
     }
     if ((max - min) / step > MAX_NUMBER_OF_SLIDER_STEPS) {
@@ -119,7 +121,7 @@ export const NumberField = <TFieldValues extends FieldValues, TName extends Path
   const emitValue = useCallback(async (parsedValue: number) => {
     let newValue: number;
 
-    if (isNaN(parsedValue)) {
+    if (Number.isNaN(parsedValue)) {
       newValue = null;
     } else {
       newValue = parsedValue;
@@ -175,10 +177,11 @@ export const NumberField = <TFieldValues extends FieldValues, TName extends Path
     const [value] = [sliderValue].flat();
     updateInputValue(value);
     setInternalValue(value);
-  }, [updateInputValue]);
+    onSliderChangeProp?.(value);
+  }, [onSliderChangeProp, updateInputValue]);
 
   let sliderValue = NumberUtil.parse(internalValue);
-  if (isNaN(sliderValue)) {
+  if (Number.isNaN(sliderValue)) {
     sliderValue = null;
   } else if (sliderValue < min) {
     sliderValue = min;
@@ -193,6 +196,7 @@ export const NumberField = <TFieldValues extends FieldValues, TName extends Path
       error={hasError}
       inputRef={inputRef}
       label={label}
+      name={name}
       onBlur={onMuiTextFieldBlur}
       placeholder={placeholder}
       slotProps={{

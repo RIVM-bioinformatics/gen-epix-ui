@@ -217,7 +217,7 @@ describe('FormUtil', () => {
     });
 
     it('returns empty string for BOOLEAN when item value is absent', () => {
-      const defs = [fd<{ active: boolean }>(FORM_FIELD_DEFINITION_TYPE.BOOLEAN, 'active')];
+      const defs = [fd<{ active: '' | boolean }>(FORM_FIELD_DEFINITION_TYPE.BOOLEAN, 'active')];
       expect(FormUtil.createFormValues(defs, {}).active).toBe('');
     });
 
@@ -286,7 +286,7 @@ describe('FormUtil', () => {
     });
 
     it('returns empty string for BOOLEAN_SWITCH when item value is absent', () => {
-      const defs = [fd<{ sw: boolean }>(FORM_FIELD_DEFINITION_TYPE.BOOLEAN_SWITCH, 'sw')];
+      const defs = [fd<{ sw: '' | boolean }>(FORM_FIELD_DEFINITION_TYPE.BOOLEAN_SWITCH, 'sw')];
       expect(FormUtil.createFormValues(defs, {}).sw).toBe('');
     });
 
@@ -296,7 +296,7 @@ describe('FormUtil', () => {
     });
 
     it('returns empty string for SWITCH when item value is absent', () => {
-      const defs = [fd<{ sw: boolean }>(FORM_FIELD_DEFINITION_TYPE.SWITCH, 'sw')];
+      const defs = [fd<{ sw: '' | boolean }>(FORM_FIELD_DEFINITION_TYPE.SWITCH, 'sw')];
       expect(FormUtil.createFormValues(defs, {}).sw).toBe('');
     });
 
@@ -325,22 +325,42 @@ describe('FormUtil', () => {
       });
     });
 
-    it('passes through value for BOOLEAN', () => {
-      const defs = [fd<{ active: boolean }>(FORM_FIELD_DEFINITION_TYPE.BOOLEAN, 'active')];
-      const result = FormUtil.createStringValuesFromFormValues(
-        defs,
-        { active: true },
-      );
-      expect(result.active).toBe(true);
-    });
+    const serializedValueCases: {
+      definition: FORM_FIELD_DEFINITION_TYPE;
+      expectedValues: Record<string, null | string>;
+      fieldName: string;
+      fieldValue: boolean | null | number | undefined;
+    }[] = [
+      {
+        definition: FORM_FIELD_DEFINITION_TYPE.BOOLEAN,
+        expectedValues: { active: 'true' },
+        fieldName: 'active',
+        fieldValue: true,
+      },
+      {
+        definition: FORM_FIELD_DEFINITION_TYPE.NUMBER,
+        expectedValues: { count: '5' },
+        fieldName: 'count',
+        fieldValue: 5,
+      },
+      {
+        definition: FORM_FIELD_DEFINITION_TYPE.BOOLEAN,
+        expectedValues: { active: null },
+        fieldName: 'active',
+        fieldValue: null,
+      },
+      {
+        definition: FORM_FIELD_DEFINITION_TYPE.NUMBER,
+        expectedValues: {},
+        fieldName: 'count',
+        fieldValue: undefined,
+      },
+    ];
 
-    it('passes through value for NUMBER', () => {
-      const defs = [fd<{ count: number }>(FORM_FIELD_DEFINITION_TYPE.NUMBER, 'count')];
-      const result = FormUtil.createStringValuesFromFormValues(
-        defs,
-        { count: 5 },
-      );
-      expect(result.count).toBe(5);
+    it.each(serializedValueCases)('serializes $definition values for case content', ({ definition, expectedValues, fieldName, fieldValue }) => {
+      const defs = [fd<FieldValues>(definition, fieldName)];
+      const result = FormUtil.createStringValuesFromFormValues(defs, { [fieldName]: fieldValue });
+      expect(result).toEqual(expectedValues);
     });
 
     it('passes through value for RICH_TEXT', () => {

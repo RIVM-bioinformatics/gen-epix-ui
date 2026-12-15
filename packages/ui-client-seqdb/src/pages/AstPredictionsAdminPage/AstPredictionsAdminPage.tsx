@@ -69,7 +69,7 @@ export const AstPredictionsAdminPage = () => {
   }, []);
 
   const deleteOne = useCallback(async (item: SeqDbAstPrediction) => {
-    return container.resolve(SeqDbSeqApi).astPredictionsDeleteOne(requireId(item.id));
+    return await container.resolve(SeqDbSeqApi).astPredictionsDeleteOne(requireId(item.id));
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbAstPrediction) => {

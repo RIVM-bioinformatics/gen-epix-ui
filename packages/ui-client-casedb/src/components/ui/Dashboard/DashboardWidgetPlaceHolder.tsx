@@ -45,9 +45,6 @@ export const DashboardWidgetPlaceHolder = () => {
   }, []);
 
   const onWidgetSelect = useCallback((widgetName: string) => {
-    if (!zoneName) {
-      return;
-    }
     const { dashboardArrangementConfig: currentDashboardConfig } = userProfileStore.getState();
     setDashboardArrangementConfig({
       ...currentDashboardConfig,
@@ -60,10 +57,7 @@ export const DashboardWidgetPlaceHolder = () => {
   }, [setDashboardArrangementConfig, userProfileStore, zoneName]);
 
   const onWidgetMenuItemClick = useCallback((event: MouseEvent<HTMLLIElement>) => {
-    const widgetName = (event.currentTarget as HTMLElement).dataset['widgetName'];
-    if (widgetName) {
-      onWidgetSelect(widgetName);
-    }
+    onWidgetSelect((event.currentTarget as HTMLElement).dataset['widgetName']);
   }, [onWidgetSelect]);
 
   return (

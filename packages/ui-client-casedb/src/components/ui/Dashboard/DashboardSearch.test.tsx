@@ -55,9 +55,11 @@ const SEARCH_PLACEHOLDER = 'Search listed cases';
 const TEXT_COL_ID = COMPLETE_CASE_TYPE_TEXT_COL_ID;
 const CONCEPT_COL_ID = 'col-concept';
 const ORGANIZATION_COL_ID = 'col-organization';
+const ORPHAN_COL_ID = 'col-orphan';
 const REF_COL_TEXT_ID = 'ref-col-text';
 const REF_COL_CONCEPT_ID = 'ref-col-concept';
 const REF_COL_ORGANIZATION_ID = 'ref-col-organization';
+const REF_COL_MISSING_ID = 'ref-col-missing';
 const CONCEPT_SET_ID = 'concept-set-1';
 const COL_IDS = [TEXT_COL_ID, CONCEPT_COL_ID, ORGANIZATION_COL_ID];
 
@@ -76,7 +78,7 @@ const ORGANIZATIONS: CaseDbOrganization[] = [
   { code: 'ORG2', id: 'organization-2', name: 'Other clinic' },
 ];
 
-// Case 3 has an empty value and case 4 has a content key without a matching column.
+// Case 3 has an empty value. Case 4 has a value for an unknown column and a value for a column whose reference column is missing.
 const CASES: CaseDbCase[] = [
   createDashboardCase({
     content: { [CONCEPT_COL_ID]: 'concept-flu', [ORGANIZATION_COL_ID]: 'organization-1', [TEXT_COL_ID]: 'Alpha' },
@@ -91,7 +93,7 @@ const CASES: CaseDbCase[] = [
     id: 'case-3',
   }),
   createDashboardCase({
-    content: { 'col-unknown': 'Gamma' },
+    content: { 'col-unknown': 'Gamma', [ORPHAN_COL_ID]: 'Delta' },
     id: 'case-4',
   }),
 ];
@@ -109,6 +111,7 @@ const createSearchCompleteCaseType = () => {
     cols: {
       [CONCEPT_COL_ID]: { ...textCol, code: 'concept', id: CONCEPT_COL_ID, label: 'Concept', rank: 2, ref_col_id: REF_COL_CONCEPT_ID },
       [ORGANIZATION_COL_ID]: { ...textCol, code: 'organization', id: ORGANIZATION_COL_ID, label: 'Organization', rank: 3, ref_col_id: REF_COL_ORGANIZATION_ID },
+      [ORPHAN_COL_ID]: { ...textCol, code: 'orphan', id: ORPHAN_COL_ID, label: 'Orphan', rank: 4, ref_col_id: REF_COL_MISSING_ID },
       [TEXT_COL_ID]: textCol,
     },
     ordered_col_ids: COL_IDS,
@@ -223,6 +226,14 @@ describe('DashboardSearch', () => {
     await screen.getByRole('button', { exact: true, name: 'Search' }).click();
 
     await screen.getByPlaceholder(SEARCH_PLACEHOLDER).fill('Gamma');
+    await expect.element(screen.getByRole('status')).toHaveTextContent('No results');
+  });
+
+  it('shows no results for values whose column has no known reference column', async () => {
+    const { screen } = await renderSearch(vi.fn());
+    await screen.getByRole('button', { exact: true, name: 'Search' }).click();
+
+    await screen.getByPlaceholder(SEARCH_PLACEHOLDER).fill('Delta');
     await expect.element(screen.getByRole('status')).toHaveTextContent('No results');
   });
 

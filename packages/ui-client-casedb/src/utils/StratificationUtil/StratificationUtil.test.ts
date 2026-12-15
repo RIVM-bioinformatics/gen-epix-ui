@@ -195,6 +195,93 @@ describe('StratificationUtil', () => {
       expect(result).not.toBeNull();
       expect(result.mode).toBe(STRATIFICATION_MODE.SELECTION);
     });
+
+    it('returns tree-cluster legends and colors for TREE_CUTOFF mode', () => {
+      const cct = makeCompleteCaseType([], {});
+      const cases = [makeCase('r1', 'c'), makeCase('r2', 'c'), makeCase('r3', 'c')];
+      const result = StratificationUtil.getStratification({
+        completeCaseType: cct,
+        mode: STRATIFICATION_MODE.TREE_CUTOFF,
+        sortedData: cases,
+        treeCutoffClusters: [['r1', 'r2'], ['r3']],
+        treeCutoffDistance: 1.5,
+      });
+
+      expect(result).toMatchObject({
+        mode: STRATIFICATION_MODE.TREE_CUTOFF,
+        treeCutoffDistance: 1.5,
+      });
+      expect(result.legendaItems.map(item => item.caseIds)).toEqual([['r1', 'r2'], ['r3']]);
+      expect(result.caseIdColors.r1).toBe(result.caseIdColors.r2);
+      expect(result.caseIdColors.r1).not.toBe(result.caseIdColors.r3);
+    });
+
+    it('assigns the missing-data legend to rows that are not tree leaves', () => {
+      const cct = makeCompleteCaseType([], {});
+      const result = StratificationUtil.getStratification({
+        completeCaseType: cct,
+        mode: STRATIFICATION_MODE.TREE_CUTOFF,
+        sortedData: [makeCase('in-tree', 'c'), makeCase('not-in-tree', 'c')],
+        treeCutoffClusters: [['in-tree'], ['filtered-out']],
+        treeCutoffDistance: 1,
+      });
+
+      expect(result.legendaItems.map(item => item.caseIds)).toEqual([['in-tree'], ['not-in-tree']]);
+      expect(result.legendaItems[1].rowValue.isMissing).toBe(true);
+      expect(result.caseIdColors['not-in-tree']).toBe(result.colorForIsMissing);
+    });
+
+    it('excludes root singleton leaves from cutoff groups and case colors', () => {
+      const cct = makeCompleteCaseType([], {});
+      const result = StratificationUtil.getStratification({
+        completeCaseType: cct,
+        mode: STRATIFICATION_MODE.TREE_CUTOFF,
+        sortedData: [
+          makeCase('cluster-a', 'c'),
+          makeCase('cluster-b', 'c'),
+          makeCase('singleton', 'c'),
+          makeCase('not-in-tree', 'c'),
+        ],
+        treeCutoffClusters: [['cluster-a', 'cluster-b']],
+        treeCutoffDistance: 1,
+        treeCutoffSingletonCaseIds: ['singleton'],
+      });
+
+      expect(result.legendaItems.map(item => item.caseIds)).toEqual([['cluster-a', 'cluster-b'], ['not-in-tree']]);
+      expect(result.caseIdColors).not.toHaveProperty('singleton');
+      expect(result.legendaItems[1].rowValue.isMissing).toBe(true);
+    });
+
+    const incompleteTreeCutoffData: Array<{ treeCutoffClusters?: string[][]; treeCutoffDistance?: number }> = [
+      { treeCutoffClusters: undefined, treeCutoffDistance: 1 },
+      { treeCutoffClusters: [[]], treeCutoffDistance: undefined },
+    ];
+
+    it.each(incompleteTreeCutoffData)('returns null when TREE_CUTOFF data is incomplete', ({ treeCutoffClusters, treeCutoffDistance }) => {
+      const cct = makeCompleteCaseType([], {});
+      expect(StratificationUtil.getStratification({
+        completeCaseType: cct,
+        mode: STRATIFICATION_MODE.TREE_CUTOFF,
+        sortedData: [],
+        treeCutoffClusters,
+        treeCutoffDistance,
+      })).toBeNull();
+    });
+
+    it('uses the unordered gradient when tree cutoffs have more groups than base colors', () => {
+      const { BASE_COLORS, BASE_UNORDERED_GRADIENT } = getStratificationConfig();
+      const cases = Array.from({ length: BASE_COLORS.length + 1 }, (_, index) => makeCase(`r${index}`, 'c'));
+      const result = StratificationUtil.getStratification({
+        completeCaseType: makeCompleteCaseType([], {}),
+        mode: STRATIFICATION_MODE.TREE_CUTOFF,
+        sortedData: cases,
+        treeCutoffClusters: cases.map(row => [row.id]),
+        treeCutoffDistance: 1,
+      });
+
+      expect(result.legendaItems.map(item => item.color)).toEqual(Array.from({ length: cases.length }, (_, index) =>
+        BASE_UNORDERED_GRADIENT(index / cases.length).toString({ format: 'hex' })));
+    });
   });
 
   // -------------------------------------------------------------------------

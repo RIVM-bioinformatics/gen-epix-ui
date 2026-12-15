@@ -27,10 +27,12 @@ import {
   vi,
 } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import { getInstanceByDom } from 'echarts/core';
 
 import { EventBusService } from '../../../classes/services/EventBusService';
 import { DASHBOARD_COMPONENT_NAME } from '../../../constants/dashboard.constants';
 import type { CaseDbConfig } from '../../../models/config.models';
+import { STRATIFICATION_MODE } from '../../../models/stratification.models';
 import type {
   TreeWidgetData,
   TreeWidgetDataPersistable,
@@ -72,23 +74,25 @@ const UPGMA_ALGORITHM_NAME = 'UPGMA algorithm';
 const VALID_NEWICK = '(row-a:1,row-b:2);';
 const EMPTY_NEWICK = '();';
 const NESTED_NEWICK = '((row-a:1,row-b:1)clade-ab:1,row-c:2);';
+const FILTERABLE_TREE_NEWICK = '(((row-a:1,row-b:1)clade-ab:1,row-c:2)clade-abc:1,row-d:3);';
 const TREE_FIGURE_NAME = `Figure of a phylogenetic tree belonging to ${SNP_COL_LABEL}. Generated using ${SNP_PROTOCOL_NAME} and ${NJ_ALGORITHM_NAME}.`;
 const MLVA_TREE_FIGURE_NAME = `Figure of a phylogenetic tree belonging to ${MLVA_COL_LABEL}. Generated using ${MLVA_PROTOCOL_NAME} and ${UPGMA_ALGORITHM_NAME}.`;
 const SNP_CONFIGURATION_LABEL = `${SNP_PROTOCOL_NAME} - ${NJ_ALGORITHM_NAME}`;
 const MLVA_CONFIGURATION_LABEL = `${MLVA_PROTOCOL_NAME} - ${UPGMA_ALGORITHM_NAME}`;
 const TWO_CASES = [createDashboardCase({ content: {}, id: 'row-a' }), createDashboardCase({ content: {}, id: 'row-b' })];
 const THREE_CASES = [...TWO_CASES, createDashboardCase({ content: {}, id: 'row-c' })];
+const FOUR_CASES = [...THREE_CASES, createDashboardCase({ content: {}, id: 'row-d' })];
 
-const createTreeAlgorithm = (code: string): CaseDbTreeAlgorithm => ({
+const createTreeAlgorithm = (code: string, isUltrametric = false): CaseDbTreeAlgorithm => ({
   code,
   id: `tree-algorithm-${code}`,
-  is_ultrametric: false,
+  is_ultrametric: isUltrametric,
   name: `${code} algorithm`,
   seqdb_tree_algorithm_id: `seqdb-tree-algorithm-${code}`,
   tree_algorithm_class_id: `tree-algorithm-class-${code}`,
 } as CaseDbTreeAlgorithm);
 
-const createTreeCompleteCaseType = (props: Partial<CaseDbCompleteCaseType['props']> = {}): CaseDbCompleteCaseType => {
+const createTreeCompleteCaseType = (props: Partial<CaseDbCompleteCaseType['props']> = {}, isUltrametric = false, isIntegerDistance = true): CaseDbCompleteCaseType => {
   const baseCaseType = createDashboardCompleteCaseType({ props: { read_max_n_cases: 1000, read_max_tree_size: 100, ...props } });
   const dimId = baseCaseType.ordered_dim_ids[0];
   const refDimId = baseCaseType.dims[dimId].ref_dim_id;
@@ -113,7 +117,7 @@ const createTreeCompleteCaseType = (props: Partial<CaseDbCompleteCaseType['props
     id: 'gdp-snp',
     min_scale_unit: 1,
     name: SNP_PROTOCOL_NAME,
-    seqdb_is_integer_distance: true,
+    seqdb_is_integer_distance: isIntegerDistance,
     seqdb_max_stored_distance: 5,
     seqdb_seq_distance_protocol_id: 'seqdb-protocol-snp',
     seqdb_seq_distance_type: CaseDbSeqDistanceType.SNP_HAMMING,
@@ -128,7 +132,7 @@ const createTreeCompleteCaseType = (props: Partial<CaseDbCompleteCaseType['props
     seqdb_seq_distance_type: CaseDbSeqDistanceType.MLVA_HAMMING,
   };
   const treeAlgorithms: Record<string, CaseDbTreeAlgorithm> = {
-    NJ: createTreeAlgorithm('NJ'),
+    NJ: createTreeAlgorithm('NJ', isUltrametric),
     UPGMA: createTreeAlgorithm('UPGMA'),
   };
 
@@ -197,7 +201,9 @@ const openTreeMenuItemBySweep = async (canvas: HTMLCanvasElement, itemLabel: str
       }
     }
   }
-  throw new Error(`Menu item "${itemLabel}" was not reached by clicking the tree`);
+  const availableMenuItems = Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]'))
+    .map(menuItem => menuItem.textContent?.trim());
+  throw new Error(`Menu item "${itemLabel}" was not reached by clicking the tree. Available: ${availableMenuItems.join(', ')}`);
 };
 
 const renderErrorFallback = ({ error }: FallbackProps) => (
@@ -293,6 +299,7 @@ describe('TreeWidget', () => {
     await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
     await expect.element(screen.getByRole('heading', { name: 'Tree' })).toBeInTheDocument();
     await expect.element(screen.getByRole('button', { name: SNP_CONFIGURATION_LABEL })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cut tree at distance X' }).element().querySelector('svg')).not.toBeNull();
     expect(requestBodies).toEqual([
       expect.objectContaining({
         case_ids: ['row-a', 'row-b'],
@@ -300,6 +307,134 @@ describe('TreeWidget', () => {
         tree_algorithm_code: 'NJ',
       }),
     ]);
+  });
+
+  it('disables the cutoff action for a non-ultrametric tree algorithm', async () => {
+    const { screen } = await renderTreeWidget();
+    await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
+
+    await expect.element(screen.getByRole('button', { name: 'Cut tree at distance X' })).toBeDisabled();
+  });
+
+  it.each([
+    { chartType: 'bar', isIntegerDistance: true },
+    { chartType: 'line', isIntegerDistance: false },
+  ])('shows a $chartType chart and applies the selected tree grouping', async ({ chartType, isIntegerDistance }) => {
+    const { dashboardStore, screen } = await renderTreeWidget({
+      cases: THREE_CASES,
+      completeCaseType: createTreeCompleteCaseType({}, true, isIntegerDistance),
+      treeResponder: () => Response.json({ newick_repr: NESTED_NEWICK, protocol_id: 'gdp-snp' }),
+    });
+    await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cut tree at distance X' }).element());
+
+    await expect.element(screen.getByRole('dialog')).toBeVisible();
+    const chart = screen.getByRole('img', { name: 'Number of clusters by cut-off distance' });
+    await expect.element(chart).toBeVisible();
+    await expect.poll(() => {
+      const chartElement = chart.element().querySelector<HTMLElement>('[_echarts_instance_]');
+      return chartElement ? getInstanceByDom(chartElement)?.getOption().series : undefined;
+    }).toMatchObject([{ type: chartType }]);
+    expect(screen.getByRole('slider').elements()).toHaveLength(1);
+    await screen.getByRole('textbox', { name: 'Cut-off distance' }).fill('2');
+    await screen.getByRole('button', { name: /^Apply/ }).click();
+
+    expect(dashboardStore.getState().stratification).toMatchObject({
+      mode: STRATIFICATION_MODE.TREE_CUTOFF,
+      treeCutoffDistance: 2,
+    });
+    expect(dashboardStore.getState().stratification.legendaItems.map(item => item.caseIds)).toEqual([['row-a', 'row-b']]);
+    expect(dashboardStore.getState().stratification.caseIdColors).not.toHaveProperty('row-c');
+    await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('does not render a separate label for the active tree cut-off', async () => {
+    const cutoffDistance = 1.25;
+    const { dashboardStore, screen } = await renderTreeWidget({
+      cases: THREE_CASES,
+      completeCaseType: createTreeCompleteCaseType({}, true, false),
+      treeResponder: () => Response.json({ newick_repr: NESTED_NEWICK, protocol_id: 'gdp-snp' }),
+    });
+    await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
+    const canvas = screen.getByRole('figure', { name: TREE_FIGURE_NAME }).element() as HTMLCanvasElement;
+    const context = canvas.getContext('2d');
+
+    if (!context) {
+      throw new Error('Expected the tree canvas to expose a 2D rendering context.');
+    }
+
+    const fillTextSpy = vi.spyOn(context, 'fillText');
+
+    try {
+      await userEvent.click(screen.getByRole('button', { name: 'Cut tree at distance X' }).element());
+      await screen.getByRole('textbox', { name: 'Cut-off distance' }).fill(String(cutoffDistance));
+      fillTextSpy.mockClear();
+      await screen.getByRole('button', { name: /^Apply/ }).click();
+
+      expect(dashboardStore.getState().stratification).toMatchObject({
+        mode: STRATIFICATION_MODE.TREE_CUTOFF,
+        treeCutoffDistance: cutoffDistance,
+      });
+      await vi.waitFor(() => {
+        expect(fillTextSpy).toHaveBeenCalled();
+      });
+      expect(fillTextSpy).not.toHaveBeenCalledWith(String(cutoffDistance), expect.any(Number), expect.any(Number));
+    } finally {
+      fillTextSpy.mockRestore();
+    }
+  });
+
+  it('labels the sequence distance cap in the cutoff menu', async () => {
+    const cases = [
+      ...THREE_CASES,
+      createDashboardCase({ content: {}, id: 'row-d' }),
+    ];
+    const { screen } = await renderTreeWidget({
+      cases,
+      completeCaseType: createTreeCompleteCaseType({}, true),
+      treeResponder: () => Response.json({
+        newick_repr: '((row-a:1,row-b:1)clade-ab:4,(row-c:1,row-d:1)clade-cd:4);',
+        protocol_id: 'gdp-snp',
+      }),
+    });
+    await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cut tree at distance X' }).element());
+    await expect.element(screen.getByRole('slider', { name: 'Value' })).toHaveAttribute('aria-valuemax', '5');
+  });
+
+  it('keeps the cutoff selected and updates the cluster count for the filtered subtree', async () => {
+    const { dashboardStore, screen } = await renderTreeWidget({
+      cases: FOUR_CASES,
+      completeCaseType: createTreeCompleteCaseType({}, true),
+      treeResponder: () => Response.json({ newick_repr: FILTERABLE_TREE_NEWICK, protocol_id: 'gdp-snp' }),
+    });
+    await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cut tree at distance X' }).element());
+    await screen.getByRole('textbox', { name: 'Cut-off distance' }).fill('2');
+    await screen.getByRole('button', { name: /^Apply/ }).click();
+
+    expect(dashboardStore.getState().stratification).toMatchObject({
+      mode: STRATIFICATION_MODE.TREE_CUTOFF,
+      treeCutoffDistance: 2,
+    });
+    expect(dashboardStore.getState().stratification.legendaItems.map(item => item.caseIds)).toEqual([['row-a', 'row-b', 'row-c']]);
+    expect(dashboardStore.getState().stratification.caseIdColors).not.toHaveProperty('row-d');
+
+    await dashboardStore.getState().addTreeFilter('clade-abc');
+
+    expect(dashboardStore.getState().stratification).toMatchObject({
+      mode: STRATIFICATION_MODE.TREE_CUTOFF,
+      treeCutoffDistance: 2,
+    });
+    expect(dashboardStore.getState().stratification.legendaItems.map(item => item.caseIds)).toEqual([['row-a', 'row-b']]);
+    expect(dashboardStore.getState().stratification.caseIdColors).not.toHaveProperty('row-c');
+    await userEvent.click(screen.getByRole('button', { name: 'Cut tree at distance X' }).element());
+
+    await expect.element(screen.getByRole('textbox', { name: 'Cut-off distance' })).toHaveValue('2');
+    await expect.element(screen.getByText('1 clusters')).toBeVisible();
   });
 
   it('shows the loading spinner while the tree is being generated', async () => {
@@ -492,6 +627,45 @@ describe('TreeWidget', () => {
     expect(dashboardStore.getState().filters.some((filter) => filter.filterValue === 'clade-ab')).toBe(true);
   }, 120_000);
 
+  it('cuts the tree at the selected internal node height', async () => {
+    const { dashboardStore, screen } = await renderTreeWidget({
+      cases: THREE_CASES,
+      completeCaseType: createTreeCompleteCaseType({}, true),
+      treeResponder: () => Response.json({ newick_repr: NESTED_NEWICK, protocol_id: 'gdp-snp' }),
+    });
+    await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
+    const canvas = screen.getByRole('figure', { name: TREE_FIGURE_NAME }).element() as HTMLCanvasElement;
+
+    const filterMenuItem = await openTreeMenuItemBySweep(canvas, 'Filter (show only this subtree)');
+    const cutoffMenuItem = screen.getByRole('menuitem', { name: /^Cut off here/ }).element();
+    expect(cutoffMenuItem.textContent?.trim()).toBe('Cut off here (1)');
+    const menuItemLabels = Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]'))
+      .map(menuItem => menuItem.textContent?.trim());
+    expect(menuItemLabels.indexOf(cutoffMenuItem.textContent?.trim())).toBe(menuItemLabels.indexOf(filterMenuItem.textContent?.trim()) + 1);
+    await userEvent.click(cutoffMenuItem);
+
+    expect(dashboardStore.getState().stratification).toMatchObject({
+      mode: STRATIFICATION_MODE.TREE_CUTOFF,
+      treeCutoffDistance: 1,
+    });
+    expect(dashboardStore.getState().stratification.legendaItems.map(item => item.caseIds)).toEqual([['row-a', 'row-b']]);
+    expect(dashboardStore.getState().stratification.caseIdColors).not.toHaveProperty('row-c');
+  }, 120_000);
+
+  it('disables cutting at a node for a non-ultrametric tree algorithm', async () => {
+    const { screen } = await renderTreeWidget({
+      cases: THREE_CASES,
+      treeResponder: () => Response.json({ newick_repr: NESTED_NEWICK, protocol_id: 'gdp-snp' }),
+    });
+    await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
+    const canvas = screen.getByRole('figure', { name: TREE_FIGURE_NAME }).element() as HTMLCanvasElement;
+
+    await openTreeMenuItemBySweep(canvas, 'Filter (show only this subtree)');
+    const cutoffMenuItem = screen.getByRole('menuitem', { name: /^Cut off here/ }).element();
+
+    expect(cutoffMenuItem.getAttribute('aria-disabled')).toBe('true');
+  }, 120_000);
+
   it('opens the case details from a leaf selected on the tree', async () => {
     const { screen } = await renderTreeWidget({
       cases: THREE_CASES,
@@ -511,6 +685,144 @@ describe('TreeWidget', () => {
     });
     expect(openCaseInfoListener.mock.lastCall?.[0].caseId).toMatch(/^row-[abc]$/);
     eventBus.removeEventListener('openCaseInfoDialog', openCaseInfoListener);
+  }, 120_000);
+
+  it('sends the genetic distance col of the tree when a leaf is used as reference', async () => {
+    const completeCaseType = createTreeCompleteCaseType();
+    const seqDistancesRequestBodies: Record<string, unknown>[] = [];
+    mockApiRequest('POST', '/v1/retrieve/seq_distances_by_cases', async (request) => {
+      seqDistancesRequestBodies.push(await request.json() as Record<string, unknown>);
+      return Response.json([]);
+    });
+    const { screen } = await renderTreeWidget({
+      cases: THREE_CASES,
+      completeCaseType,
+      treeResponder: () => Response.json({ newick_repr: NESTED_NEWICK, protocol_id: 'gdp-snp' }),
+    });
+    await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
+    const canvas = screen.getByRole('figure', { name: TREE_FIGURE_NAME }).element() as HTMLCanvasElement;
+
+    const useAsReferenceItem = await openTreeMenuItemBySweep(canvas, 'Use as reference');
+    useAsReferenceItem.click();
+
+    await vi.waitFor(() => {
+      expect(seqDistancesRequestBodies).toHaveLength(1);
+    });
+    expect(seqDistancesRequestBodies[0]).toMatchObject({
+      case_type_id: completeCaseType.id,
+      filter_other_cases: true,
+      genetic_distance_col_id: SNP_COL_ID,
+    });
+    expect((seqDistancesRequestBodies[0].case_ids as string[]).sort()).toEqual(['row-a', 'row-b', 'row-c']);
+  }, 120_000);
+
+  it('rounds and left pads the leaf labels to the precision of the edge labels', async () => {
+    mockApiRequest('POST', '/v1/retrieve/seq_distances_by_cases', async (request) => {
+      const body = await request.json() as { case_ids: string[] };
+      return Response.json(body.case_ids.map((caseId) => ({
+        distances: Object.fromEntries(body.case_ids.map((otherCaseId) => [otherCaseId, otherCaseId === caseId ? 0 : 0.12345])),
+        id: caseId,
+      })));
+    });
+    const { screen } = await renderTreeWidget({
+      cases: THREE_CASES,
+      treeResponder: () => Response.json({ newick_repr: NESTED_NEWICK, protocol_id: 'gdp-snp' }),
+    });
+    await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
+    const canvas = screen.getByRole('figure', { name: TREE_FIGURE_NAME }).element() as HTMLCanvasElement;
+    const fillTextSpy = vi.spyOn(CanvasRenderingContext2D.prototype, 'fillText');
+    const getDrawnTexts = () => fillTextSpy.mock.calls.map(([text]) => text);
+
+    try {
+      const useAsReferenceItem = await openTreeMenuItemBySweep(canvas, 'Use as reference');
+      useAsReferenceItem.click();
+
+      await vi.waitFor(() => {
+        expect(getDrawnTexts()).toContain('\u2007Ref.');
+      });
+      expect(getDrawnTexts()).toContain('0.123');
+      expect(getDrawnTexts()).not.toContain('0.12345');
+    } finally {
+      fillTextSpy.mockRestore();
+    }
+  }, 120_000);
+
+  it('pads the unknown leaf labels to the width of the reference label', async () => {
+    mockApiRequest('POST', '/v1/retrieve/seq_distances_by_cases', async (request) => {
+      const body = await request.json() as { case_ids: string[] };
+      return Response.json(body.case_ids.map((caseId) => ({ distances: {}, id: caseId })));
+    });
+    const { screen } = await renderTreeWidget({
+      cases: THREE_CASES,
+      treeResponder: () => Response.json({ newick_repr: NESTED_NEWICK, protocol_id: 'gdp-snp' }),
+    });
+    await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
+    const canvas = screen.getByRole('figure', { name: TREE_FIGURE_NAME }).element() as HTMLCanvasElement;
+    const fillTextSpy = vi.spyOn(CanvasRenderingContext2D.prototype, 'fillText');
+    const getDrawnTexts = () => fillTextSpy.mock.calls.map(([text]) => text);
+
+    try {
+      const useAsReferenceItem = await openTreeMenuItemBySweep(canvas, 'Use as reference');
+      useAsReferenceItem.click();
+
+      await vi.waitFor(() => {
+        expect(getDrawnTexts()).toContain('\u2007\u2007\u2007?');
+      });
+      expect(getDrawnTexts()).toContain('Ref.');
+    } finally {
+      fillTextSpy.mockRestore();
+    }
+  }, 120_000);
+
+  it('removes the leaf labels when the reference is removed', async () => {
+    mockApiRequest('POST', '/v1/retrieve/seq_distances_by_cases', async (request) => {
+      const body = await request.json() as { case_ids: string[] };
+      return Response.json(body.case_ids.map((caseId) => ({ distances: {}, id: caseId })));
+    });
+    const { screen } = await renderTreeWidget({
+      cases: THREE_CASES,
+      treeResponder: () => Response.json({ newick_repr: NESTED_NEWICK, protocol_id: 'gdp-snp' }),
+    });
+    await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
+    const canvas = screen.getByRole('figure', { name: TREE_FIGURE_NAME }).element() as HTMLCanvasElement;
+    const fillTextSpy = vi.spyOn(CanvasRenderingContext2D.prototype, 'fillText');
+    const getDrawnTexts = () => fillTextSpy.mock.calls.map(([text]) => text);
+
+    try {
+      const useAsReferenceItem = await openTreeMenuItemBySweep(canvas, 'Use as reference');
+      useAsReferenceItem.click();
+      await vi.waitFor(() => {
+        expect(getDrawnTexts()).toContain('Ref.');
+      });
+
+      const removeReferenceItem = await openTreeMenuItemBySweep(canvas, 'Remove reference');
+      fillTextSpy.mockClear();
+      removeReferenceItem.click();
+
+      await vi.waitFor(() => {
+        expect(getDrawnTexts().length).toBeGreaterThan(0);
+      });
+      expect(getDrawnTexts()).not.toContain('Ref.');
+      expect(getDrawnTexts()).not.toContain('?');
+    } finally {
+      fillTextSpy.mockRestore();
+    }
+  }, 120_000);
+
+  it('shows the unavailable state when the sequence distances of the reference case fail', async () => {
+    mockApiRequest('POST', '/v1/retrieve/seq_distances_by_cases', () => new Response('server error', { status: 500 }));
+    const { screen } = await renderTreeWidget({
+      cases: THREE_CASES,
+      treeResponder: () => Response.json({ newick_repr: NESTED_NEWICK, protocol_id: 'gdp-snp' }),
+    });
+    await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
+    const canvas = screen.getByRole('figure', { name: TREE_FIGURE_NAME }).element() as HTMLCanvasElement;
+
+    const useAsReferenceItem = await openTreeMenuItemBySweep(canvas, 'Use as reference');
+    useAsReferenceItem.click();
+
+    await expect.element(screen.getByText('there was an error retrieving sequence distances for the reference case', { exact: false })).toBeInTheDocument();
+    await expect.poll(() => document.querySelector('[role="figure"]')).toBeNull();
   }, 120_000);
 
   it('unlinks the tree from the line list when the line list gets sorted', async () => {

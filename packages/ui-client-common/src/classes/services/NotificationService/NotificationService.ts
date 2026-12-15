@@ -82,13 +82,13 @@ export class NotificationService extends SubscribableAbstract<Notification[]> {
         ...notification,
         autoHideAfterMs,
         key,
-        timestamp: new Date().getTime(),
+        timestamp: Date.now(),
         visible: true,
       },
       ...this.subject.data,
     ]);
 
-    if (isFinite(autoHideAfterMs)) {
+    if (Number.isFinite(autoHideAfterMs)) {
       this.notificationTimeouts[key] = setTimeout(() => {
         delete this.notificationTimeouts[key];
         this.subject.next(this.subject.data.map(x => {

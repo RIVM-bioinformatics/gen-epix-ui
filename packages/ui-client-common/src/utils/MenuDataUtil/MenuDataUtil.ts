@@ -9,46 +9,22 @@ export class MenuDataUtil {
 
     const item = value as Record<string, unknown>;
 
-    if (item.uid !== undefined && typeof item.uid !== 'string') {
-      return false;
-    }
-
-    if (item.label !== undefined && typeof item.label !== 'string') {
-      return false;
-    }
-
-    if (item.callback !== undefined && typeof item.callback !== 'function') {
-      return false;
-    }
-
-    if (item.items !== undefined && (!Array.isArray(item.items) || !item.items.every(MenuDataUtil.isMenuItemData))) {
-      return false;
-    }
-
-    if (item.disabled !== undefined && typeof item.disabled !== 'boolean') {
-      return false;
-    }
-
-    if (item.divider !== undefined && typeof item.divider !== 'boolean') {
-      return false;
-    }
-
-    if (item.autoCloseDisabled !== undefined && typeof item.autoCloseDisabled !== 'boolean') {
-      return false;
-    }
-
-    if (item.active !== undefined && typeof item.active !== 'boolean') {
-      return false;
-    }
-
-    if (item.checked !== undefined && !['false', 'mixed', 'true'].includes(item.checked as string)) {
-      return false;
-    }
-
-    return true;
+    return MenuDataUtil.isOptionalFieldValid(item, 'uid', field => typeof field === 'string')
+      && MenuDataUtil.isOptionalFieldValid(item, 'label', field => typeof field === 'string')
+      && MenuDataUtil.isOptionalFieldValid(item, 'callback', field => typeof field === 'function')
+      && MenuDataUtil.isOptionalFieldValid(item, 'items', field => Array.isArray(field) && field.every(MenuDataUtil.isMenuItemData))
+      && MenuDataUtil.isOptionalFieldValid(item, 'disabled', field => typeof field === 'boolean')
+      && MenuDataUtil.isOptionalFieldValid(item, 'divider', field => typeof field === 'boolean')
+      && MenuDataUtil.isOptionalFieldValid(item, 'autoCloseDisabled', field => typeof field === 'boolean')
+      && MenuDataUtil.isOptionalFieldValid(item, 'active', field => typeof field === 'boolean')
+      && MenuDataUtil.isOptionalFieldValid(item, 'checked', field => ['false', 'mixed', 'true'].includes(field as string));
   }
 
   public static isMenuItemDataArray(value: unknown): value is MenuItemData[] {
     return Array.isArray(value) && value.every(MenuDataUtil.isMenuItemData);
+  }
+
+  private static isOptionalFieldValid(item: Record<string, unknown>, key: string, isValid: (value: unknown) => boolean): boolean {
+    return item[key] === undefined || isValid(item[key]);
   }
 }

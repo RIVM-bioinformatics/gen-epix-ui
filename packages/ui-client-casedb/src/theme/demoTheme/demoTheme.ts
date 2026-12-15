@@ -21,6 +21,7 @@ export const createCaseDbDemoThemeOptions = (paletteMode: PaletteMode): ThemeOpt
       },
       // eslint-disable-next-line @typescript-eslint/naming-convention
       GenEpixUiPhylogeneticTree: {
+        anchorGuideColor: 'rgba(255, 0, 0, 0.87)',
         backgroundColor: '#fff',
         defaultProps: {
           dimFn: (color: string) => lighten(color, 0.8),

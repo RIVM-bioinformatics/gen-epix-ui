@@ -102,7 +102,7 @@ export const UploadCaseResultTable = ({ caseRightsColMap, caseUploadResults, com
       const caseIds = caseRightsColMap?.[colId] ?? [];
       caseIds.forEach((caseId) => {
         contentPerCaseId[caseId] = {
-          ...(contentPerCaseId[caseId] ?? {}),
+          ...contentPerCaseId[caseId],
           [colId]: content[colId],
         };
       });
@@ -311,38 +311,40 @@ export const UploadCaseResultTable = ({ caseRightsColMap, caseUploadResults, com
     if (!caseUploadResults?.length) {
       return tableCols;
     }
-    tableCols.push(TableUtil.createReadableIndexColumn());
-    tableCols.push(TableUtil.createSelectableColumn());
-    tableCols.push({
-      disableEllipsis: true,
-      frozen: TABLE_COLUMN_FROZEN.LEFT,
-      headerName: '',
-      hideInDownload: true,
-      hideInFilter: true,
-      id: 'gen-epix-ui-issue',
-      isInitiallyVisible: true,
-      renderCell: renderHasIssueCell,
-      renderHeader: renderHasIssueHeader,
-      resizable: false,
-      type: 'text',
-      valueGetter: () => '',
-      widthPx: 38,
-    });
-    tableCols.push({
-      disableEllipsis: true,
-      frozen: TABLE_COLUMN_FROZEN.LEFT,
-      headerName: '',
-      hideInDownload: true,
-      hideInFilter: true,
-      id: 'gen-epix-ui-id',
-      isInitiallyVisible: true,
-      renderCell: renderIsNewCell,
-      renderHeader: renderIsNewHeader,
-      resizable: false,
-      type: 'text',
-      valueGetter: () => '',
-      widthPx: 38,
-    });
+    tableCols.push(
+      TableUtil.createReadableIndexColumn(),
+      TableUtil.createSelectableColumn(),
+      {
+        disableEllipsis: true,
+        frozen: TABLE_COLUMN_FROZEN.LEFT,
+        headerName: '',
+        hideInDownload: true,
+        hideInFilter: true,
+        id: 'gen-epix-ui-issue',
+        isInitiallyVisible: true,
+        renderCell: renderHasIssueCell,
+        renderHeader: renderHasIssueHeader,
+        resizable: false,
+        type: 'text',
+        valueGetter: () => '',
+        widthPx: 38,
+      },
+      {
+        disableEllipsis: true,
+        frozen: TABLE_COLUMN_FROZEN.LEFT,
+        headerName: '',
+        hideInDownload: true,
+        hideInFilter: true,
+        id: 'gen-epix-ui-id',
+        isInitiallyVisible: true,
+        renderCell: renderIsNewCell,
+        renderHeader: renderIsNewHeader,
+        resizable: false,
+        type: 'text',
+        valueGetter: () => '',
+        widthPx: 38,
+      },
+    );
 
     const uniqueColIds: Set<string> = new Set();
     caseUploadResults.forEach((validatedCase) => {

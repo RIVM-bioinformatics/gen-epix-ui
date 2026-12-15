@@ -18,6 +18,7 @@ of the Gen-EpiX genomic epidemiology platform.
 - `packages/api-commondb`: generated Common DB API client.
 - `packages/api-omopdb`: generated OMOP DB API client.
 - `packages/api-seqdb`: generated Sequence DB API client.
+- `packages/common-config`: shared Vite configuration for workspace packages and demo clients.
 - `examples/demo-client-casedb`: Case DB Vite demo app with an OIDC mock server.
 - `examples/demo-client-omopdb`: OMOP DB Vite demo app with an OIDC mock server.
 - `examples/demo-client-seqdb`: Sequence DB Vite demo app with an OIDC mock server.
@@ -163,16 +164,16 @@ pnpm run add-missing-translations
  compatibility code already requires it.
 - SonarCloud rules that lint does not enforce, and that must be followed in
  both production and test code:
- - Always pass a compare function to `.sort()` (S2871), for example
+- Always pass a compare function to `.sort()` (S2871), for example
    `.sort((a, b) => a.localeCompare(b))`.
- - Throw `new Error(...)`, never `throw Error(...)` (S7723).
- - Only mark a function `async` when it contains an `await` (S7503). Functions
+- Throw `new Error(...)`, never `throw Error(...)` (S7723).
+- Only mark a function `async` when it contains an `await` (S7503). Functions
    that return a promise must still be `async` for lint, so write
    `async (...) => await render(...)` instead of dropping `async`.
- - Keep functions under the cognitive complexity limit by moving branches into
+- Keep functions under the cognitive complexity limit by moving branches into
    named helpers (S3776).
- - Use `toHaveLength(n)` instead of `expect(x.length).toBe(n)` (S5906).
- - Merge similar test cases into `it.each` tables (S5976).
+- Use `toHaveLength(n)` instead of `expect(x.length).toBe(n)` (S5906).
+- Merge similar test cases into `it.each` tables (S5976).
 
 The UI packages (`ui-client-common`, `ui-client-casedb`, and the thinner
 `ui-client-omopdb`/`ui-client-seqdb`) share one top-level `src/` taxonomy:
@@ -308,6 +309,7 @@ explicitly approves their removal.
 ## Testing Notes
 
 - Package UI tests use Vitest and may collect coverage.
+- The owning package's `vite.config.ts` `test.coverage.exclude` is the single source of truth for whether a source file is excluded from test coverage. Before creating or updating tests, compare the source path relative to its package with those configured patterns. Do not create or update tests for an excluded source file, and do not require per-file coverage for it. Other skill-specific eligibility rules may further restrict test creation, but must not override this configured exclusion. Leave existing tests untouched unless the user explicitly asks to remove them.
 - Some browser-oriented tests require Playwright/browser dependencies.
 - Prefer the package script over invoking raw `vitest` unless there is a specific
  reason.
@@ -333,6 +335,16 @@ explicitly approves their removal.
 - Local auth depends on `oidc-mock-server.config.json`; copy from
  `oidc-mock-server.config.example.json` if the config is missing.
 - Keep demo routing and app setup aligned with the related domain package.
+- The demo Vite dev server (port `5010`) proxies the backend through the frontend.
+ The generated API clients use an empty `BASE_PATH` (for example
+ `packages/api-casedb/src/base.ts`), so API calls are same-origin. Requests
+ matching `^/v<version>/` (for example `/v1/...`) are forwarded to the `target`
+ in the demo's `server.proxy` config.
+- Backend ports are defined in each demo's `vite.config.ts`: Case DB
+ `https://0.0.0.0:8000` (`examples/demo-client-casedb/vite.config.ts`), Sequence DB
+ `https://0.0.0.0:8001` (`examples/demo-client-seqdb/vite.config.ts`), and OMOP DB
+ `https://0.0.0.0:8002` (`examples/demo-client-omopdb/vite.config.ts`). Check these
+ files rather than assuming a port when debugging API calls.
 
 ## Generated And Build Artifacts
 

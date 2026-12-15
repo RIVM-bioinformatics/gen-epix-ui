@@ -62,10 +62,7 @@ export const DashboardSearchSettings = ({ anchorEl, onChange, onClose, onEscapeK
   ];
 
   const onMenuItemClick = useCallback((event: MouseEvent<HTMLLIElement>) => {
-    const nextSearchMode = event.currentTarget.dataset['searchMode'] as DashboardSearchMode | undefined;
-    if (!nextSearchMode) {
-      return;
-    }
+    const nextSearchMode = event.currentTarget.dataset['searchMode'] as DashboardSearchMode;
     onChange(nextSearchMode);
     onClose();
   }, [onChange, onClose]);

@@ -26,17 +26,15 @@ export type ApplicationFooterLinkSectionTheme = {
 export const ApplicationFooterLinkSection = ({ children, header }: ApplicationFooterLinkSectionProps) => {
   const theme = useTheme();
   const applicationFooterLinkSectionTheme = useMemo<ApplicationFooterLinkSectionTheme>(() => ({
-    ...{
-      color: theme.palette.primary.contrastText,
-      sectionBorder: `1px solid ${theme.palette.primary.contrastText}`,
-    } satisfies ApplicationFooterLinkSectionTheme,
-    ...(theme.components?.GenEpixUiClientCommonApplicationFooterLinkSection ?? {}),
+    color: theme.palette.primary.contrastText,
+    sectionBorder: `1px solid ${theme.palette.primary.contrastText}`,
+    ...theme.components?.GenEpixUiClientCommonApplicationFooterLinkSection,
   }), [theme]);
 
   // eslint-disable-next-line @eslint-react/no-children-for-each
   Children.forEach(children, (child) => {
     if ((child as ReactElement)?.type !== ApplicationFooterLink) {
-      throw Error('ApplicationFooterLinkSection only accepts ApplicationFooterLink as children');
+      throw new Error('ApplicationFooterLinkSection only accepts ApplicationFooterLink as children');
     }
   });
 

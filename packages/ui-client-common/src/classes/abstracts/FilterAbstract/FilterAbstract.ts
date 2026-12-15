@@ -38,7 +38,7 @@ export abstract class FilterAbstract<TFilterValue> {
   public supportsMissingValuesFilter: boolean = false;
 
   public get includeMissingValuesFormFieldName(): string {
-    const encodedId = encodeURIComponent(this.id).replace(/\./g, '%2E');
+    const encodedId = encodeURIComponent(this.id).replaceAll('.', '%2E');
     return `__includeMissingValues_${encodedId}`;
   }
 

@@ -447,6 +447,21 @@ describe('TableUtil column builders', () => {
     });
   });
 
+  it('creates condensed copies without non-cloneable column width functions', () => {
+    const column: TableColumnText<TestRow> = {
+      ...createTextColumn('name'),
+      widthPxFn: dataLength => dataLength + 10,
+    };
+    const columns: TableColumn<TestRow>[] = [column];
+    const settings = TableUtil.createInitialVisualColumnSettings(columns);
+
+    const condensedSettings = TableUtil.createCondensedVisualColumnSettingsFromColumnSettings(columns, settings);
+
+    expect(condensedSettings).not.toBe(settings);
+    expect(condensedSettings[0]).not.toHaveProperty('widthPxFn');
+    expect(Reflect.get(settings[0], 'widthPxFn')).toBeTypeOf('function');
+  });
+
   it('moves a condensed column forward when it precedes a left-pinned column', () => {
     const leftColumn: TableColumnText<TestRow> = {
       ...createTextColumn('id'),

@@ -38,6 +38,44 @@ describe('ObjectUtil', () => {
     it('returns a null value unchanged', () => {
       expect(ObjectUtil.deepNullifyEmptyStrings(null)).toBeNull();
     });
+
+    it('preserves structured-cloneable values and nullifies nested empty strings', () => {
+      const date = new Date('2024-01-02T03:04:05.000Z');
+      const input: {
+        date: Date;
+        optional: string | undefined;
+        values: (string | undefined)[];
+      } = {
+        date,
+        optional: undefined,
+        values: [undefined, ''],
+      };
+
+      const result = ObjectUtil.deepNullifyEmptyStrings(input);
+
+      expect(result).toEqual({
+        date,
+        optional: undefined,
+        values: [undefined, null],
+      });
+      expect(result).not.toBe(input);
+      expect(result.date).not.toBe(date);
+      expect(input.values[1]).toBe('');
+      expect(ObjectUtil.deepNullifyEmptyStrings(undefined)).toBeUndefined();
+    });
+
+    it('preserves cyclic references while nullifying empty strings', () => {
+      const input: Record<string, unknown> = {
+        empty: '',
+      };
+      input.self = input;
+
+      const result = ObjectUtil.deepNullifyEmptyStrings(input);
+
+      expect(result.empty).toBeNull();
+      expect(result.self).toBe(result);
+      expect(input.empty).toBe('');
+    });
   });
 
   describe('getObjectDiff', () => {

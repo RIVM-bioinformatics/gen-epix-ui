@@ -59,8 +59,23 @@ export class PageEventBusService extends EventBusAbstract<EpiEvent> {
   public getPage(): Page {
     return {
       location: this.windowService.window.location,
-      pageName: document.querySelector('[data-page-container]')?.getAttribute('data-testid'),
+      pageName: document.querySelector<HTMLElement>('[data-page-container]')?.dataset.testid,
     };
+  }
+
+  private getClickLabel(element: HTMLElement): string | undefined {
+    const ariaLabel = element.getAttribute('aria-label') ?? element.getAttribute('title');
+    if (ariaLabel) {
+      return ariaLabel;
+    }
+
+    const childTextNode = this.traverseDom(element, child => child.nodeType === Node.TEXT_NODE);
+    if (childTextNode?.nodeValue) {
+      return childTextNode.nodeValue;
+    }
+
+    const nodeWithText = this.traverseDom(element, child => !!child.innerText);
+    return nodeWithText?.innerText.split('\n')[0];
   }
 
   private setupClickEventListener(enablePageEvents: boolean): void {
@@ -68,41 +83,27 @@ export class PageEventBusService extends EventBusAbstract<EpiEvent> {
       return;
     }
     this.windowService.window.addEventListener('click', (event: Event): void => {
-
-      const closestButton = (event.target as HTMLElement).closest('button');
-      const closestLink = (event.target as HTMLElement).closest('a');
-      const closestElement = closestButton || closestLink;
-
-      if (closestElement) {
-        const context = closestElement?.closest('[data-testid]')?.getAttribute('data-testid') ?? '';
-
-        const buttonTitle = closestElement.getAttribute('aria-label') ?? closestElement.getAttribute('title');
-        if (buttonTitle) {
-          this.emit('click', {
-            context,
-            label: buttonTitle,
-            type: closestButton ? 'button' : 'link',
-          });
-        } else {
-          const childTextNode = this.traverseDom(closestElement, (el) => el.nodeType === Node.TEXT_NODE);
-          if (childTextNode?.nodeValue) {
-            this.emit('click', {
-              context,
-              label: childTextNode?.nodeValue,
-              type: closestButton ? 'button' : 'link',
-            });
-          } else {
-            const nodeWithText = this.traverseDom(closestElement, (el) => !!el.innerText);
-            if (nodeWithText?.innerText) {
-              this.emit('click', {
-                context,
-                label: nodeWithText?.innerText.split('\n')[0],
-                type: closestButton ? 'button' : 'link',
-              });
-            }
-          }
-        }
+      if (!(event.target instanceof Element)) {
+        return;
       }
+
+      const closestButton = event.target.closest('button');
+      const closestLink = event.target.closest('a');
+      const clickableElement = closestButton ?? closestLink;
+      if (!clickableElement) {
+        return;
+      }
+
+      const label = this.getClickLabel(clickableElement);
+      if (label === undefined) {
+        return;
+      }
+
+      this.emit('click', {
+        context: clickableElement.closest<HTMLElement>('[data-testid]')?.dataset.testid ?? '',
+        label,
+        type: closestButton ? 'button' : 'link',
+      });
     });
   }
 

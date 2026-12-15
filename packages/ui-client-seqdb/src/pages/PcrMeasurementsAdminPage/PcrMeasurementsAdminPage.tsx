@@ -70,7 +70,7 @@ export const PcrMeasurementsAdminPage = () => {
   }, []);
 
   const deleteOne = useCallback(async (item: SeqDbPcrMeasurement) => {
-    return container.resolve(SeqDbSeqApi).pcrMeasurementsDeleteOne(requireId(item.id));
+    return await container.resolve(SeqDbSeqApi).pcrMeasurementsDeleteOne(requireId(item.id));
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbPcrMeasurement) => {

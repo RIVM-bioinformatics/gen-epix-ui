@@ -344,7 +344,7 @@ export const DataCollectionVisualizationPage = () => {
       const targetDataCollectionNodeId = `dataCollection:${policyGroup.data_collection_id}`;
       const organizationName = organizationMapQuery.map.get(policyGroup.organization_id)?.name ?? policyGroup.organization_id;
       const targetDataCollectionName = dataCollectionMapQuery.map.get(policyGroup.data_collection_id)?.name ?? policyGroup.data_collection_id;
-      const sourceDataCollectionNames = Array.from(new Set(policyGroup.share_case_policies.map(policy => dataCollectionMapQuery.map.get(policy.from_data_collection_id)?.name ?? policy.from_data_collection_id))).sort();
+      const sourceDataCollectionNames = Array.from(new Set(policyGroup.share_case_policies.map(policy => dataCollectionMapQuery.map.get(policy.from_data_collection_id)?.name ?? policy.from_data_collection_id))).sort((a, b) => a.localeCompare(b));
 
       const accessRights = policyGroup.access_case_policies.reduce<AccessRightsSummary>((summary, policy) => {
         return {
@@ -453,7 +453,7 @@ export const DataCollectionVisualizationPage = () => {
           width: 1.25 + Math.min(shareLink.sharePolicyCount * 0.3, 1.25),
         },
         linkType: 'share',
-        organizationNames: Array.from(shareLink.organizationNames).sort(),
+        organizationNames: Array.from(shareLink.organizationNames).sort((a, b) => a.localeCompare(b)),
         sharePolicyCount: shareLink.sharePolicyCount,
         source: shareLink.source,
         sourceDataCollectionName: shareLink.sourceDataCollectionName,
@@ -684,7 +684,7 @@ export const DataCollectionVisualizationPage = () => {
           if (link.linkType === 'access') {
             return [
               `<strong>${link.organizationName} -> ${link.dataCollectionName}</strong>`,
-              `${t('Type')}: ${t`Organization access`}`,
+              `${t('Type')}: ${t('Organization access')}`,
               `${t('Active access policies')}: ${link.accessPolicyCount}`,
               `${t('Enabled access rights')}: ${formatAccessRights(link.accessRights)}`,
               `${t('Share source collections')}: ${formatList(link.sourceDataCollectionNames)}`,
@@ -693,7 +693,7 @@ export const DataCollectionVisualizationPage = () => {
 
           return [
             `<strong>${link.sourceDataCollectionName} -> ${link.targetDataCollectionName}</strong>`,
-            `${t('Type')}: ${t`Organization share`}`,
+            `${t('Type')}: ${t('Organization share')}`,
             `${t('Active share policies')}: ${link.sharePolicyCount}`,
             `${t('Organizations')}: ${formatList(link.organizationNames)}`,
           ].join('<br/>');

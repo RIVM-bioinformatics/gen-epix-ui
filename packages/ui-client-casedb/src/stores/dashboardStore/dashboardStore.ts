@@ -3,7 +3,6 @@ import { createStore } from 'zustand';
 import { produce } from 'immer';
 import { t } from 'i18next';
 import difference from 'lodash/difference';
-import uniq from 'lodash/uniq';
 import last from 'lodash/last';
 import { persist } from 'zustand/middleware';
 import type {
@@ -85,7 +84,7 @@ interface DashboardStoreActions extends TableStoreActions<CaseDbCase, CaseDbComp
   setFindSimilarCasesResults: (findSimilarCasesResults: FindSimilarCasesResult[]) => Promise<void>;
   setNumVisibleAttributesInSummary: (numVisibleAttributesInSummary: number) => void;
   setPhylogeneticTreeResponse: (phylogeneticTree: CaseDbPhylogeneticTree) => void;
-  stratify: (mode: STRATIFICATION_MODE, col?: CaseDbCol) => void;
+  stratify: (mode: STRATIFICATION_MODE, col?: CaseDbCol, treeCutoffDistance?: number) => void;
   treeFilterStepOut: () => Promise<void>;
   updateWidgetData: <TData, TPartialData = Partial<TData>>(widgetName: string, data: TPartialData) => void;
   updateWidgetDataPersistable: <TData, TPartialData = Partial<TData>>(widgetName: string, data: TPartialData) => void;
@@ -244,7 +243,7 @@ export const createDashboardStore = (kwArgs: CreateDashboardStoreKwArgs) => {
 
               // Note:  Combine the case ids from the query with similar case ids from the "find similar cases" feature, to make sure the similar cases are included in the data even if they do not match the current filters.
               //        It's possible the user added similar cases to the current case_set after. Then the case will be included in the query AND the similar case result. So we need to make sure to only include unique case ids.
-              const caseIds = uniq([...currentCaseIdsByQueryResponse.case_ids, ...similarCaseIds]);
+              const caseIds = [...new Set([...currentCaseIdsByQueryResponse.case_ids, ...similarCaseIds])];
 
               const currentCases = container.resolve(QueryClientService).getValidQueryData<CaseDbCase[]>(container.resolve(QueryClientService).getGenericKey(CASEDB_QUERY_KEY.CASES_LAZY));
               const currentCaseIds = (currentCases ?? []).map(x => x.id);
@@ -302,6 +301,9 @@ export const createDashboardStore = (kwArgs: CreateDashboardStoreKwArgs) => {
                 stratify(null);
                 return;
               }
+            }
+            if (stratification?.mode === STRATIFICATION_MODE.TREE_CUTOFF) {
+              stratify(STRATIFICATION_MODE.TREE_CUTOFF, undefined, stratification.treeCutoffDistance);
             }
           },
           reloadFilterData: () => {
@@ -465,6 +467,15 @@ export const createDashboardStore = (kwArgs: CreateDashboardStoreKwArgs) => {
             reloadTree();
             reloadSortedData();
             reloadSelectedIds();
+            const { stratification } = get();
+            if (stratification?.mode === STRATIFICATION_MODE.TREE_CUTOFF) {
+              const treeConfiguration = get().getWidgetDataPersistable<TreeWidgetDataPersistable>(DASHBOARD_COMPONENT_NAME.TREE).treeConfiguration;
+              if (get().tree && treeConfiguration?.treeAlgorithm.is_ultrametric === true) {
+                get().stratify(STRATIFICATION_MODE.TREE_CUTOFF, undefined, stratification.treeCutoffDistance);
+              } else {
+                get().stratify(null);
+              }
+            }
           },
           setSelectedIds: (selectedIds: string[]) => {
             tableStoreActions.setSelectedIds(selectedIds);
@@ -479,8 +490,24 @@ export const createDashboardStore = (kwArgs: CreateDashboardStoreKwArgs) => {
             }
           },
 
-          stratify: (mode: STRATIFICATION_MODE, col?: CaseDbCol) => {
-            const { findSimilarCasesResults, selectedIds, sortedData } = get();
+          stratify: (mode: STRATIFICATION_MODE, col?: CaseDbCol, treeCutoffDistance?: number) => {
+            const { filters, findSimilarCasesResults, newick, selectedIds, sortedData } = get();
+            const treeConfiguration = get().getWidgetDataPersistable<TreeWidgetDataPersistable>(DASHBOARD_COMPONENT_NAME.TREE).treeConfiguration;
+            let treeCutoffClusters: string[][] | undefined;
+            let treeCutoffSingletonCaseIds: string[] | undefined;
+            if (mode === STRATIFICATION_MODE.TREE_CUTOFF
+              && treeConfiguration?.treeAlgorithm.is_ultrametric === true
+              && newick
+              && treeCutoffDistance !== undefined) {
+              const treeService = container.resolve(TreeService);
+              const parsedTree = NewickUtil.parse(newick);
+              const treeFilterNodeName = filters.find(filter => filter instanceof TreeFilter)?.filterValue;
+              const cutoffRootNode = treeFilterNodeName
+                ? treeService.findNewTreeRoot(parsedTree, treeFilterNodeName, 'node')
+                : parsedTree;
+              treeCutoffClusters = treeService.getTreeCutoffClusters(cutoffRootNode, treeCutoffDistance);
+              treeCutoffSingletonCaseIds = treeService.getTreeCutoffSingletonCaseIds(cutoffRootNode);
+            }
             set({
               stratification: StratificationUtil.getStratification({
                 col,
@@ -489,6 +516,9 @@ export const createDashboardStore = (kwArgs: CreateDashboardStoreKwArgs) => {
                 selectedIds,
                 similarCaseIds: findSimilarCasesResults.flatMap(result => result.similarCaseIds),
                 sortedData,
+                treeCutoffClusters,
+                treeCutoffDistance,
+                treeCutoffSingletonCaseIds,
               }),
             });
           },

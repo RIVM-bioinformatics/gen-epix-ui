@@ -418,17 +418,15 @@ export const TableHeaderCell = <TRowData, TDataContext = null>(props: TableHeade
             </>
           )}
           {shouldShowSortIcon && (
-            <>
-              <TableSortLabelIconButton
-                className={tableSortLabelClassNames}
-                onClick={onTableSortClick}
-                ownerState={tableSortLabelIconProps}
-                tabIndex={0}
-                title={t('Toggle sorting for {{name}}', { name: column.headerName || t('unknown') })}
-              >
-                <ArrowDownwardIcon fontSize={'inherit'} />
-              </TableSortLabelIconButton>
-            </>
+            <TableSortLabelIconButton
+              className={tableSortLabelClassNames}
+              onClick={onTableSortClick}
+              ownerState={tableSortLabelIconProps}
+              tabIndex={0}
+              title={t('Toggle sorting for {{name}}', { name: column.headerName || t('unknown') })}
+            >
+              <ArrowDownwardIcon fontSize={'inherit'} />
+            </TableSortLabelIconButton>
           )}
           {column.resizable !== false && (
             <Box

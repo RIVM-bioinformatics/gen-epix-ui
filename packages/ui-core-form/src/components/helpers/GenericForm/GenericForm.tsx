@@ -97,6 +97,7 @@ export const GenericForm = <TFormFields extends FieldValues>({
           />
         );
       case FORM_FIELD_DEFINITION_TYPE.BOOLEAN_SWITCH:
+      case FORM_FIELD_DEFINITION_TYPE.SWITCH:
         return (
           <Switch
             {...formFieldDefinition}
@@ -154,14 +155,6 @@ export const GenericForm = <TFormFields extends FieldValues>({
             required={isFormFieldRequired(formFieldDefinition.name)}
           />
         );
-      case FORM_FIELD_DEFINITION_TYPE.SWITCH:
-        return (
-          <Switch
-            {...formFieldDefinition}
-            disabled={formFieldDefinition.disabled || disableAll}
-            required={isFormFieldRequired(formFieldDefinition.name)}
-          />
-        );
       case FORM_FIELD_DEFINITION_TYPE.TEXTFIELD:
         return (
           <TextField
@@ -215,7 +208,7 @@ export const GenericForm = <TFormFields extends FieldValues>({
     if (!orderedFormGroupDefinitions.length) {
       return (
         <>
-          {orderedFormFieldDefinitions.map(renderSingleField)}
+          {orderedFormFieldDefinitions.map(formFieldDefinition => renderSingleField(formFieldDefinition))}
         </>
       );
     }
@@ -243,7 +236,7 @@ export const GenericForm = <TFormFields extends FieldValues>({
           }
           const groupContent = (
             <>
-              {groupFields.map(renderSingleField)}
+              {groupFields.map(formFieldDefinition => renderSingleField(formFieldDefinition))}
             </>
           );
           if (renderGroup) {
@@ -298,7 +291,7 @@ export const GenericForm = <TFormFields extends FieldValues>({
             </Box>
           );
         })}
-        {ungroupedFields.map(renderSingleField)}
+        {ungroupedFields.map(formFieldDefinition => renderSingleField(formFieldDefinition))}
       </>
     );
   }, [formFieldDefinitions, formGroupDefinitions, renderGroup, renderSingleField]);

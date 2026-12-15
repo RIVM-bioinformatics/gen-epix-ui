@@ -6,6 +6,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { getInstanceByDom } from 'echarts/core';
 import {
   CaseDbColType,
@@ -224,6 +225,12 @@ const getHistogramChart = async (label = HISTOGRAM_CHART_LABEL) => {
   return getInstanceByDom(document.querySelector<HTMLElement>(HISTOGRAM_CHART_SELECTOR));
 };
 
+// ECharts' typed trigger overloads require full ZRender/ECharts event objects; tests only supply the fields the widget reads.
+const triggerChartEvent = (chart: NonNullable<ReturnType<typeof getInstanceByDom>>, eventName: string, payload: Record<string, unknown>) => {
+  const trigger = chart.trigger as unknown as (eventName: string, event: Record<string, unknown>) => void;
+  trigger.call(chart, eventName, payload);
+};
+
 describe('HistogramWidget', () => {
   beforeEach(async () => {
     clearDashboardStorage();
@@ -432,5 +439,101 @@ describe('HistogramWidget', () => {
       expect(dispatchSpy).toHaveBeenCalledWith({ type: 'downplay' });
     });
     expect(dispatchSpy.mock.calls.some(([action]) => (action as { type: string }).type === 'highlight')).toBe(false);
+  });
+
+  it('highlights the cell cases on mouse over using series and data indices', async () => {
+    const { dashboardContext } = await renderHistogramWidget();
+    const chart = await getHistogramChart();
+
+    triggerChartEvent(chart, 'mouseover', { dataIndex: 1, seriesIndex: 0 });
+
+    await vi.waitFor(() => {
+      expect(dashboardContext.highlight).toHaveBeenLastCalledWith({ caseIds: ['case-1'], origin: DASHBOARD_COMPONENT_NAME.HISTOGRAM });
+    });
+  });
+
+  it('highlights the cell cases on mouse over using concept names', async () => {
+    const { dashboardContext } = await renderHistogramWidget();
+    const chart = await getHistogramChart();
+
+    triggerChartEvent(chart, 'mouseover', { name: 'Old', seriesName: 'Inactive' });
+
+    await vi.waitFor(() => {
+      expect(dashboardContext.highlight).toHaveBeenLastCalledWith({ caseIds: ['case-4'], origin: DASHBOARD_COMPONENT_NAME.HISTOGRAM });
+    });
+  });
+
+  it('highlights no cases on mouse over when the cell does not exist', async () => {
+    const { dashboardContext } = await renderHistogramWidget();
+    const chart = await getHistogramChart();
+
+    triggerChartEvent(chart, 'mouseover', { dataIndex: 0, seriesIndex: 99 });
+    triggerChartEvent(chart, 'mouseover', { name: 'Unknown', seriesName: 'Active' });
+
+    await vi.waitFor(() => {
+      expect(dashboardContext.highlight).toHaveBeenLastCalledWith({ caseIds: [], origin: DASHBOARD_COMPONENT_NAME.HISTOGRAM });
+    });
+  });
+
+  it('clears the highlight on mouse out and global out', async () => {
+    const { dashboardContext } = await renderHistogramWidget();
+    const chart = await getHistogramChart();
+
+    triggerChartEvent(chart, 'mouseover', { name: 'Old', seriesName: 'Inactive' });
+    await vi.waitFor(() => {
+      expect(dashboardContext.highlight).toHaveBeenLastCalledWith({ caseIds: ['case-4'], origin: DASHBOARD_COMPONENT_NAME.HISTOGRAM });
+    });
+
+    triggerChartEvent(chart, 'mouseout', { name: 'Old', seriesName: 'Inactive' });
+    await vi.waitFor(() => {
+      expect(dashboardContext.highlight).toHaveBeenLastCalledWith({ caseIds: [], origin: DASHBOARD_COMPONENT_NAME.HISTOGRAM });
+    });
+
+    triggerChartEvent(chart, 'mouseover', { name: 'Old', seriesName: 'Inactive' });
+    triggerChartEvent(chart, 'globalout', {});
+    await vi.waitFor(() => {
+      expect(dashboardContext.highlight).toHaveBeenLastCalledWith({ caseIds: [], origin: DASHBOARD_COMPONENT_NAME.HISTOGRAM });
+    });
+  });
+
+  it('opens a context menu with a filter item on mouse up and filters on the clicked cell', async () => {
+    const { dashboardStore, screen } = await renderHistogramWidget();
+    const chart = await getHistogramChart();
+
+    triggerChartEvent(chart, 'mouseup', {
+      event: { event: new MouseEvent('mouseup', { clientX: 100, clientY: 100 }) },
+      name: 'Young',
+      seriesName: 'Active',
+    });
+
+    await screen.getByRole('menuitem', { exact: true, name: 'Filter (show only Active and Young)' }).click();
+
+    await vi.waitFor(() => {
+      const filters = dashboardStore.getState().filters;
+      expect(filters.find((filter) => filter.id === STATUS_COL_ID)?.filterValue).toEqual(['concept-active']);
+      expect(filters.find((filter) => filter.id === AGE_COL_ID)?.filterValue).toEqual(['concept-young']);
+    });
+    await vi.waitFor(() => {
+      expect(document.querySelector('[role="menu"]')).toBeNull();
+    });
+  });
+
+  it('opens a context menu without a filter item when the clicked cell has no concepts', async () => {
+    const { screen } = await renderHistogramWidget();
+    const chart = await getHistogramChart();
+
+    triggerChartEvent(chart, 'mouseup', {
+
+      event: { event: new MouseEvent('mouseup', { clientX: 100, clientY: 100 }) },
+      seriesName: 'Active',
+    });
+
+    await expect.element(screen.getByRole('menuitem', { exact: true, name: 'Select rows' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /Filter \(show only/ }).elements()).toHaveLength(0);
+
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => {
+      expect(document.querySelector('[role="menu"]')).toBeNull();
+    });
   });
 });

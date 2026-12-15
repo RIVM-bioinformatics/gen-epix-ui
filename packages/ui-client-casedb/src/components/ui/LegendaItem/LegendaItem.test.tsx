@@ -261,6 +261,16 @@ describe('LegendaItem', () => {
     expect(dashboardContext.highlight).toHaveBeenLastCalledWith({ caseIds: [], origin: DASHBOARD_COMPONENT_NAME.LEGENDA });
   });
 
+  it('highlights no cases on mouse over when there is no stratification', async () => {
+    const { dashboardStore } = await setupDashboardStore();
+    const item = createLegendaItem({ caseIds: ['case-1'] });
+
+    const { dashboardContext, screen } = await renderLegendaItem(dashboardStore, { item });
+    await userEvent.hover(screen.getByText('Short label', { exact: true }));
+
+    expect(dashboardContext.highlight).toHaveBeenCalledWith({ caseIds: [], origin: DASHBOARD_COMPONENT_NAME.LEGENDA });
+  });
+
   it('filters the selected rows when showing only the selected legenda item', async () => {
     const { dashboardStore } = await setupDashboardStore();
     dashboardStore.getState().setSelectedIds(['case-1']);

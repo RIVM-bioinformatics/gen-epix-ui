@@ -65,7 +65,7 @@ export const TreeAlgorithmsAdminPage = () => {
       throw new Error('Cannot delete a tree algorithm without an ID.');
     }
 
-    return container.resolve(SeqDbSeqApi).treeAlgorithmsDeleteOne(item.id);
+    return await container.resolve(SeqDbSeqApi).treeAlgorithmsDeleteOne(item.id);
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbGenEpixSeqdbDomainModelSeqTreeTreeAlgorithm) => {

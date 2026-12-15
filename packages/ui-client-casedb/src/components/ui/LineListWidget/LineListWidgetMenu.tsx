@@ -89,8 +89,7 @@ export const LineListWidgetMenu = ({
   const hasSelectionFilter = filters.some((filter) => filter instanceof SelectionFilter && filter.filterValue.length > 0);
   const columnsMenuItem = useTableColumnsMenu({ hasCellData });
 
-  /* v8 ignore next -- findSimilarCasesResults is typed as a non-nullable array, so the optional chaining and fallback are unreachable */
-  const similarCaseIds = useMemo(() => findSimilarCasesResults?.flatMap((result) => result.similarCaseIds) || [], [findSimilarCasesResults]);
+  const similarCaseIds = useMemo(() => findSimilarCasesResults.flatMap((result) => result.similarCaseIds), [findSimilarCasesResults]);
 
   const rowsWithoutSimilarCases = useMemo(() => {
     if (!findSimilarCasesResults?.length) {
@@ -109,9 +108,13 @@ export const LineListWidgetMenu = ({
 
   const menu = useMemo<MenuItemData[]>(() => {
     const shouldShowCreateEventMenuItem = container.resolve(AuthorizationService).doesUserHavePermission<CaseDbApiPermission>([{ command_name: CaseDbCommandName.CreateCaseSetCommand, permission_type: CaseDbPermissionType.EXECUTE }]);
+    const isShowCreateEventMenuItemDisabled = !selectedIds?.length || !Object.values(completeCaseType.case_type_access_abacs).some((abac) => abac.add_case_set);
+
     const shouldShowAddToEventMenuItem = container.resolve(AuthorizationService).doesUserHavePermission<CaseDbApiPermission>([{ command_name: CaseDbCommandName.CaseSetMemberCrudCommand, permission_type: CaseDbPermissionType.CREATE }]);
+    const isShowAddToEventMenuItemDisabled = !selectedIds?.length || !Object.values(completeCaseType.case_type_access_abacs).some((abac) => abac.add_case);
+
     const shouldShowRemoveFromEventMenuItem = !!caseSet && container.resolve(AuthorizationService).doesUserHavePermission<CaseDbApiPermission>([{ command_name: CaseDbCommandName.CaseSetMemberCrudCommand, permission_type: CaseDbPermissionType.DELETE }]);
-    const shouldShowBulkEditCaseMenuItem = true;
+    const isRemoveFromEventMenuItemDisabled = !selectedRowsWithoutSimilarCases.length || !Object.values(completeCaseType.case_type_access_abacs).some((abac) => abac.remove_case);
 
     const actionsColumnMenuItem: MenuItemData = {
       items: [
@@ -144,6 +147,7 @@ export const LineListWidgetMenu = ({
             completeCaseType,
           }),
           disabled: !findSimilarCasesResults?.length,
+          divider: true,
           label: t`Remove similar cases from results`,
         },
       ],
@@ -158,7 +162,7 @@ export const LineListWidgetMenu = ({
             completeCaseType,
             rows: selectedRows,
           }),
-          disabled: !selectedIds?.length,
+          disabled: isShowCreateEventMenuItemDisabled,
           label: t`Create new event with selected cases`,
         },
       );
@@ -171,7 +175,7 @@ export const LineListWidgetMenu = ({
             currentCaseSet: caseSet,
             rows: selectedRows,
           }),
-          disabled: !selectedIds?.length,
+          disabled: isShowAddToEventMenuItemDisabled,
           label: t`Add selected cases to an existing event`,
         },
       );
@@ -184,27 +188,21 @@ export const LineListWidgetMenu = ({
             caseSet,
             rows: selectedRowsWithoutSimilarCases,
           }),
-          disabled: !selectedRowsWithoutSimilarCases.length,
+          disabled: isRemoveFromEventMenuItemDisabled,
           label: t`Remove selected cases from this event`,
         },
       );
     }
-    /* v8 ignore else -- the base actions menu always has four items, so the length guard is always true */
-    if (actionsColumnMenuItem.items.length > 3) {
-      actionsColumnMenuItem.items[3].divider = true;
-    }
 
     last(actionsColumnMenuItem.items).divider = true;
-    /* v8 ignore else -- shouldShowBulkEditCaseMenuItem is a constant true */
-    if (shouldShowBulkEditCaseMenuItem) {
-      actionsColumnMenuItem.items.push(
-        {
-          callback: () => container.resolve(EventBusService).emit('openEditCases', selectedRows),
-          disabled: !selectedIds?.length || container.resolve(FeatureFlagsService).featureFlags?.disable_upload,
-          label: t`Edit selected cases`,
-        },
-      );
-    }
+
+    actionsColumnMenuItem.items.push(
+      {
+        callback: () => container.resolve(EventBusService).emit('openEditCases', selectedRows),
+        disabled: !selectedIds?.length || container.resolve(FeatureFlagsService).featureFlags?.disable_upload,
+        label: t`Edit selected cases`,
+      },
+    );
 
     const menus: MenuItemData[] = [
       {
@@ -219,7 +217,7 @@ export const LineListWidgetMenu = ({
     ];
 
     return menus;
-  }, [caseSet, t, selectedIds?.length, hasSelectionFilter, similarCaseIds.length, createFilterFromSelectedRowCaseIds, findSimilarCasesResults?.length, columnsMenuItem, sortedData, completeCaseType, selectedRows, selectedRowsWithoutSimilarCases, onLinkToggleClick, isTreeLinked]);
+  }, [caseSet, t, selectedIds?.length, hasSelectionFilter, similarCaseIds.length, createFilterFromSelectedRowCaseIds, findSimilarCasesResults, columnsMenuItem, sortedData, completeCaseType, selectedRows, selectedRowsWithoutSimilarCases, onLinkToggleClick, isTreeLinked]);
 
 
   return <WidgetMenu menu={menu} />;

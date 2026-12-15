@@ -209,7 +209,7 @@ export class HistogramUtil {
     return stratification?.legendaItems.map(l => l.color) ?? [];
   }
 
-  public static getColValuesFromPayload = (payload: unknown, conceptsA: CaseDbConcept[], conceptsB: CaseDbConcept[]): { a: string; b: string } | null => {
+  public static readonly getColValuesFromPayload = (payload: unknown, conceptsA: CaseDbConcept[], conceptsB: CaseDbConcept[]): { a: string; b: string } | null => {
     const { name, seriesName } = payload as { name: string; seriesName: string };
     const aConcept = conceptsA.find(concept => concept.name === seriesName);
     const bConcept = conceptsB.find(concept => concept.name === name);

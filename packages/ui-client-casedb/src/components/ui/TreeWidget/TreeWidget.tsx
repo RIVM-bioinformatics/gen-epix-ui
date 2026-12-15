@@ -9,7 +9,10 @@ import {
 import ClearIcon from '@mui/icons-material/Clear';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import FilterAltIcon from '@mui/icons-material/FilterAlt';
+import ContentCutIcon from '@mui/icons-material/ContentCut';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn';
+import AssignmentLateIcon from '@mui/icons-material/AssignmentLate';
 import type { ReactElement } from 'react';
 import {
   use,
@@ -22,7 +25,10 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 import { useDebouncedCallback } from 'use-debounce';
-import type { CaseDbRetrievePhylogeneticTreeRequestBody } from '@gen-epix/api-casedb';
+import type {
+  CaseDbCaseSeqDistance,
+  CaseDbRetrievePhylogeneticTreeRequestBody,
+} from '@gen-epix/api-casedb';
 import { CaseDbCaseApi } from '@gen-epix/api-casedb';
 import type { MenuItemData } from '@gen-epix/ui-core-components/models/nested-menu.models';
 import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
@@ -36,6 +42,10 @@ import type {
   PhylogeneticTreeRef,
   PhylogeneticTreeViewState,
 } from '@gen-epix/ui-phylogenetic-tree/components/PhylogeneticTree';
+import { TreeService } from '@gen-epix/ui-phylogenetic-tree/classes/services/TreeService';
+import { DistanceLabelUtil } from '@gen-epix/ui-phylogenetic-tree/utils/DistanceLabelUtil';
+import { NewickUtil } from '@gen-epix/ui-phylogenetic-tree/utils/NewickUtil';
+import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
 
 import { EventBusService } from '../../../classes/services/EventBusService';
 import type {
@@ -56,14 +66,19 @@ import { TreeLineListLinkToggle } from '../TreeLineListLinkToggle';
 import { WidgetUnavailable } from '../WidgetUnavailable';
 import { CASEDB_QUERY_KEY } from '../../../constants/query.constants';
 import type { CaseDbConfig } from '../../../models/config.models';
+import { STRATIFICATION_MODE } from '../../../models/stratification.models';
 import { TreeFilter } from '../../../classes/filters/TreeFilter';
 import { DashboardWidget } from '../Dashboard';
 import { DASHBOARD_COMPONENT_NAME } from '../../../constants/dashboard.constants';
 import { DashboardContext } from '../Dashboard/context/DashboardContext';
 import { UserProfileStoreContext } from '../../../stores/userProfileStore/userProfileStoreContext';
 
+import { TreeCutoffDialog } from './TreeCutoffDialog';
+import type { TreeCutoffDialogRefMethods } from './TreeCutoffDialog';
+
 type ZoomInMenuItemConfig = {
   caseIds?: string[];
+  cutoffDistance: number;
   rootId?: string;
 };
 
@@ -74,10 +89,12 @@ export const TreeWidget = () => {
   const [treeCanvas, setTreeCanvas] = useState<HTMLCanvasElement>();
   const [isTreeLinked, setIsTreeLinked] = useState(true);
   const treeRef = useRef<PhylogeneticTreeRef>(null);
+  const treeCutoffDialogRef = useRef<TreeCutoffDialogRefMethods>(null);
   const dashboardStore = use(DashboardStoreContext);
   const dashboardContext = use(DashboardContext);
   const userProfileStore = use(UserProfileStoreContext);
   const setPhylogeneticTreeResponse = useStore(dashboardStore, (state) => state.setPhylogeneticTreeResponse);
+  const stratify = useStore(dashboardStore, (state) => state.stratify);
   const baseData = useStore(dashboardStore, (state) => state.baseData);
   const sortedData = useStore(dashboardStore, (state) => state.sortedData);
   const filteredCases = useStore(dashboardStore, (state) => state.filteredData[SELECTION_FILTER_GROUP]);
@@ -85,8 +102,13 @@ export const TreeWidget = () => {
   const tree = useStore(dashboardStore, (state) => state.tree);
   const sortByField = useStore(dashboardStore, (state) => state.sortByField);
   const stratification = useStore(dashboardStore, (state) => state.stratification);
+  const cutoffDistanceForAnchor = stratification?.mode === STRATIFICATION_MODE.TREE_CUTOFF
+    ? stratification.treeCutoffDistance
+    : undefined;
+  const anchorGuides = useMemo(() => cutoffDistanceForAnchor === undefined ? [] : [cutoffDistanceForAnchor], [cutoffDistanceForAnchor]);
   const completeCaseType = useStore(dashboardStore, (state) => state.completeCaseType);
-  const hasActiveTreeFilter = useStore(dashboardStore, (state) => !state.filters.find(filter => filter instanceof TreeFilter).isInitialFilterValue());
+  const treeFilterNodeName = useStore(dashboardStore, (state) => state.filters.find(filter => filter instanceof TreeFilter)?.filterValue ?? null);
+  const hasActiveTreeFilter = treeFilterNodeName !== null;
   const addTreeFilter = useStore(dashboardStore, (state) => state.addTreeFilter);
   const treeFilterStepOut = useStore(dashboardStore, (state) => state.treeFilterStepOut);
   const updateWidgetData = useStore(dashboardStore, (state) => state.updateWidgetData);
@@ -100,6 +122,7 @@ export const TreeWidget = () => {
   const [contextMenuConfig, setContextMenuConfig] = useState<ContextMenuConfigWithPosition | null>(null);
   const [zoomInMenuItemConfig, setZoomInMenuItemConfig] = useState<ZoomInMenuItemConfig>(null);
   const [extraLeafInfoId, setExtraLeafInfoId] = useState<string>(null);
+  const [referenceCaseId, setReferenceCaseId] = useState<string>(null);
   const [treeConfiguration, setTreeConfiguration] = useState<TreeConfiguration>(dashboardStore.getState().getWidgetDataPersistable<TreeWidgetDataPersistable>(DASHBOARD_COMPONENT_NAME.TREE).treeConfiguration);
   const treeHighlightingSubject = useMemo(() => new Subject<Highlighting>({
     caseIds: [],
@@ -108,11 +131,44 @@ export const TreeWidget = () => {
   const initialTreeViewState = useMemo<PhylogeneticTreeViewState>(() => {
     const widgetData = dashboardStore.getState().getWidgetData<TreeWidgetData>(DASHBOARD_COMPONENT_NAME.TREE);
     return {
-      horizontalScrollPosition: !isNaN(widgetData?.horizontalScrollPosition) ? widgetData.horizontalScrollPosition : 0,
-      verticalScrollPosition: !isNaN(widgetData?.verticalScrollPosition) ? widgetData.verticalScrollPosition : 0,
-      zoomLevel: !isNaN(widgetData?.zoomLevel) ? widgetData.zoomLevel : 1,
+      horizontalScrollPosition: widgetData?.horizontalScrollPosition !== undefined && !Number.isNaN(widgetData.horizontalScrollPosition) ? widgetData.horizontalScrollPosition : 0,
+      verticalScrollPosition: widgetData?.verticalScrollPosition !== undefined && !Number.isNaN(widgetData.verticalScrollPosition) ? widgetData.verticalScrollPosition : 0,
+      zoomLevel: widgetData?.zoomLevel !== undefined && !Number.isNaN(widgetData.zoomLevel) ? widgetData.zoomLevel : 1,
     };
   }, [dashboardStore]);
+
+  const maxBranchLength = tree?.maxBranchLength?.toNumber();
+
+  // Rounds the distances to the precision of the edge labels and computes the widest label once, so leaf labels can be padded to align.
+  const selectSeqDistancesForReferenceCaseId = useCallback((data: CaseDbCaseSeqDistance[]) => {
+    const referenceCase = data.find(x => x.id === referenceCaseId);
+    if (!referenceCase?.distances) {
+      return undefined;
+    }
+    const distances: Record<string, number> = {};
+    let maxLabelLength = t`Ref.`.length;
+    for (const [leafId, distance] of Object.entries(referenceCase.distances)) {
+      const roundedDistance = DistanceLabelUtil.roundDistance(distance, maxBranchLength);
+      distances[leafId] = roundedDistance;
+      maxLabelLength = Math.max(maxLabelLength, String(roundedDistance).length);
+    }
+    return { distances, maxLabelLength };
+  }, [maxBranchLength, referenceCaseId, t]);
+
+  const { data: seqDistancesForReferenceCaseId, error: seqDistancesForReferenceCaseIdError, isLoading: isSeqDistancesForReferenceCaseIdLoading } = useQueryMemo({
+    enabled: baseData.length > 0 && !!referenceCaseId,
+    queryFn: async ({ signal }) => {
+      const response = await container.resolve(CaseDbCaseApi).retrieveSeqDistancesByCases({
+        case_ids: baseData.map(x => x.id),
+        case_type_id: completeCaseType.id,
+        filter_other_cases: true,
+        genetic_distance_col_id: treeConfiguration.col.id,
+      }, { signal });
+      return response.data;
+    },
+    queryKey: container.resolve(QueryClientService).getGenericKey(CASEDB_QUERY_KEY.XXX_RETRIEVE_SEQ_DISTANCES_BY_CASES, baseData.map(x => x.id)),
+    select: selectSeqDistancesForReferenceCaseId,
+  });
 
   const sortedLeafNames = useMemo(() => {
     return sortedData.map(c => c.id);
@@ -158,7 +214,7 @@ export const TreeWidget = () => {
     };
   }, [dashboardContext, treeHighlightingSubject]);
 
-  const caseIds = useMemo(() => filteredCases.map(c => c.id).sort(), [filteredCases]);
+  const caseIds = useMemo(() => filteredCases.map(c => c.id).sort((a, b) => a.localeCompare(b)), [filteredCases]);
 
   useEffect(() => {
     resetTreeAddresses();
@@ -190,12 +246,15 @@ export const TreeWidget = () => {
   }, []);
 
   const isLoading = !!treeConfiguration && (isCaseDataLoading || (hasEnoughSequencesToShowTree && isTreeLoading));
-  const isTreeUnavailable = hasToManyResultsToShowTree || !isCaseDataLoading && ((!isLoading && !!treeError) || !hasEnoughSequencesToShowTree || tree?.maxBranchLength?.toNumber() === 0 || tree?.size === 0 || !treeConfiguration || (!isLoading && tree === null));
+  const isTreeUnavailable = !!seqDistancesForReferenceCaseIdError || hasToManyResultsToShowTree || !isCaseDataLoading && ((!isLoading && !!treeError) || !hasEnoughSequencesToShowTree || tree?.maxBranchLength?.toNumber() === 0 || tree?.size === 0 || !treeConfiguration || (!isLoading && tree === null));
   const shouldShowTree = !hasToManyResultsToShowTree && !!treeConfiguration && !isCaseDataLoading && !treeError && !isTreeLoading && tree?.size > 0 && hasEnoughSequencesToShowTree;
 
   const widgetUnavailableReason = useMemo<ReactElement | string>(() => {
     if (!isTreeUnavailable) {
       return null;
+    }
+    if (seqDistancesForReferenceCaseIdError) {
+      return t`The phylogenetic tree cannot be displayed because there was an error retrieving sequence distances for the reference case.`;
     }
     if (!hasEnoughSequencesToShowTree) {
       return t`The phylogenetic tree cannot be displayed because there are not enough sequences available for the shown cases. A minimum of 2 sequences is required to generate a phylogenetic tree.`;
@@ -228,7 +287,7 @@ export const TreeWidget = () => {
     if (hasEnoughSequencesToShowTree && !tree) {
       return t`The phylogenetic tree cannot be displayed because the tree could not be generated. Either there are no sequences available for the shown cases or the selected tree configuration does not yield a valid tree.`;
     }
-  }, [caseIds.length, completeCaseType.props.read_max_tree_size, hasEnoughSequencesToShowTree, hasToManyResultsToShowTree, isTreeUnavailable, onOpenFiltersButtonClick, t, tree]);
+  }, [caseIds.length, completeCaseType.props.read_max_tree_size, hasEnoughSequencesToShowTree, hasToManyResultsToShowTree, isTreeUnavailable, onOpenFiltersButtonClick, seqDistancesForReferenceCaseIdError, t, tree]);
 
   useEffect(() => {
     if (treeData) {
@@ -327,6 +386,31 @@ export const TreeWidget = () => {
     resetZoomLevelAndScrollPosition();
   }, [resetZoomLevelAndScrollPosition, treeFilterStepOut]);
 
+  const onCutTreeClick = useCallback(() => {
+    const treeService = container.resolve(TreeService);
+    const parsedTree = NewickUtil.parse(newick);
+    const cutoffRootNode = treeFilterNodeName
+      ? treeService.findNewTreeRoot(parsedTree, treeFilterNodeName, 'node')
+      : parsedTree;
+    const selectedCutoffDistance = stratification?.mode === STRATIFICATION_MODE.TREE_CUTOFF
+      ? stratification.treeCutoffDistance
+      : undefined;
+    const maxDistance = Math.max(maxBranchLength, selectedCutoffDistance ?? 0);
+    const integerNodeHeights = treeService.getTreeCutoffPoints(cutoffRootNode, maxBranchLength)
+      .every(point => Number.isInteger(point.cutoffDistance));
+    const protocol = treeConfiguration?.geneticDistanceProtocol;
+
+    treeCutoffDialogRef.current?.open({
+      cutoffPoints: treeService.getTreeCutoffPoints(cutoffRootNode, maxDistance, selectedCutoffDistance),
+      initialCutoffDistance: selectedCutoffDistance,
+      integerNodeHeights,
+      isIntegerDistance: protocol?.seqdb_is_integer_distance,
+      maxDistance,
+      maxStoredDistance: protocol?.seqdb_max_stored_distance,
+      onApply: cutoffDistance => stratify(STRATIFICATION_MODE.TREE_CUTOFF, undefined, cutoffDistance),
+    });
+  }, [maxBranchLength, newick, stratification, stratify, treeConfiguration?.geneticDistanceProtocol, treeFilterNodeName]);
+
   const onTreePathClick = useCallback(({ mouseEvent, pathProperties }: PhylogeneticTreePathClickEvent) => {
     setZoomInMenuItemConfig(null);
     setExtraLeafInfoId(null);
@@ -345,6 +429,7 @@ export const TreeWidget = () => {
       if (treeNode.subTreeNames.length && treeNode.name && treeNode.maxBranchLength.toNumber()) {
         setZoomInMenuItemConfig({
           caseIds: treeNode.subTreeLeaveNames,
+          cutoffDistance: container.resolve(TreeService).getTreeNodeHeight(treeNode),
           rootId: treeNode.name,
         });
       }
@@ -375,40 +460,117 @@ export const TreeWidget = () => {
     onMenuClose();
   }, [extraLeafInfoId, baseData, completeCaseType.id]);
 
+
+  // Labels only exist while a reference case with distances is selected; without them no leaf labels are shown
+  const getLeafLabel = useMemo(() => {
+    if (!seqDistancesForReferenceCaseId) {
+      return undefined;
+    }
+    return (leafId: string) => {
+      let label: string;
+      if (leafId === referenceCaseId) {
+        label = t`Ref.`;
+      } else if (seqDistancesForReferenceCaseId.distances[leafId] === undefined || Number.isNaN(seqDistancesForReferenceCaseId.distances[leafId])) {
+        label = '?';
+      } else {
+        label = t('{{distance}}', { distance: seqDistancesForReferenceCaseId.distances[leafId] });
+      }
+      // Figure spaces are as wide as digits, so left padding with them keeps the numbers aligned
+      return label.padStart(seqDistancesForReferenceCaseId.maxLabelLength, '\u2007');
+    };
+  }, [referenceCaseId, seqDistancesForReferenceCaseId, t]);
+
+  const onUseAsReferenceCaseMenuItemClick = useCallback((onMenuClose: () => void) => {
+    setReferenceCaseId(extraLeafInfoId);
+    onMenuClose();
+  }, [extraLeafInfoId]);
+
+  const onRemoveReferenceCaseMenuItemClick = useCallback((onMenuClose: () => void) => {
+    setReferenceCaseId(undefined);
+    onMenuClose();
+  }, []);
+
+  const onCutOffHereMenuItemClick = useCallback((cutoffDistance: number, onMenuClose: () => void) => {
+    stratify(STRATIFICATION_MODE.TREE_CUTOFF, undefined, cutoffDistance);
+    onMenuClose();
+  }, [stratify]);
+
   const getEpiContextMenuExtraItems = useCallback((onMenuClose: () => void): ReactElement => {
     if (zoomInMenuItemConfig) {
       return (
-        <MenuItem
-          divider
-          // eslint-disable-next-line @eslint-react/kit/jsx-no-bind
-          onClick={async () => onAddTreeFilterMenuItemClick(onMenuClose)}
-        >
-          <ListItemIcon>
-            <FilterAltIcon fontSize={'small'} />
-          </ListItemIcon>
-          <ListItemText>
-            {t`Filter (show only this subtree)`}
-          </ListItemText>
-        </MenuItem>
+        <>
+          <MenuItem
+            divider
+            // eslint-disable-next-line @eslint-react/kit/jsx-no-bind
+            onClick={async () => await onAddTreeFilterMenuItemClick(onMenuClose)}
+          >
+            <ListItemIcon>
+              <FilterAltIcon fontSize={'small'} />
+            </ListItemIcon>
+            <ListItemText>
+              {t`Filter (show only this subtree)`}
+            </ListItemText>
+          </MenuItem>
+          <MenuItem
+            disabled={treeConfiguration?.treeAlgorithm.is_ultrametric !== true}
+            divider
+            // eslint-disable-next-line @eslint-react/kit/jsx-no-bind
+            onClick={() => onCutOffHereMenuItemClick(zoomInMenuItemConfig.cutoffDistance, onMenuClose)}
+          >
+            <ListItemIcon>
+              <ContentCutIcon fontSize={'small'} />
+            </ListItemIcon>
+            <ListItemText>
+              {t('Cut off here ({{distance}})', { distance: zoomInMenuItemConfig.cutoffDistance })}
+            </ListItemText>
+          </MenuItem>
+        </>
       );
     }
     if (extraLeafInfoId) {
       return (
-        <MenuItem
-          divider
-          // eslint-disable-next-line @eslint-react/kit/jsx-no-bind
-          onClick={() => onShowDetailsSelectionMenuItemClick(onMenuClose)}
-        >
-          <ListItemIcon>
-            <InfoOutlinedIcon fontSize={'small'} />
-          </ListItemIcon>
-          <ListItemText>
-            {t`Show details`}
-          </ListItemText>
-        </MenuItem>
+        <>
+          <MenuItem
+            divider
+            // eslint-disable-next-line @eslint-react/kit/jsx-no-bind
+            onClick={() => onShowDetailsSelectionMenuItemClick(onMenuClose)}
+          >
+            <ListItemIcon>
+              <InfoOutlinedIcon fontSize={'small'} />
+            </ListItemIcon>
+            <ListItemText>
+              {t`Show details`}
+            </ListItemText>
+          </MenuItem>
+          <MenuItem
+            disabled={extraLeafInfoId === referenceCaseId}
+            // eslint-disable-next-line @eslint-react/kit/jsx-no-bind
+            onClick={() => onUseAsReferenceCaseMenuItemClick(onMenuClose)}
+          >
+            <ListItemIcon>
+              <AssignmentTurnedInIcon fontSize={'small'} />
+            </ListItemIcon>
+            <ListItemText>
+              {t`Use as reference`}
+            </ListItemText>
+          </MenuItem>
+          <MenuItem
+            disabled={!referenceCaseId}
+            divider
+            // eslint-disable-next-line @eslint-react/kit/jsx-no-bind
+            onClick={() => onRemoveReferenceCaseMenuItemClick(onMenuClose)}
+          >
+            <ListItemIcon>
+              <AssignmentLateIcon fontSize={'small'} />
+            </ListItemIcon>
+            <ListItemText>
+              {t`Remove reference`}
+            </ListItemText>
+          </MenuItem>
+        </>
       );
     }
-  }, [extraLeafInfoId, onShowDetailsSelectionMenuItemClick, onAddTreeFilterMenuItemClick, t, zoomInMenuItemConfig]);
+  }, [zoomInMenuItemConfig, extraLeafInfoId, t, onAddTreeFilterMenuItemClick, onCutOffHereMenuItemClick, treeConfiguration?.treeAlgorithm.is_ultrametric, referenceCaseId, onShowDetailsSelectionMenuItemClick, onUseAsReferenceCaseMenuItemClick, onRemoveReferenceCaseMenuItemClick]);
 
   const dataMenu = useMemo<MenuItemData | string>(() => {
     if (!treeConfigurations?.length) {
@@ -423,6 +585,9 @@ export const TreeWidget = () => {
         callback: () => {
           const perform = async () => {
             await removeTreeFilter();
+            if (treeConfigurationConfig.treeAlgorithm.is_ultrametric !== true && stratification?.mode === STRATIFICATION_MODE.TREE_CUTOFF) {
+              stratify(null);
+            }
             updateWidgetDataPersistable<TreeWidgetDataPersistable>(DASHBOARD_COMPONENT_NAME.TREE, {
               treeConfiguration: treeConfigurationConfig,
             });
@@ -449,32 +614,36 @@ export const TreeWidget = () => {
     };
 
     return menu;
-  }, [treeConfigurations, treeConfiguration, t, removeTreeFilter, updateWidgetDataPersistable]);
+  }, [treeConfigurations, treeConfiguration, t, removeTreeFilter, updateWidgetDataPersistable, stratification?.mode, stratify]);
 
-  const menu = useMemo<MenuItemData[]>(() => {
-    return [
-      ...(typeof dataMenu === 'string' ? [] : [{ ...dataMenu, divider: true }]),
-      {
-        callback: onLinkToggleClick,
-        divider: true,
-        label: isTreeLinked ? t`Unlink Tree and Line List` : t`Link Tree and Line List`,
-        leftIcon: <TreeLineListLinkToggle isLinked={isTreeLinked} />,
-        uid: 'tree-line-list-link-toggle',
-      },
-      {
-        callback: onTreeFilterStepOutButtonClick,
-        disabled: !hasActiveTreeFilter,
-        label: t`Change tree filter to nearest ancestor`,
-        leftIcon: <ArrowUpwardIcon />,
-      },
-      {
-        callback: onRemoveTreeFilterButtonClick,
-        disabled: !hasActiveTreeFilter,
-        label: t`Remove tree filter`,
-        leftIcon: <ClearIcon />,
-      },
-    ];
-  }, [dataMenu, hasActiveTreeFilter, isTreeLinked, onLinkToggleClick, onRemoveTreeFilterButtonClick, onTreeFilterStepOutButtonClick, t]);
+  const menu: MenuItemData[] = [
+    ...(typeof dataMenu === 'string' ? [] : [{ ...dataMenu, divider: true }]),
+    {
+      callback: () => onLinkToggleClick(),
+      divider: true,
+      label: isTreeLinked ? t`Unlink Tree and Line List` : t`Link Tree and Line List`,
+      leftIcon: <TreeLineListLinkToggle isLinked={isTreeLinked} />,
+      uid: 'tree-line-list-link-toggle',
+    },
+    {
+      callback: async () => await onTreeFilterStepOutButtonClick(),
+      disabled: !hasActiveTreeFilter,
+      label: t`Change tree filter to nearest ancestor`,
+      leftIcon: <ArrowUpwardIcon />,
+    },
+    {
+      callback: async () => await onRemoveTreeFilterButtonClick(),
+      disabled: !hasActiveTreeFilter,
+      label: t`Remove tree filter`,
+      leftIcon: <ClearIcon />,
+    },
+    {
+      callback: () => onCutTreeClick(),
+      disabled: treeConfiguration?.treeAlgorithm.is_ultrametric !== true || isTreeUnavailable || !newick || maxBranchLength === undefined,
+      label: t`Cut tree at distance X`,
+      leftIcon: <ContentCutIcon fontSize={'small'} />,
+    },
+  ];
 
   useEffect(() => {
     const emitDownloadOptions = () => {
@@ -596,12 +765,10 @@ export const TreeWidget = () => {
         }}
       >
         {isTreeUnavailable && (
-          <>
-            <WidgetUnavailable
-              reason={widgetUnavailableReason}
-              widgetLabel={t`phylogenetic tree`}
-            />
-          </>
+          <WidgetUnavailable
+            reason={widgetUnavailableReason}
+            widgetLabel={t`phylogenetic tree`}
+          />
         )}
         {(isLoading && !isTreeUnavailable) && (
           <Spinner
@@ -612,7 +779,9 @@ export const TreeWidget = () => {
         {!isTreeUnavailable && shouldShowTree && (
           <PhylogeneticTree
             ancestorDotRadius={treeConfig.ANCESTOR_DOT_RADIUS}
+            anchorGuides={anchorGuides}
             ariaLabel={treeCanvasAriaLabel}
+            getLeafLabel={getLeafLabel}
             hasLink
             headerHeight={treeConfig.HEADER_HEIGHT}
             highlightedNodeNamesSubject={phylogeneticTreeHighlightedNodeNamesSubject}
@@ -637,11 +806,17 @@ export const TreeWidget = () => {
             scaleIncrements={treeConfig.SCALE_INCREMENTS}
             scrollSubject={dashboardContext.linkedScrollSubject}
             shouldShowDistances={isShowDistancesEnabled}
+            shouldShowLeafLabels={!!referenceCaseId && !!seqDistancesForReferenceCaseId}
             shouldShowSupportLinesWhenUnlinked={isShowSupportLinesWhenUnlinkedEnabled}
             sortedLeafNames={sortedLeafNames}
             tree={tree}
             treePadding={treeConfig.TREE_PADDING}
             visibleRangeSubject={dashboardContext.lineListRangeSubject}
+          />
+        )}
+        {isSeqDistancesForReferenceCaseIdLoading && (
+          <Spinner
+            label={t`Loading reference cases`}
           />
         )}
       </Box>
@@ -650,6 +825,10 @@ export const TreeWidget = () => {
         getExtraItems={getEpiContextMenuExtraItems}
         onMenuClose={onEpiContextMenuClose}
       />
+      <TreeCutoffDialog
+        ref={treeCutoffDialogRef}
+      />
+
     </DashboardWidget>
   );
 };

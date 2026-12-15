@@ -136,7 +136,7 @@ export const AdminPage = () => {
                 >
                   <CardActionArea
                     // eslint-disable-next-line @eslint-react/kit/jsx-no-bind
-                    onClick={async () => onCardClick(item.path)}
+                    onClick={async () => await onCardClick(item.path)}
                   >
                     <CardHeader title={item.handle.title} />
                     <CardContent>

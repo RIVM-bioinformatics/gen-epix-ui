@@ -31,11 +31,9 @@ export const ApplicationBar = ({
 }: ApplicationBarProps) => {
   const theme = useTheme();
   const applicationBarTheme = useMemo<ApplicationBarTheme>(() => ({
-    ...{
-      background: theme.palette.primary.main,
-      primaryColor: theme.palette.primary.contrastText,
-    } satisfies ApplicationBarTheme,
-    ...(theme.components?.GenEpixUiClientCommonApplicationBar ?? {}),
+    background: theme.palette.primary.main,
+    primaryColor: theme.palette.primary.contrastText,
+    ...theme.components?.GenEpixUiClientCommonApplicationBar,
   }), [theme]);
   const config = useConfig();
 

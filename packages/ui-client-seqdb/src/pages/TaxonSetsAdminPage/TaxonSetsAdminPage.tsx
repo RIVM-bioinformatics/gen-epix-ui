@@ -52,7 +52,7 @@ export const TaxonSetsAdminPage = () => {
       throw new Error('Cannot delete a taxon set without an ID.');
     }
 
-    return container.resolve(SeqDbSeqApi).taxonSetsDeleteOne(item.id);
+    return await container.resolve(SeqDbSeqApi).taxonSetsDeleteOne(item.id);
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbTaxonSet) => {

@@ -15,11 +15,10 @@ export const CaseTypeAbacContextProvider = (
   const { caseTypeAbac, children } = props;
 
   const sanitizedCaseAbac = useMemo<CaseTypeAbacContext>(() => {
-    const caseTypeAccessAbacs = Object.values(caseTypeAbac.caseTypeAccessAbacDict).filter(x => !!caseTypeAbac.userDataCollectionsMap.get(x.data_collection_id)).sort((a, b) => {
-      const aDataCollection = caseTypeAbac.userDataCollectionsMap.get(a.data_collection_id);
-      const bDataCollection = caseTypeAbac.userDataCollectionsMap.get(b.data_collection_id);
-      return aDataCollection?.name.localeCompare(bDataCollection?.name) ?? 0;
-    });
+    const caseTypeAccessAbacs = Object.values(caseTypeAbac.caseTypeAccessAbacDict).flatMap((access) => {
+      const dataCollection = caseTypeAbac.userDataCollectionsMap.get(access.data_collection_id);
+      return dataCollection ? [{ access, dataCollectionName: dataCollection.name }] : [];
+    }).sort((a, b) => a.dataCollectionName.localeCompare(b.dataCollectionName)).map(({ access }) => access);
 
     return {
       ...caseTypeAbac,

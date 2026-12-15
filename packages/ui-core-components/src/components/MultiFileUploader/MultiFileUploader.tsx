@@ -42,8 +42,8 @@ export const MultiFileUploader = ({
 }: MultiFileUploaderProps) => {
   const { t } = useTranslation();
   const hoverLabel = numFilesAllowed === 1
-    ? t('Click or drag to upload file ({{accept}})', { accept: accept.split(',').join(', ') })
-    : t('Click or drag to upload files  ({{accept}})', { accept: accept.split(',').join(', ') });
+    ? t('Click or drag to upload file ({{accept}})', { accept: accept.replaceAll(',', ', ') })
+    : t('Click or drag to upload files  ({{accept}})', { accept: accept.replaceAll(',', ', ') });
   const dropLabel = numFilesAllowed === 1
     ? t`Drop file here`
     : t`Drop files here`;

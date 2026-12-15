@@ -12,7 +12,7 @@ import { ValidationUtil } from '@gen-epix/ui-core/utils/ValidationUtil';
 
 type CustomValidation = {
   assertCallback: (value: string, ...args: unknown[]) => boolean;
-  message: ((...args: unknown[]) => string) | string;
+  message: (...args: unknown[]) => string;
   name: string;
 };
 
@@ -178,12 +178,7 @@ export const setupUiCoreForm = () => {
     function method(this: StringSchema, ...args: unknown[]) {
       return this.test(
         customValidation.name,
-        () => {
-          if (typeof customValidation.message === 'string') {
-            return customValidation.message;
-          }
-          return customValidation.message(...args);
-        },
+        () => customValidation.message(...args),
         ((value: string): boolean => customValidation.assertCallback(value, ...args)) as TestFunction,
       );
     }

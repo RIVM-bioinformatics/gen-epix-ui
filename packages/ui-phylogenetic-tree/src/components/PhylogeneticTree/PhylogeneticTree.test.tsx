@@ -32,6 +32,7 @@ import type {
 import { PhylogeneticTree } from './PhylogeneticTree';
 
 const ANCESTOR_DOT_RADIUS = 3;
+const ANCHOR_GUIDE_COLOR = '#b00020';
 const BACKGROUND_COLOR = '#fff';
 const DEFAULT_HEIGHT = 320;
 const DEFAULT_ITEM_HEIGHT = 32;
@@ -63,6 +64,7 @@ const TREE_THEME = createTheme({
   components: {
     // eslint-disable-next-line @typescript-eslint/naming-convention
     GenEpixUiPhylogeneticTree: {
+      anchorGuideColor: ANCHOR_GUIDE_COLOR,
       backgroundColor: BACKGROUND_COLOR,
       labelFont: undefined,
       regularFillColorSupportLine: REGULAR_FILL_COLOR_SUPPORT_LINE,
@@ -82,6 +84,8 @@ afterEach(() => {
 let ariaLabelCounter = 0;
 
 type RenderTreeOptions = {
+  anchorGuides?: number[];
+  collapsedLeaveNodesSubject?: Subject<string[]>;
   dimFn?: ((color: string) => string) | undefined;
   externalScrollSubject?: Subject<PhylogeneticTreeScrollSubjectValue>;
   externalVisibleRangeSubject?: Subject<PhylogeneticTreeVisibleRangeSubjectValue>;
@@ -361,7 +365,9 @@ const createTreeElement = (options: ResolvedRenderTreeOptions) => {
       >
         <PhylogeneticTree
           ancestorDotRadius={ANCESTOR_DOT_RADIUS}
+          anchorGuides={options.anchorGuides}
           ariaLabel={options.ariaLabel}
+          collapsedLeaveNodesSubject={options.collapsedLeaveNodesSubject}
           dimFn={Object.prototype.hasOwnProperty.call(options, 'dimFn') ? options.dimFn : DIM_FN}
           getLeafLabel={options.getLeafLabel}
           hasLink={options.hasLink}
@@ -531,6 +537,129 @@ describe('PhylogeneticTree', () => {
     expect(onCanvasChange).toHaveBeenCalledTimes(1);
   });
 
+  test('renders body-only colored anchor guides without anchor labels', async () => {
+    const { canvas, renderResult, resolvedOptions, tree } = await renderTree({
+      newick: '(LeafA:1,LeafB:2);',
+    });
+
+    if (!(canvas instanceof HTMLCanvasElement) || !tree) {
+      throw new Error('Expected a rendered canvas and parsed tree.');
+    }
+
+    const context = canvas.getContext('2d');
+
+    if (!context) {
+      throw new Error('Expected the tree canvas to expose a 2D rendering context.');
+    }
+
+    const anchorDistance = 0.75;
+    const pixelToGeneticDistanceRatio = (canvas.clientWidth - (2 * TREE_PADDING)) / tree.maxBranchLength.toNumber();
+    const anchorX = TREE_PADDING + (tree.maxBranchLength.toNumber() - anchorDistance) * pixelToGeneticDistanceRatio;
+    const fillTextSpy = vi.spyOn(context, 'fillText');
+
+    await renderResult.rerender(createTreeElement({
+      ...resolvedOptions,
+      anchorGuides: [anchorDistance],
+    }));
+
+    await waitForCanvasPaint(canvas, () => hasRedPixelAround(canvas, anchorX, HEADER_HEIGHT + DEFAULT_ITEM_HEIGHT / 2, 4));
+
+    expect(hasRedPixelAround(canvas, anchorX, HEADER_HEIGHT * 0.15, 4)).toBe(false);
+    expect(hasRedPixelAround(canvas, anchorX, HEADER_HEIGHT * 0.85, 4)).toBe(false);
+    expect(fillTextSpy).not.toHaveBeenCalledWith(String(anchorDistance), anchorX, HEADER_HEIGHT * 0.61);
+
+    await renderResult.unmount();
+  });
+
+  test('starts unlinked when hasLink is false and applies initial collapsed leaves', async () => {
+    const collapsedLeaveNodesSubject = new Subject<string[]>(['LeafA', 'LeafB']);
+    const linkStates: boolean[] = [];
+    const viewStates: PhylogeneticTreeViewState[] = [];
+    const { canvas, layout, renderResult } = await renderTree({
+      collapsedLeaveNodesSubject,
+      hasLink: false,
+      onLinkStateChange: isLinked => linkStates.push(isLinked),
+      onViewStateChange: (viewState) => {
+        viewStates.push(viewState);
+      },
+    });
+
+    expect(canvas).toBeInstanceOf(HTMLCanvasElement);
+
+    if (!(canvas instanceof HTMLCanvasElement) || !layout) {
+      throw new Error('Expected a rendered canvas and computed layout.');
+    }
+    const context = canvas.getContext('2d');
+    if (!context) {
+      throw new Error('Expected the tree canvas to expose a 2D rendering context.');
+    }
+    const fillTextSpy = vi.spyOn(context, 'fillText');
+
+    const getCanvasY = (treeY: number) => {
+      const viewState = getLast(viewStates);
+      if (!viewState) {
+        throw new Error('Expected the tree to report its view state.');
+      }
+      return HEADER_HEIGHT + (treeY / viewState.zoomLevel) - viewState.verticalScrollPosition;
+    };
+
+    await waitForAssertion(() => {
+      expect(getLast(linkStates)).toBe(false);
+      expect(hasDarkPixelAround(canvas, TREE_PADDING, getCanvasY(DEFAULT_ITEM_HEIGHT / 2), 6)).toBe(true);
+    });
+
+    collapsedLeaveNodesSubject.next([]);
+
+    await waitForAssertion(() => {
+      const leafA = getLayoutNode(layout, 'LeafA');
+      const leafB = getLayoutNode(layout, 'LeafB');
+      expect(hasDarkPixelAround(canvas, leafA.dotX, getCanvasY(leafA.y))).toBe(true);
+      expect(hasDarkPixelAround(canvas, leafB.dotX, getCanvasY(leafB.y))).toBe(true);
+    });
+
+    fillTextSpy.mockClear();
+    collapsedLeaveNodesSubject.next(['LeafA', 'LeafB']);
+
+    await waitForAssertion(() => {
+      expect(fillTextSpy).toHaveBeenCalledWith('2', expect.any(Number), expect.any(Number));
+    });
+
+    await renderResult.unmount();
+  });
+
+  test('keeps the tree expanded when collapsed leaves change while linked', async () => {
+    const collapsedLeaveNodesSubject = new Subject<string[]>([]);
+    const onPathClick = vi.fn<(event: PhylogeneticTreePathClickEvent) => void>();
+    const { canvas, layout, renderResult } = await renderTree({
+      collapsedLeaveNodesSubject,
+      hasLink: true,
+      onPathClick,
+    });
+
+    expect(canvas).toBeInstanceOf(HTMLCanvasElement);
+
+    if (!(canvas instanceof HTMLCanvasElement) || !layout) {
+      throw new Error('Expected a rendered canvas and computed layout.');
+    }
+
+    collapsedLeaveNodesSubject.next(['LeafA', 'LeafB']);
+
+    await waitForCanvasPaint(canvas, () => {
+      const leafA = getLayoutNode(layout, 'LeafA');
+      const leafB = getLayoutNode(layout, 'LeafB');
+      return hasDarkPixelAround(canvas, leafA.dotX, toCanvasY(leafA.y)) &&
+        hasDarkPixelAround(canvas, leafB.dotX, toCanvasY(leafB.y));
+    });
+
+    const leafA = getLayoutNode(layout, 'LeafA');
+    dispatchCanvasMouseEvent(canvas, 'mouseup', leafA.dotX, toCanvasY(leafA.y));
+
+    expect(onPathClick).toHaveBeenCalledTimes(1);
+    expect(getLast(onPathClick.mock.calls)?.[0].pathProperties.treeNode?.name).toBe('LeafA');
+
+    await renderResult.unmount();
+  });
+
   test('renders a sanitized tree, applies stratification colors, and cleans up the canvas callback', async () => {
     const onCanvasChange = vi.fn();
     const nodeNameColors = {
@@ -538,6 +667,7 @@ describe('PhylogeneticTree', () => {
       LeafB: '#ff0000',
     };
     const { canvas, layout, renderResult } = await renderTree({
+      hasLink: true,
       newick: '(((LeafA:1,LeafB:1):0,LeafC:2):0,LeafD:3);',
       nodeNameColors,
       onCanvasChange,
@@ -576,6 +706,7 @@ describe('PhylogeneticTree', () => {
       persistedHighlightedNodeNames: [],
     });
     const { ariaLabel, canvas, layout, renderResult, resolvedOptions } = await renderTree({
+      hasLink: true,
       highlightedNodeNamesSubject,
       newick: '(LeafA:5,LeafB:10);',
       shouldShowDistances: true,
@@ -625,6 +756,7 @@ describe('PhylogeneticTree', () => {
   ])('reserves measured width and right padding for the widest $scenario', async ({ getLeafLabel }) => {
     const { canvas, layout } = await renderTree({
       getLeafLabel,
+      hasLink: true,
       newick: '(LeafA:1,LeafB:1);',
       shouldShowLeafLabels: true,
     });
@@ -672,6 +804,7 @@ describe('PhylogeneticTree', () => {
   test('does not reserve label width when the displayed leaf labels are empty', async () => {
     const { canvas, layout } = await renderTree({
       getLeafLabel: () => '',
+      hasLink: true,
       newick: '(LeafA:1,LeafB:1);',
       shouldShowLeafLabels: true,
     });
@@ -700,6 +833,7 @@ describe('PhylogeneticTree', () => {
     const viewStates: PhylogeneticTreeViewState[] = [];
     const { renderResult } = await renderTree({
       externalScrollSubject,
+      hasLink: true,
       height: 240,
       newick: LARGE_TREE_NEWICK,
       onLinkStateChange,
@@ -951,6 +1085,7 @@ describe('PhylogeneticTree', () => {
     const viewStates: PhylogeneticTreeViewState[] = [];
     const { canvas } = await renderTree({
       externalScrollSubject,
+      hasLink: false,
       height: 240,
       newick: LARGE_TREE_NEWICK,
       onLinkStateChange,
@@ -1326,7 +1461,7 @@ describe('PhylogeneticTree', () => {
       });
     });
 
-    ref.current?.unlink({ positionX: NaN, positionY: 45, zoomLevel: 1 });
+    ref.current?.unlink({ positionX: Number.NaN, positionY: 45, zoomLevel: 1 });
 
     await waitForAssertion(() => {
       expect(getLast(viewStates)).toMatchObject({
@@ -1335,7 +1470,7 @@ describe('PhylogeneticTree', () => {
       });
     });
 
-    ref.current?.unlink({ positionX: 25, positionY: NaN, zoomLevel: 1 });
+    ref.current?.unlink({ positionX: 25, positionY: Number.NaN, zoomLevel: 1 });
 
     await waitForAssertion(() => {
       expect(getLast(viewStates)).toMatchObject({

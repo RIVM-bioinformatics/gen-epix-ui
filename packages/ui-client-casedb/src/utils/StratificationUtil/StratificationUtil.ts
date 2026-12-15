@@ -1,11 +1,11 @@
 import { container } from 'tsyringe';
 import type { Theme } from '@mui/material';
-import uniq from 'lodash/uniq';
 import uniqBy from 'lodash/uniqBy';
 import type {
   CaseDbCase,
   CaseDbCol,
   CaseDbCompleteCaseType,
+  CaseDbRefCol,
 } from '@gen-epix/api-casedb';
 import { DependencyContainerUtil } from '@gen-epix/ui-client-common/utils/DependencyContainerUtil';
 import { t } from 'i18next';
@@ -48,6 +48,9 @@ export class StratificationUtil {
       selectedIds?: string[];
       similarCaseIds?: string[];
       sortedData: CaseDbCase[];
+      treeCutoffClusters?: string[][];
+      treeCutoffDistance?: number;
+      treeCutoffSingletonCaseIds?: string[];
       useExtraGradients?: boolean;
     },
   ): Stratification {
@@ -74,6 +77,18 @@ export class StratificationUtil {
       return StratificationUtil.getSimilarCasesStratification({ similarCaseIds, sortedData });
     }
 
+    if (mode === STRATIFICATION_MODE.TREE_CUTOFF) {
+      if (!kwArgs.treeCutoffClusters || kwArgs.treeCutoffDistance === undefined) {
+        return null;
+      }
+      return StratificationUtil.getTreeCutoffStratification({
+        clusters: kwArgs.treeCutoffClusters,
+        cutoffDistance: kwArgs.treeCutoffDistance,
+        singletonCaseIds: kwArgs.treeCutoffSingletonCaseIds,
+        sortedData,
+      });
+    }
+
     return null;
   }
 
@@ -92,13 +107,60 @@ export class StratificationUtil {
     });
 
     return filteredCols.map<StratifiableColumn>(col => {
-      const numUniqueValues = uniq(data.map(row => CaseUtil.getRowValue(row.content, col, completeCaseType).raw).filter(x => !!x)).length;
+      const numUniqueValues = new Set(data.map(row => CaseUtil.getRowValue(row.content, col, completeCaseType).raw).filter(x => !!x)).size;
       const enabled = numUniqueValues > 1 && numUniqueValues <= STRATIFICATION.MAX_ALLOWED_UNIQUE_VALUES;
       return {
         col,
         enabled,
       };
     }).sort((a, b) => completeCaseType.ordered_col_ids.indexOf(a.col.id) - completeCaseType.ordered_col_ids.indexOf(b.col.id));
+  }
+
+  private static getFieldConceptBoundaryColors(refCol: CaseDbRefCol, gradient: Range): string[] {
+    const conceptSetConceptIds = container.resolve(DataService).data.conceptsIdsBySetId[refCol.concept_set_id];
+    if (!conceptSetConceptIds?.length) {
+      return [];
+    }
+    const concepts = conceptSetConceptIds.map(conceptId => container.resolve(DataService).data.conceptsById[conceptId]).sort(CaseDbDataUtil.conceptComparator);
+    if (!concepts.every(concept => StratificationUtil.isEpiConceptBoundaryProps(concept.props))) {
+      return [];
+    }
+
+    const boundaryProps = concepts.map(concept => concept.props as ConceptBoundaryProps);
+    const finiteLbs = boundaryProps.map(boundary => boundary.lb).filter(value => Number.isFinite(value));
+    const finiteUbs = boundaryProps.map(boundary => boundary.ub).filter(value => Number.isFinite(value));
+    const globalMin = Math.min(...finiteLbs, ...finiteUbs);
+    const globalMax = Math.max(...finiteLbs, ...finiteUbs);
+    if (!Number.isFinite(globalMin) || !Number.isFinite(globalMax) || globalMax <= globalMin) {
+      return [];
+    }
+
+    return boundaryProps.map((boundary) => {
+      const lowerBound = Number.isFinite(boundary.lb) ? boundary.lb : globalMin;
+      const upperBound = Number.isFinite(boundary.ub) ? boundary.ub : globalMax;
+      const midpoint = (lowerBound + upperBound) / 2;
+      const gradientPosition = Math.max(0, Math.min(1, (midpoint - globalMin) / (globalMax - globalMin)));
+      return gradient(gradientPosition).toString({ format: 'hex' });
+    });
+  }
+
+  private static getFieldGradient(
+    col: CaseDbCol,
+    completeCaseType: CaseDbCompleteCaseType,
+    refCol: CaseDbRefCol,
+    useExtraGradients: boolean | undefined,
+    stratification: CaseDbConfig['epi']['STRATIFICATION'],
+  ): Range {
+    if (stratification.GRADIENT_COL_TYPES.includes(refCol.col_type)) {
+      return stratification.BASE_ORDERED_GRADIENT;
+    }
+    if (useExtraGradients) {
+      const numExtraGradients = stratification.EXTRA_GRADIENTS.length;
+      const dimensionIds = Object.values(completeCaseType.dims).map(dimension => dimension.id);
+      const dimensionIndex = dimensionIds.indexOf(completeCaseType.dims[col.dim_id].id);
+      return stratification.EXTRA_GRADIENTS[dimensionIndex % numExtraGradients];
+    }
+    return stratification.BASE_UNORDERED_GRADIENT;
   }
 
   private static getFieldStratification(
@@ -129,51 +191,15 @@ export class StratificationUtil {
       columnType: refCol.col_type,
       rowValue: CaseUtil.getMissingRowValue(''),
     };
-    const colors: string[] = [];
-
+    let colors: string[];
     if (STRATIFICATION.GRADIENT_COL_TYPES.includes(refCol.col_type) || uniqueRowValues.length > STRATIFICATION.BASE_COLORS.length) {
-      let gradient: Range;
-      if (STRATIFICATION.GRADIENT_COL_TYPES.includes(refCol.col_type)) {
-        gradient = STRATIFICATION.BASE_ORDERED_GRADIENT;
-      } else {
-        if (useExtraGradients) {
-          const numExtraGradients = STRATIFICATION.EXTRA_GRADIENTS.length;
-          const dim = completeCaseType.dims[col.dim_id];
-          const dims = Object.values(completeCaseType.dims).map(d => d.id);
-          const colIndexInCompleteCaseType = dims.indexOf(dim.id);
-          gradient = STRATIFICATION.EXTRA_GRADIENTS[colIndexInCompleteCaseType % numExtraGradients];
-        } else {
-          gradient = STRATIFICATION.BASE_UNORDERED_GRADIENT;
-        }
-      }
-      const conceptSetConceptIds = container.resolve(DataService).data.conceptsIdsBySetId[refCol.concept_set_id];
-      if (conceptSetConceptIds?.length) {
-        const concepts = conceptSetConceptIds.map(conceptId => container.resolve(DataService).data.conceptsById[conceptId]).sort(CaseDbDataUtil.conceptComparator);
-        if (concepts.every(concept => StratificationUtil.isEpiConceptBoundaryProps(concept.props))) {
-          const boundaryProps = concepts.map(concept => concept.props as ConceptBoundaryProps);
-          const finiteLbs = boundaryProps.map(bp => bp.lb).filter(v => isFinite(v));
-          const finiteUbs = boundaryProps.map(bp => bp.ub).filter(v => isFinite(v));
-          const globalMin = Math.min(...finiteLbs, ...finiteUbs);
-          const globalMax = Math.max(...finiteLbs, ...finiteUbs);
-          if (isFinite(globalMin) && isFinite(globalMax) && globalMax > globalMin) {
-            boundaryProps.forEach((bp) => {
-              const lb = isFinite(bp.lb) ? bp.lb : globalMin;
-              const ub = isFinite(bp.ub) ? bp.ub : globalMax;
-              const midpoint = (lb + ub) / 2;
-              const gradientPosition = Math.max(0, Math.min(1, (midpoint - globalMin) / (globalMax - globalMin)));
-              colors.push(gradient(gradientPosition).toString({ format: 'hex' }));
-            });
-          }
-        }
-      }
-
+      const gradient = StratificationUtil.getFieldGradient(col, completeCaseType, refCol, useExtraGradients, STRATIFICATION);
+      colors = StratificationUtil.getFieldConceptBoundaryColors(refCol, gradient);
       if (colors.length === 0) {
-        uniqueRowValues.forEach((_, index) => {
-          colors.push(gradient(index / uniqueRowValues.length).toString({ format: 'hex' }));
-        });
+        colors = uniqueRowValues.map((_, index) => gradient(index / uniqueRowValues.length).toString({ format: 'hex' }));
       }
     } else {
-      colors.push(...STRATIFICATION.BASE_COLORS);
+      colors = [...STRATIFICATION.BASE_COLORS];
     }
 
     uniqueRowValues.forEach((rowValue, index) => {
@@ -315,6 +341,85 @@ export class StratificationUtil {
       legendaItemsByColor,
       legendaItemsByValue,
       mode: STRATIFICATION_MODE.SIMILAR_CASES,
+    };
+  }
+
+  private static getTreeCutoffStratification(kwArgs: {
+    clusters: string[][];
+    cutoffDistance: number;
+    singletonCaseIds?: string[];
+    sortedData: CaseDbCase[];
+  }): Stratification {
+    const { STRATIFICATION } = DependencyContainerUtil.resolveConfig<CaseDbConfig>().epi;
+    const { clusters, cutoffDistance, sortedData } = kwArgs;
+    const singletonCaseIds = new Set(kwArgs.singletonCaseIds ?? []);
+    const caseIdsInData = new Set(sortedData.map(row => row.id));
+    const clusterIndexesWithData = clusters
+      .map((cluster, index) => cluster.some(caseId => caseIdsInData.has(caseId)) ? index : -1)
+      .filter(index => index >= 0);
+    const colors = clusterIndexesWithData.length > STRATIFICATION.BASE_COLORS.length
+      ? clusterIndexesWithData.map((_, index) => STRATIFICATION.BASE_UNORDERED_GRADIENT(index / clusterIndexesWithData.length).toString({ format: 'hex' }))
+      : STRATIFICATION.BASE_COLORS;
+    const caseIdColors: { [key: string]: string } = {};
+    const legendaItems: StratificationLegendaItem[] = [];
+    const legendaItemsByColor: { [key: string]: StratificationLegendaItem } = {};
+    const legendaItemsByValue: { [key: string]: StratificationLegendaItem } = {};
+    const legendaItemsByCaseId = new Map<string, StratificationLegendaItem>();
+
+    clusterIndexesWithData.forEach((clusterIndex, colorIndex) => {
+      const clusterNumber = clusterIndex + 1;
+      const color = colors[colorIndex];
+      const label = t('Cluster {{clusterNumber}}', { clusterNumber });
+      const legendaItem: StratificationLegendaItem = {
+        caseIds: [],
+        color,
+        rowValue: {
+          full: label,
+          isMissing: false,
+          long: label,
+          raw: String(clusterNumber),
+          short: label,
+        },
+      };
+      clusters[clusterIndex].forEach(caseId => legendaItemsByCaseId.set(caseId, legendaItem));
+      legendaItemsByColor[color] = legendaItem;
+      legendaItemsByValue[legendaItem.rowValue.raw] = legendaItem;
+      legendaItems.push(legendaItem);
+    });
+
+    const legendaItemMissingData: StratificationLegendaItem = {
+      caseIds: [],
+      color: STRATIFICATION.ITEM_MISSING_COLOR,
+      rowValue: CaseUtil.getMissingRowValue(''),
+    };
+    sortedData.forEach((row) => {
+      if (singletonCaseIds.has(row.id)) {
+        return;
+      }
+      const legendaItem = legendaItemsByCaseId.get(row.id);
+      if (!legendaItem) {
+        legendaItemMissingData.caseIds.push(row.id);
+        caseIdColors[row.id] = legendaItemMissingData.color;
+        return;
+      }
+      legendaItem.caseIds.push(row.id);
+      caseIdColors[row.id] = legendaItem.color;
+    });
+
+    if (legendaItemMissingData.caseIds.length > 0) {
+      legendaItemsByColor[STRATIFICATION.ITEM_MISSING_COLOR] = legendaItemMissingData;
+      legendaItemsByValue[''] = legendaItemMissingData;
+      legendaItems.push(legendaItemMissingData);
+    }
+
+    return {
+      caseIdColors,
+      colorForIsMissing: STRATIFICATION.ITEM_MISSING_COLOR,
+      legendaItems,
+      legendaItemsByColor,
+      legendaItemsByValue,
+      mode: STRATIFICATION_MODE.TREE_CUTOFF,
+      treeCutoffDistance: cutoffDistance,
     };
   }
 

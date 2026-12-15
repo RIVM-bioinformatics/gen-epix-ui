@@ -86,7 +86,7 @@ export class EffectiveRightsUtil {
         const add_case_set = organizationShareCasePolicy.add_case_set && userShareCasePolicy?.add_case_set;
         const remove_case_set = organizationShareCasePolicy.remove_case_set && userShareCasePolicy?.remove_case_set;
 
-        if ([add_case, remove_case, add_case_set, remove_case_set].some(x => x)) {
+        if ([add_case, remove_case, add_case_set, remove_case_set].some(Boolean)) {
           effectiveShareCaseRights.push({
             add_case,
             add_case_set,

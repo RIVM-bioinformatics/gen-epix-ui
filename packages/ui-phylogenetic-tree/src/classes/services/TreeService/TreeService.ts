@@ -1,7 +1,6 @@
 import { Decimal } from 'decimal.js';
 import first from 'lodash/first';
 import last from 'lodash/last';
-import round from 'lodash/round';
 import { singleton } from 'tsyringe';
 import { NumberUtil } from '@gen-epix/ui-core/utils/NumberUtil';
 
@@ -10,6 +9,12 @@ import type {
   TreeNode,
   TreePathProperties,
 } from '../../../models/tree.models';
+import { DistanceLabelUtil } from '../../../utils/DistanceLabelUtil';
+
+export type TreeCutoffPoint = {
+  clusterCount: number;
+  cutoffDistance: number;
+};
 
 type NodeAssemblyResult = {
   firstLeafY: number;
@@ -57,11 +62,13 @@ export class TreeService {
    * @param params.pixelToGeneticDistanceRatio - Pixels per unit of genetic distance.
    * @param params.itemHeight - Height of each row/item in pixels.
    * @param params.sortedLeafNames - Custom sorting order of leaf nodes by name, derived from ordering (e.g. table row order). Must contain all leaf node names.
+   * @param params.collapsedLeaveNodes - Leaf names whose complete ancestor subtrees should be represented as one row.
    * @returns A fully populated {@link TreeAssembly} ready for rendering.
    */
-  public assembleTree(params: { ancestorDotRadius: number; itemHeight: number; leafDotRadius: number; minimumDistancePercentageToShowLabel: number; pixelToGeneticDistanceRatio: number; rootNode: TreeNode; sortedLeafNames: string[]; treeCanvasWidth: number; treePadding: number }): TreeAssembly {
-    const { ancestorDotRadius, itemHeight, leafDotRadius, minimumDistancePercentageToShowLabel, pixelToGeneticDistanceRatio, rootNode, sortedLeafNames, treeCanvasWidth, treePadding } = params;
+  public assembleTree(params: { ancestorDotRadius: number; collapsedLeaveNodes?: string[]; itemHeight: number; leafDotRadius: number; minimumDistancePercentageToShowLabel: number; pixelToGeneticDistanceRatio: number; rootNode: TreeNode; sortedLeafNames: string[]; treeCanvasWidth: number; treePadding: number }): TreeAssembly {
+    const { ancestorDotRadius, collapsedLeaveNodes = [], itemHeight, leafDotRadius, minimumDistancePercentageToShowLabel, pixelToGeneticDistanceRatio, rootNode, sortedLeafNames, treeCanvasWidth, treePadding } = params;
     let leafIndex = 0;
+    const collapsedLeaveNodeNames = new Set(collapsedLeaveNodes);
     const sortedLeafIndices = new Map<string, number>();
     sortedLeafNames.forEach((name, index) => {
       if (!sortedLeafIndices.has(name)) {
@@ -98,6 +105,17 @@ export class TreeService {
       if (!node) {
         return;
       }
+      const subTreeLeaveNames = node.subTreeLeaveNames ?? [];
+      if (
+        node.children?.length &&
+        subTreeLeaveNames.length > 0 &&
+        subTreeLeaveNames.every(leaveName => collapsedLeaveNodeNames.has(leaveName))
+      ) {
+        const result = this.assembleCollapsedAncestorNode(treeAssemblyContext, node, subTreeLeaveNames, distance, leafIndex);
+        leafIndex++;
+        return result;
+      }
+
       const nodeRenderResults: NodeAssemblyResult[] = [];
       node.children?.forEach(child => {
         nodeRenderResults.push(traverseTree(child, distance + (node.branchLength?.toNumber() ?? 0)));
@@ -196,13 +214,16 @@ export class TreeService {
    * @param params.zoomLevel - Current zoom level.
    * @param params.horizontalScrollPosition - Current horizontal scroll offset in pixels.
    * @param params.regularFillColorSupportLine - Color for the guide lines.
+   * @param params.anchorGuides - Genetic distances for emphasized guide lines.
+   * @param params.anchorGuideColor - Color for emphasized guide lines.
    */
-  public drawGuides(params: { canvas: HTMLCanvasElement; devicePixelRatio: number; endY?: number; geneticTreeWidth: Decimal; horizontalScrollPosition: number; paddingBottom?: number; paddingTop?: number; pixelToGeneticDistanceRatio: number; regularFillColorSupportLine: string; startY?: number; tickerMarkScale: TickerMarkScale; treePadding: number; zoomLevel: number }): void {
-    const { canvas, devicePixelRatio, endY, geneticTreeWidth, horizontalScrollPosition = 0, paddingBottom = 0, paddingTop = 0, pixelToGeneticDistanceRatio, regularFillColorSupportLine, startY, tickerMarkScale, treePadding, zoomLevel } = params;
-    const canvasHeight = endY === undefined ? canvas.height / devicePixelRatio : endY;
+  public drawGuides(params: { anchorGuideColor?: string; anchorGuides?: number[]; canvas: HTMLCanvasElement; devicePixelRatio: number; endY?: number; geneticTreeWidth: Decimal; horizontalScrollPosition: number; paddingBottom?: number; paddingTop?: number; pixelToGeneticDistanceRatio: number; regularFillColorSupportLine: string; startY?: number; tickerMarkScale: TickerMarkScale; treePadding: number; zoomLevel: number }): void {
+    const { anchorGuideColor = '#000', anchorGuides = [], canvas, devicePixelRatio, endY, geneticTreeWidth, horizontalScrollPosition = 0, paddingBottom = 0, paddingTop = 0, pixelToGeneticDistanceRatio, regularFillColorSupportLine, startY, tickerMarkScale, treePadding, zoomLevel } = params;
+    const canvasHeight = endY ?? canvas.height / devicePixelRatio;
 
     this.draw(canvas, devicePixelRatio, (ctx) => {
       ctx.strokeStyle = regularFillColorSupportLine;
+      ctx.lineWidth = 1;
       ctx.setLineDash([3, 1]);
       this.forEachScaleLine({
         callback: (x) => {
@@ -221,6 +242,25 @@ export class TreeService {
         treePadding,
         zoomLevel,
       });
+      ctx.strokeStyle = anchorGuideColor;
+      ctx.lineWidth = 2;
+      this.forEachAnchorGuide({
+        anchorGuides,
+        callback: (x) => {
+          ctx.beginPath();
+          ctx.moveTo(x, startY ?? paddingTop);
+          ctx.lineTo(x, endY ?? (canvasHeight - paddingBottom));
+          ctx.stroke();
+          ctx.closePath();
+        },
+        devicePixelRatio,
+        geneticTreeWidth,
+        horizontalScrollPosition,
+        pixelToGeneticDistanceRatio,
+        treePadding,
+        zoomLevel,
+      });
+      ctx.lineWidth = 1;
       ctx.setLineDash([0, 0]);
     });
   }
@@ -264,6 +304,8 @@ export class TreeService {
         treePadding,
         zoomLevel,
       });
+      ctx.textAlign = 'center';
+      ctx.font = scaleFont;
     });
   }
 
@@ -378,6 +420,87 @@ export class TreeService {
         ctx.setLineDash([]);
       }
     };
+    const drawSupportLines = () => {
+      if (!range) {
+        return;
+      }
+
+      const canvasBodyHeight = canvas.height - bodyStartY;
+      treeAssembly.supportLines.forEach(({ fromX, fromY, nodeName, toX, toY }) => {
+        const leafScreenY = (fromY / zoomLevel) * devicePixelRatio - verticalScrollPosition;
+        const isLeafVisible = leafScreenY >= 0 && leafScreenY <= canvasBodyHeight;
+        const sortingIndex = itemHeight > 0 ? Math.floor(toY / itemHeight) : -1;
+        const isEndInRange = range &&
+          sortingIndex >= range.startIndex &&
+          sortingIndex <= range.endIndex;
+        const isHighlighted = highlightedNodeNamesSet.has(nodeName);
+
+        if (!isLeafVisible && !isEndInRange) {
+          return;
+        }
+
+        if (!isHighlighted && !isLinked && !shouldShowSupportLinesWhenUnlinked) {
+          return;
+        }
+
+        if (isLinked) {
+          ctx.setLineDash([1, 4]);
+        }
+        ctx.beginPath();
+        if (isLinked) {
+          ctx.strokeStyle = this.getFillStyle(supportLineColorLinked, dimFn, highlightedNodeNamesSet, nodeName);
+        } else {
+          ctx.strokeStyle = this.getFillStyle(supportLineColorUnlinked, dimFn, highlightedNodeNamesSet, nodeName);
+        }
+        const labelX = nodeLabelPositionsByName?.get(nodeName);
+        const leafLabel = getNodeLabel?.(nodeName) ?? nodeName;
+        const supportLineStartX = labelX !== undefined && leafLabel.length > 0
+          ? labelX + ctx.measureText(leafLabel).width + leafLabelRightPadding
+          : fromX;
+        ctx.moveTo(supportLineStartX, fromY);
+        setTransFormForSupportLine();
+        ctx.lineTo(toX + (horizontalScrollPosition / devicePixelRatio), toY - scrollPosition);
+        setRegularTransform();
+        ctx.stroke();
+        ctx.setLineDash([]);
+      });
+    };
+    const drawDistanceLabels = () => {
+      if (!shouldShowDistances) {
+        return;
+      }
+
+      treeAssembly.distanceTexts.forEach(({ branchWidth, nodeNames, text, x, y }) => {
+        if (!isTextVisible(y)) {
+          return;
+        }
+        const isHighlighted = nodeNames.some(nodeName => highlightedNodeNamesSet.has(nodeName));
+        if (!isHighlighted || (branchWidth !== undefined && ctx.measureText(text).width > branchWidth)) {
+          return;
+        }
+        ctx.fillStyle = treeColor;
+        ctx.fillText(text, x, y);
+      });
+    };
+    const drawLeafLabels = () => {
+      for (let index = visibleLeafStart; index < visibleLeafEnd; index++) {
+        const nodeLabel = treeAssembly.nodeLabels[index];
+        if (!nodeLabel) {
+          continue;
+        }
+        const { isHidden, label, nodeName, nodeNames, x, y } = nodeLabel;
+        if (isHidden || (!shouldShowLabels && label === undefined)) {
+          continue;
+        }
+        if (!isTextVisible(y)) {
+          continue;
+        }
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = this.getFillStyle(treeColor, dimFn, highlightedNodeNamesSet, nodeNames ?? nodeName);
+        ctx.fillText(label ?? getNodeLabel?.(nodeName) ?? nodeName ?? '', x, y);
+      }
+    };
     const drawTreeElements = () => {
       setRegularTransform();
 
@@ -402,77 +525,9 @@ export class TreeService {
         strokeTreeLine(shape, isFakeDistance);
       });
 
-      if (range) {
-        const canvasBodyHeight = canvas.height - bodyStartY;
-        treeAssembly.supportLines.forEach(({ fromX, fromY, nodeName, toX, toY }) => {
-          // a) leaf node is visible in the tree canvas viewport
-          const leafScreenY = (fromY / zoomLevel) * devicePixelRatio - verticalScrollPosition;
-          const isLeafVisible = leafScreenY >= 0 && leafScreenY <= canvasBodyHeight;
-
-          // b) end position is within the range
-          const sortingIndex = itemHeight > 0 ? Math.floor(toY / itemHeight) : -1;
-          const isEndInRange = range &&
-            sortingIndex >= range.startIndex &&
-            sortingIndex <= range.endIndex;
-
-          const isHighlighted = highlightedNodeNamesSet.has(nodeName);
-
-          if (!isLeafVisible && !isEndInRange) {
-            return;
-          }
-
-          if (!isHighlighted && !isLinked && !shouldShowSupportLinesWhenUnlinked) {
-            return;
-          }
-
-          if (isLinked) {
-            ctx.setLineDash([1, 4]);
-          }
-          ctx.beginPath();
-          if (isLinked) {
-            ctx.strokeStyle = this.getFillStyle(supportLineColorLinked, dimFn, highlightedNodeNamesSet, nodeName);
-          } else {
-            ctx.strokeStyle = this.getFillStyle(supportLineColorUnlinked, dimFn, highlightedNodeNamesSet, nodeName);
-          }
-          const labelX = nodeLabelPositionsByName?.get(nodeName);
-          const leafLabel = getNodeLabel?.(nodeName) ?? nodeName;
-          const supportLineStartX = labelX !== undefined && leafLabel.length > 0
-            ? labelX + ctx.measureText(leafLabel).width + leafLabelRightPadding
-            : fromX;
-          ctx.moveTo(supportLineStartX, fromY);
-          setTransFormForSupportLine();
-          ctx.lineTo(toX + (horizontalScrollPosition / devicePixelRatio), toY - scrollPosition);
-          setRegularTransform();
-          ctx.stroke();
-          ctx.setLineDash([]);
-        });
-      }
-
-      if (shouldShowDistances) {
-        treeAssembly.distanceTexts.forEach(({ nodeNames, text, x, y }) => {
-          if (!isTextVisible(y)) {
-            return;
-          }
-          const isHighlighted = nodeNames.some(nodeName => highlightedNodeNamesSet.has(nodeName));
-          if (isHighlighted) {
-            ctx.fillStyle = treeColor;
-            ctx.fillText(text, x, y);
-          }
-        });
-      }
-
-      if (shouldShowLabels) {
-        for (let index = visibleLeafStart; index < visibleLeafEnd; index++) {
-          const { nodeName, x, y } = treeAssembly.nodeLabels[index];
-          if (!isTextVisible(y)) {
-            continue;
-          }
-          ctx.textBaseline = 'middle';
-          ctx.textAlign = 'left';
-          ctx.fillStyle = this.getFillStyle(treeColor, dimFn, highlightedNodeNamesSet, nodeName);
-          ctx.fillText(getNodeLabel?.(nodeName) ?? nodeName ?? '', x, y);
-        }
-      }
+      drawSupportLines();
+      drawDistanceLabels();
+      drawLeafLabels();
 
       treeAssembly.ancestorNodes.forEach(({ nodeNames, shape }) => {
         if (!isPathVisible(shape)) {
@@ -485,7 +540,7 @@ export class TreeService {
       for (let index = visibleLeafStart; index < visibleLeafEnd; index++) {
         const leafTreeLine = treeAssembly.leafTreeLines[index];
         if (leafTreeLine) {
-          ctx.strokeStyle = this.getFillStyle(treeColor, dimFn, highlightedNodeNamesSet, leafTreeLine.nodeName);
+          ctx.strokeStyle = this.getFillStyle(treeColor, dimFn, highlightedNodeNamesSet, leafTreeLine.nodeNames ?? leafTreeLine.nodeName);
           strokeTreeLine(leafTreeLine.shape, leafTreeLine.isFakeDistance);
         }
       }
@@ -493,7 +548,8 @@ export class TreeService {
       for (let index = visibleLeafStart; index < visibleLeafEnd; index++) {
         const leafNode = treeAssembly.leafNodes[index];
         if (leafNode) {
-          ctx.fillStyle = this.getFillStyle(nodeNameColors?.[leafNode.nodeName] ?? treeColor, dimFn, highlightedNodeNamesSet, leafNode.nodeName);
+          const fillColor = leafNode.nodeNames ? treeColor : nodeNameColors?.[leafNode.nodeName] ?? treeColor;
+          ctx.fillStyle = this.getFillStyle(fillColor, dimFn, highlightedNodeNamesSet, leafNode.nodeNames ?? leafNode.nodeName);
           ctx.fill(leafNode.shape);
         }
       }
@@ -549,8 +605,12 @@ export class TreeService {
    * @param params.shouldShowSupportLinesWhenUnlinked - Whether to render support lines when unlinked.
    * @param params.devicePixelRatio - Screen DPR for HiDPI rendering.
    * @param params.geneticTreeWidth - Total genetic width of the tree.
+   * @param params.anchorGuides - Genetic distances for emphasized guide lines and labels.
+   * @param params.anchorGuideColor - Color for emphasized guide lines and labels.
    */
   public drawTreeCanvas(params: {
+    anchorGuideColor?: string;
+    anchorGuides?: number[];
     backgroundColor: string;
     canvas: HTMLCanvasElement;
     devicePixelRatio: number;
@@ -585,7 +645,7 @@ export class TreeService {
     verticalScrollPosition: number;
     zoomLevel: number;
   }): void {
-    const { backgroundColor, canvas, devicePixelRatio, dimFn, geneticTreeWidth, getLeafLabel, headerHeight = 0, highlightedNodeNames, horizontalScrollPosition, isLinked, itemHeight, labelFont, leafLabelRightPadding, nodeNameColors, pixelToGeneticDistanceRatio, range, regularFillColorSupportLine, scaleColor, scaleFont, scrollPosition = 0, shouldShowDistances, shouldShowLeafLabels, shouldShowSupportLinesWhenUnlinked, supportLineColorLinked, supportLineColorUnlinked, tickerMarkScale, treeAssembly, treeCanvasHeight, treeCanvasWidth, treeColor, treePadding, verticalScrollPosition, zoomLevel } = params;
+    const { anchorGuideColor = '#000', anchorGuides = [], backgroundColor, canvas, devicePixelRatio, dimFn, geneticTreeWidth, getLeafLabel, headerHeight = 0, highlightedNodeNames, horizontalScrollPosition, isLinked, itemHeight, labelFont, leafLabelRightPadding, nodeNameColors, pixelToGeneticDistanceRatio, range, regularFillColorSupportLine, scaleColor, scaleFont, scrollPosition = 0, shouldShowDistances, shouldShowLeafLabels, shouldShowSupportLinesWhenUnlinked, supportLineColorLinked, supportLineColorUnlinked, tickerMarkScale, treeAssembly, treeCanvasHeight, treeCanvasWidth, treeColor, treePadding, verticalScrollPosition, zoomLevel } = params;
     const canvasWidth = Math.trunc(canvas.clientWidth * devicePixelRatio);
     const canvasHeight = Math.trunc(canvas.clientHeight * devicePixelRatio);
     const ctx = this.getCanvasContext(canvas);
@@ -600,7 +660,7 @@ export class TreeService {
     ctx.imageSmoothingQuality = 'high';
 
     this.drawBackground({ backgroundColor, canvas, devicePixelRatio, treeCanvasHeight: treeCanvasHeight + headerHeight, treeCanvasWidth });
-    this.drawGuides({ canvas, devicePixelRatio, endY: headerHeight + treeCanvasHeight, geneticTreeWidth, horizontalScrollPosition, pixelToGeneticDistanceRatio, regularFillColorSupportLine, startY: headerHeight, tickerMarkScale, treePadding, zoomLevel });
+    this.drawGuides({ anchorGuideColor, anchorGuides, canvas, devicePixelRatio, endY: headerHeight + treeCanvasHeight, geneticTreeWidth, horizontalScrollPosition, pixelToGeneticDistanceRatio, regularFillColorSupportLine, startY: headerHeight, tickerMarkScale, treePadding, zoomLevel });
 
     if (headerHeight > 0) {
       this.drawGuides({ canvas, devicePixelRatio, endY: headerHeight, geneticTreeWidth, horizontalScrollPosition, pixelToGeneticDistanceRatio, regularFillColorSupportLine, startY: headerHeight * 0.7, tickerMarkScale, treePadding, zoomLevel });
@@ -638,8 +698,8 @@ export class TreeService {
         newRoot = node;
       }
       if (node.children) {
-        const matchingChild = node.children.find(childNode => childNode.name === nodeName);
-        if (selector === 'parent' && matchingChild) {
+        const hasMatchingChild = node.children.some(childNode => childNode.name === nodeName);
+        if (selector === 'parent' && hasMatchingChild) {
           newRoot = node;
         } else {
           node.children.forEach(childNode => findNewRoot(childNode));
@@ -914,39 +974,157 @@ export class TreeService {
     }
     const width = treeWidthMinusPadding / zoomLevel;
 
-    let minNumLines = Math.floor(width / maxScaleWidthPx) + 1;
-    let maxNumLines = Math.ceil(width / minScaleWidthPx) + 1;
+    let minNumIntervals = Math.max(Math.ceil(width / maxScaleWidthPx), 1);
+    let maxNumIntervals = Math.max(Math.floor(width / minScaleWidthPx), 1);
 
-    if (geneticTreeWidth.div(minGeneticScaleUnit).add(1).lessThan(maxNumLines)) {
-      maxNumLines = Math.max(geneticTreeWidth.div(minGeneticScaleUnit).ceil().toNumber(), 2);
+    const geneticWidthInMinimumUnits = geneticTreeWidth.div(minGeneticScaleUnit);
+    if (geneticWidthInMinimumUnits.lessThan(maxNumIntervals)) {
+      maxNumIntervals = Math.max(geneticWidthInMinimumUnits.ceil().toNumber(), 1);
     }
-    if (minNumLines > maxNumLines) {
-      minNumLines = maxNumLines;
-    }
-    if (maxNumLines === 2) {
-      return { geneticDistanceOfSingleLine: minGeneticScaleUnit.toNumber(), minGeneticScaleUnit, numberOfLines: 2 };
+    if (minNumIntervals > maxNumIntervals) {
+      minNumIntervals = maxNumIntervals;
     }
 
     const geneticTreeWidthDecimal = new Decimal(geneticTreeWidth);
     const multiplier = new Decimal(10).pow(geneticTreeWidthDecimal.log(10).floor().minus(1));
     const multipliedIncrements = scaleIncrements.map(i => new Decimal(i).times(multiplier));
+    const validIncrements = multipliedIncrements.filter(increment => !increment.lt(minGeneticScaleUnit));
+    if (validIncrements.length === 0) {
+      validIncrements.push(minGeneticScaleUnit);
+    }
 
     let bestCombination: [Decimal, Decimal, Decimal] = [new Decimal(0), new Decimal(0), new Decimal(Infinity)];
 
-    for (let numLines = minNumLines; numLines <= maxNumLines; numLines++) {
-      for (const increment of multipliedIncrements) {
-        if (increment.lt(minGeneticScaleUnit)) {
-          continue;
-        }
-        const product = increment.times(numLines);
+    for (let numberOfIntervals = minNumIntervals; numberOfIntervals <= maxNumIntervals; numberOfIntervals++) {
+      for (const increment of validIncrements) {
+        const product = increment.times(numberOfIntervals);
         const leftover = product.minus(geneticTreeWidthDecimal).abs();
         if (leftover.lt(bestCombination[2])) {
-          bestCombination = [Decimal(numLines), increment, leftover];
+          bestCombination = [Decimal(numberOfIntervals), increment, leftover];
         }
       }
     }
 
     return { geneticDistanceOfSingleLine: bestCombination[1].toNumber(), minGeneticScaleUnit, numberOfLines: bestCombination[0].add(1).toNumber() };
+  }
+
+  public getTreeCutoffClusters(rootNode: TreeNode, cutoffDistance: number): string[][] {
+    if (!Number.isFinite(cutoffDistance) || cutoffDistance < 0) {
+      throw new Error('Cutoff distance must be a finite non-negative number.');
+    }
+
+    const singletonCaseIds = new Set(this.getTreeCutoffSingletonCaseIds(rootNode));
+    const nodeHeights = new Map(this.getNodesWithHeights(rootNode).map(({ height, node }) => [node, height]));
+    const getLeafNames = (node: TreeNode): string[] => {
+      if (!node.children?.length) {
+        if (singletonCaseIds.has(node.name)) {
+          return [];
+        }
+        if (!node.name) {
+          throw new Error('Tree leaf nodes must have a name.');
+        }
+        return [node.name];
+      }
+      return node.children.flatMap(getLeafNames);
+    };
+    const createCluster = (node: TreeNode): string[][] => {
+      const leafNames = getLeafNames(node);
+      return leafNames.length ? [leafNames] : [];
+    };
+    const traverse = (node: TreeNode): string[][] => {
+      const height = nodeHeights.get(node);
+      if (node.children?.length && height?.lte(cutoffDistance)) {
+        return createCluster(node);
+      }
+      if (!node.children?.length) {
+        return createCluster(node);
+      }
+      return node.children.flatMap(traverse);
+    };
+
+    return traverse(rootNode);
+  }
+
+  public getTreeCutoffPoints(rootNode: TreeNode, maxDistance: number, selectedCutoffDistance?: number): TreeCutoffPoint[] {
+    if (!Number.isFinite(maxDistance) || maxDistance < 0) {
+      throw new Error('Maximum cutoff distance must be a finite non-negative number.');
+    }
+    if (selectedCutoffDistance !== undefined && (
+      !Number.isFinite(selectedCutoffDistance)
+      || selectedCutoffDistance < 0
+      || selectedCutoffDistance > maxDistance
+    )) {
+      throw new Error('Selected cutoff distance must be finite, non-negative, and no greater than the maximum distance.');
+    }
+
+    const singletonCaseIds = new Set(this.getTreeCutoffSingletonCaseIds(rootNode));
+    const nodesWithHeights = this.getNodesWithHeights(rootNode);
+    const leafCount = nodesWithHeights.reduce((count, { node }) => {
+      if (node.children?.length) {
+        return count;
+      }
+      if (!node.name) {
+        throw new Error('Tree leaf nodes must have a name.');
+      }
+      return singletonCaseIds.has(node.name) ? count : count + 1;
+    }, 0);
+    if (leafCount === 0) {
+      return [];
+    }
+
+    const maximumDistance = new Decimal(maxDistance);
+    const zeroDistance = new Decimal(0);
+    const uniqueCutoffDistances = new Map<string, Decimal>([[zeroDistance.toString(), zeroDistance]]);
+    nodesWithHeights.forEach(({ height, node }) => {
+      if (node.children?.length && height.gte(0) && height.lte(maximumDistance)) {
+        uniqueCutoffDistances.set(height.toString(), height);
+      }
+    });
+    if (selectedCutoffDistance !== undefined) {
+      const selectedDistance = new Decimal(selectedCutoffDistance);
+      uniqueCutoffDistances.set(selectedDistance.toString(), selectedDistance);
+    }
+    uniqueCutoffDistances.set(maximumDistance.toString(), maximumDistance);
+
+    return [...uniqueCutoffDistances.values()]
+      .sort((firstHeight, secondHeight) => firstHeight.comparedTo(secondHeight))
+      .map((cutoffDistance) => {
+        const clusterCount = nodesWithHeights.reduce((count, { height, node }) => {
+          const childCount = node.children?.length ?? 0;
+          const clusterChildCount = node === rootNode
+            ? (node.children ?? []).filter(child => child.children?.length).length
+            : childCount;
+          if (clusterChildCount <= 1 || !height.lte(cutoffDistance)) {
+            return count;
+          }
+          return count - clusterChildCount + 1;
+        }, leafCount);
+        return {
+          clusterCount,
+          cutoffDistance: cutoffDistance.toNumber(),
+        };
+      });
+  }
+
+  public getTreeCutoffSingletonCaseIds(rootNode: TreeNode): string[] {
+    return (rootNode.children ?? [])
+      .filter(node => !node.children?.length)
+      .map((node) => {
+        if (!node.name) {
+          throw new Error('Tree leaf nodes must have a name.');
+        }
+        return node.name;
+      });
+  }
+
+  public getTreeNodeHeight(node: TreeNode): number {
+    if (!node.children?.length && (node.subTreeLeaveNames?.length ?? 0) > 1) {
+      if (!node.maxBranchLength) {
+        throw new Error('Collapsed tree nodes must have a maximum branch length.');
+      }
+      return node.maxBranchLength.minus(node.branchLength ?? 0).toNumber();
+    }
+    return this.getNodesWithHeights(node).at(-1).height.toNumber();
   }
 
   /**
@@ -981,7 +1159,7 @@ export class TreeService {
       });
       results.filter(x => !!x).forEach((result) => {
         node.children.splice(node.children.indexOf(result.node), result.node.children.length === result.nodesToMove.length ? 1 : 0, ...result.nodesToMove);
-        node.subTreeNames.splice(node.subTreeNames.indexOf(result.node.name), result.node.children.length === result.nodesToMove.length ? 1 : 0, ...result.nodesToMove.map(n => n.subTreeNames).flat());
+        node.subTreeNames.splice(node.subTreeNames.indexOf(result.node.name), result.node.children.length === result.nodesToMove.length ? 1 : 0, ...result.nodesToMove.flatMap(nodeToMove => nodeToMove.subTreeNames));
       });
 
       if (node.children?.length) {
@@ -1027,7 +1205,7 @@ export class TreeService {
     const ancestorYPx = node.isFakeDistance
       ? (firstChild.firstLeafY + lastChild.lastLeafY) / 2
       : (firstChild.y + lastChild.y) / 2;
-    const nodeNames = childRenderResults.map(r => r.nodeNames).flat();
+    const nodeNames = childRenderResults.flatMap(childRenderResult => childRenderResult.nodeNames);
     const label = node.isFakeDistance ? '' : this.getDistanceLabel(treeAssemblyContext, node.branchLength);
 
     const centerToTopChildRenderResults = childRenderResults.filter(c => c.y < ancestorYPx).sort((a, b) => a.y - b.y);
@@ -1073,7 +1251,7 @@ export class TreeService {
 
     // add distance text
     if (label) {
-      treeAssemblyContext.treeAssembly.distanceTexts.push({ nodeNames: [node.name, ...nodeNames], text: label, x: (ancestorXPxStart + ancestorXPxEnd) / 2, y: ancestorYPx + 12 });
+      treeAssemblyContext.treeAssembly.distanceTexts.push({ branchWidth: Math.abs(ancestorXPxEnd - ancestorXPxStart), nodeNames: [node.name, ...nodeNames], text: label, x: (ancestorXPxStart + ancestorXPxEnd) / 2, y: ancestorYPx + 12 });
     }
 
     if (node.children.every(child => (child.branchLength?.toNumber() ?? 0) > 0)) {
@@ -1097,9 +1275,72 @@ export class TreeService {
     };
   }
 
+  private assembleCollapsedAncestorNode(treeAssemblyContext: TreeAssemblyContext, node: TreeNode, subTreeLeaveNames: string[], distance: number, leafIndex: number): NodeAssemblyResult {
+    const nodeNames = [node.name, ...subTreeLeaveNames].filter((nodeName): nodeName is string => !!nodeName);
+    const nodeName = node.name ?? '';
+    const branchLength = node.branchLength?.toNumber() ?? 0;
+    const branchStartX = distance * treeAssemblyContext.pixelToGeneticDistanceRatio + treeAssemblyContext.treePadding;
+    const branchEndX = (distance + branchLength) * treeAssemblyContext.pixelToGeneticDistanceRatio + treeAssemblyContext.treePadding;
+    const nodeY = (leafIndex * treeAssemblyContext.itemHeight) + (treeAssemblyContext.itemHeight / 2);
+    const distanceLabel = node.isFakeDistance ? '' : this.getDistanceLabel(treeAssemblyContext, node.branchLength);
+
+    const branchPath = new Path2D();
+    branchPath.moveTo(branchStartX - 0.5, nodeY);
+    branchPath.lineTo(branchEndX, nodeY);
+    branchPath.closePath();
+    this.setPathVerticalBounds(branchPath, nodeY, nodeY);
+    treeAssemblyContext.treeAssembly.leafTreeLines.push({
+      isFakeDistance: node.isFakeDistance,
+      nodeName,
+      nodeNames,
+      shape: branchPath,
+    });
+    treeAssemblyContext.treeAssembly.horizontalLinePathPropertiesMap.set(branchPath, {
+      subTreeLeaveNames,
+    });
+
+    if (distanceLabel) {
+      treeAssemblyContext.treeAssembly.distanceTexts.push({ branchWidth: Math.abs(branchEndX - branchStartX), nodeNames, text: distanceLabel, x: (branchStartX + branchEndX) / 2, y: nodeY + 12 });
+    }
+
+    const dotRadius = Math.max(
+      treeAssemblyContext.ancestorDotRadius,
+      treeAssemblyContext.ancestorDotRadius * Math.sqrt(subTreeLeaveNames.length),
+    );
+    treeAssemblyContext.treeAssembly.nodeLabels.push({
+      label: String(subTreeLeaveNames.length),
+      nodeName: '',
+      nodeNames: subTreeLeaveNames,
+      x: Math.max(branchEndX, branchStartX) + dotRadius + treeAssemblyContext.leafDotRadius,
+      y: nodeY,
+    });
+
+    const circlePath = new Path2D();
+    circlePath.arc(branchEndX, nodeY, dotRadius, 0, 2 * Math.PI, false);
+    circlePath.closePath();
+    this.setPathVerticalBounds(circlePath, nodeY - dotRadius, nodeY + dotRadius);
+    treeAssemblyContext.treeAssembly.nodePathPropertiesMap.set(circlePath, {
+      subTreeLeaveNames,
+      treeNode: node,
+    });
+    treeAssemblyContext.treeAssembly.leafNodes.push({
+      nodeName,
+      nodeNames,
+      shape: circlePath,
+    });
+
+    return {
+      firstLeafY: nodeY,
+      lastLeafY: nodeY,
+      nodeNames: subTreeLeaveNames,
+      x: branchStartX,
+      y: nodeY,
+    };
+  }
+
   private assembleFakeDistanceVerticalTreeLines(treeAssemblyContext: TreeAssemblyContext, rootY: number): void {
     const leafPositions = treeAssemblyContext.treeAssembly.nodeLabels
-      .map(({ nodeName, y }) => ({ nodeName, y }))
+      .map(({ nodeName, nodeNames, y }) => ({ nodeNames: nodeNames ?? [nodeName], y }))
       .sort((firstLeaf, secondLeaf) => firstLeaf.y - secondLeaf.y);
     const yCoordinates = [...new Set([...leafPositions.map(leaf => leaf.y), rootY])]
       .sort((firstY, secondY) => firstY - secondY);
@@ -1113,7 +1354,7 @@ export class TreeService {
       const midpointY = (startY + endY) / 2;
       const nodeNames = leafPositions
         .filter(leaf => midpointY > Math.min(leaf.y, rootY) && midpointY < Math.max(leaf.y, rootY))
-        .map(leaf => leaf.nodeName);
+        .flatMap(leaf => leaf.nodeNames);
 
       const shape = new Path2D();
       shape.moveTo(branchEndX, startY);
@@ -1166,7 +1407,7 @@ export class TreeService {
 
     // add distance text
     if (distanceLabel) {
-      treeAssemblyContext.treeAssembly.distanceTexts.push({ nodeNames: [node.name], text: distanceLabel, x: (leafXPxStart + leafXPxEnd) / 2, y: leafYPx + 12 });
+      treeAssemblyContext.treeAssembly.distanceTexts.push({ branchWidth: Math.abs(leafXPxEnd - leafXPxStart), nodeNames: [node.name], text: distanceLabel, x: (leafXPxStart + leafXPxEnd) / 2, y: leafYPx + 12 });
     }
     // add node label
     treeAssemblyContext.treeAssembly.nodeLabels.push({ nodeName: node.name, x: Math.max(leafXPxEnd, leafXPxStart) + (treeAssemblyContext.leafDotRadius * 2), y: leafYPx });
@@ -1260,6 +1501,22 @@ export class TreeService {
     });
   }
 
+  private forEachAnchorGuide(params: { anchorGuides: number[]; callback: (x: number) => void; devicePixelRatio: number; geneticTreeWidth: Decimal; horizontalScrollPosition: number; pixelToGeneticDistanceRatio: number; treePadding: number; zoomLevel: number }): void {
+    const { anchorGuides, callback, devicePixelRatio, geneticTreeWidth, horizontalScrollPosition, pixelToGeneticDistanceRatio, treePadding, zoomLevel } = params;
+
+    anchorGuides.forEach((distance) => {
+      if (!Number.isFinite(distance) || distance < 0 || new Decimal(distance).gt(geneticTreeWidth)) {
+        return;
+      }
+
+      const x = new Decimal(treePadding)
+        .plus(geneticTreeWidth.minus(distance).times(pixelToGeneticDistanceRatio))
+        .div(zoomLevel)
+        .minus(new Decimal(horizontalScrollPosition).div(devicePixelRatio))
+        .toNumber();
+      callback(x);
+    });
+  }
 
   /**
    * Iterates over each scale line position and invokes a callback with its
@@ -1292,6 +1549,7 @@ export class TreeService {
     }
   }
 
+
   private getCanvasContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
     const ctx = canvas.getContext('2d');
     if (!ctx) {
@@ -1318,14 +1576,13 @@ export class TreeService {
    * @returns A rounded numeric string, or `null` if the label should be hidden.
    */
   private getDistanceLabel(treeAssemblyContext: TreeAssemblyContext, branchLength: Decimal): string {
-    const labelPrecision = treeAssemblyContext.rootNode.maxBranchLength ? Math.max(1, 4 - String(Math.round(treeAssemblyContext.rootNode.maxBranchLength.toNumber())).length) : null;
     if (!treeAssemblyContext.rootNode.maxBranchLength || treeAssemblyContext.rootNode.maxBranchLength.toNumber() === 0 || !branchLength || branchLength.toNumber() === 0) {
       return null;
     }
     if (branchLength.div(treeAssemblyContext.rootNode.maxBranchLength).mul(100).lessThan(treeAssemblyContext.minimumDistancePercentageToShowLabel)) {
       return null;
     }
-    const roundedValue = round(branchLength.toNumber(), labelPrecision);
+    const roundedValue = DistanceLabelUtil.roundDistance(branchLength.toNumber(), treeAssemblyContext.rootNode.maxBranchLength.toNumber());
     return roundedValue === 0 ? '' : String(roundedValue);
   }
 
@@ -1350,6 +1607,19 @@ export class TreeService {
       return dimFn(color);
     }
     return color;
+  }
+
+  private getNodesWithHeights(rootNode: TreeNode): Array<{ height: Decimal; node: TreeNode }> {
+    const nodesWithHeights: Array<{ height: Decimal; node: TreeNode }> = [];
+    const calculateHeight = (node: TreeNode): Decimal => {
+      const childHeights = (node.children ?? []).map(child => calculateHeight(child).plus(child.branchLength ?? 0));
+      const height = childHeights.length ? Decimal.max(...childHeights) : new Decimal(0);
+      nodesWithHeights.push({ height, node });
+      return height;
+    };
+
+    calculateHeight(rootNode);
+    return nodesWithHeights;
   }
 
   private setPathVerticalBounds(path: Path2D, firstY: number, secondY: number): void {

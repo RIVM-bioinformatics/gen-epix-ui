@@ -52,7 +52,7 @@ export const ProtocolSetsAdminPage = () => {
       throw new Error('Cannot delete a protocol set without an ID.');
     }
 
-    return container.resolve(SeqDbSeqApi).protocolSetsDeleteOne(item.id);
+    return await container.resolve(SeqDbSeqApi).protocolSetsDeleteOne(item.id);
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbProtocolSet) => {

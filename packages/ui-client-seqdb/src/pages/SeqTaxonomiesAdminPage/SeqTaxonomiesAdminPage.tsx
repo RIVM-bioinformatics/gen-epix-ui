@@ -101,7 +101,7 @@ export const SeqTaxonomiesAdminPage = () => {
   }, []);
 
   const deleteOne = useCallback(async (item: SeqDbSeqTaxonomyWithId) => {
-    return container.resolve(SeqDbSeqApi).seqTaxonomiesDeleteOne(item.id);
+    return await container.resolve(SeqDbSeqApi).seqTaxonomiesDeleteOne(item.id);
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbSeqTaxonomyWithId) => {

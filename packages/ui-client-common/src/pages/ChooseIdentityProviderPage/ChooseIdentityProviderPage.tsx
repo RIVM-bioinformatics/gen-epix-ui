@@ -13,6 +13,7 @@ import {
   useMemo,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { WindowService } from '@gen-epix/ui-core/classes/services/WindowService';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 
 import { AuthenticationService } from '../../classes/services/AuthenticationService';
@@ -34,9 +35,7 @@ export const ChooseIdentityProviderPage = ({
 
   const onIdentityProviderButtonClick = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
-      const name = (event.target as HTMLButtonElement).getAttribute(
-        'data-name',
-      );
+      const name = (event.target as HTMLButtonElement).dataset.name;
 
       container.resolve(AuthenticationService).next(
         identityProvidersWithAvailability.find(
@@ -51,13 +50,11 @@ export const ChooseIdentityProviderPage = ({
   const availableIdentityProviders = useMemo<
     IdentityProviderWithAvailability[]
   >(() => {
-    return (
-      identityProvidersWithAvailability?.filter((x) => x.isAvailable) ?? []
-    );
+    return identityProvidersWithAvailability.filter((x) => x.isAvailable);
   }, [identityProvidersWithAvailability]);
 
   const onRefreshButtonClick = useCallback(() => {
-    window.location.reload();
+    container.resolve(WindowService).window.location.reload();
   }, []);
 
   const refreshButton = useMemo(
@@ -155,13 +152,9 @@ export const ChooseIdentityProviderPage = ({
                 {!identityProviderWithAvailability.isAvailable && (
                   <Tooltip
                     arrow
-                    title={
-                      identityProviderWithAvailability.isAvailable
-                        ? ''
-                        : t(
-                          'This identity provider is currently unavailable. Please try again later.',
-                        )
-                    }
+                    title={t(
+                      'This identity provider is currently unavailable. Please try again later.',
+                    )}
                   >
                     <span>
                       {button}

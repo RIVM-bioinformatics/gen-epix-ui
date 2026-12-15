@@ -232,7 +232,7 @@ export class DashboardUtil {
     const isHorizontal = orientation === DASHBOARD_ARRANGEMENT_ORIENTATION.HORIZONTAL;
     if (direction === WIDGET_CONSTRAINT_CARDINAL_DIRECTION.EAST) {
       return isHorizontal
-        ? DashboardUtil.getBoundaryLeafZones(cells[cells.length - 1], direction)
+        ? DashboardUtil.getBoundaryLeafZones(cells.at(-1), direction)
         : cells.flatMap(c => DashboardUtil.getBoundaryLeafZones(c, direction));
     }
     if (direction === WIDGET_CONSTRAINT_CARDINAL_DIRECTION.WEST) {
@@ -243,7 +243,7 @@ export class DashboardUtil {
     if (direction === WIDGET_CONSTRAINT_CARDINAL_DIRECTION.SOUTH) {
       return isHorizontal
         ? cells.flatMap(c => DashboardUtil.getBoundaryLeafZones(c, direction))
-        : DashboardUtil.getBoundaryLeafZones(cells[cells.length - 1], direction);
+        : DashboardUtil.getBoundaryLeafZones(cells.at(-1), direction);
     }
     // NORTH
     return isHorizontal

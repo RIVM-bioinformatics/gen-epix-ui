@@ -61,6 +61,10 @@ export const UploadCreateCases = () => {
   }, [validatedCases, selectedIdsForUpload]);
 
   useEffect(() => {
+    if (!isUploadStarted) {
+      return;
+    }
+
     const abortController = new AbortController();
     const { signal } = abortController;
 
@@ -69,9 +73,6 @@ export const UploadCreateCases = () => {
       container.resolve(InactivityService).resume();
     };
 
-    if (!isUploadStarted) {
-      return abort;
-    }
     container.resolve(InactivityService).pause();
 
     const perform = async () => {

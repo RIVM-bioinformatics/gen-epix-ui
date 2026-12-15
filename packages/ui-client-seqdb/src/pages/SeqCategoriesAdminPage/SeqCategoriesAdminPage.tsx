@@ -58,7 +58,7 @@ export const SeqCategoriesAdminPage = () => {
       throw new Error('Cannot delete a sequence category without an ID.');
     }
 
-    return container.resolve(SeqDbSeqApi).seqCategoriesDeleteOne(item.id);
+    return await container.resolve(SeqDbSeqApi).seqCategoriesDeleteOne(item.id);
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbSeqCategory) => {

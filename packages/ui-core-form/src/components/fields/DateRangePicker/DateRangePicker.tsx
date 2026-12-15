@@ -128,30 +128,37 @@ const getDateRangePickerViews = (dateFormat: DateRangePickerProps<FieldValues>['
   }
 };
 
-const sanitizeDateRangeValue = (value: DateRangeValue, dateFormat: DateRangePickerProps<FieldValues>['dateFormat']): DateRangeValue => {
-  const sanitizedValue: DateRangeValue = [null, null];
-  // The views switch rejects runtime-invalid formats before this function can run.
-  // eslint-disable-next-line default-case
+const sanitizeDateRangeBoundary = (date: Date | null, dateFormat: DateRangePickerProps<FieldValues>['dateFormat'], isEnd: boolean): Date | null => {
+  if (!date) {
+    return null;
+  }
+
   switch (dateFormat) {
     case DATE_FORMAT.DATE:
-      sanitizedValue[0] = value[0] ? set(value[0], { hours: 0, milliseconds: 0, minutes: 0, seconds: 0 }) : null;
-      sanitizedValue[1] = value[1] ? set(value[1], { hours: 23, milliseconds: 999, minutes: 59, seconds: 59 }) : null;
-      break;
+      return isEnd
+        ? set(date, { hours: 23, milliseconds: 999, minutes: 59, seconds: 59 })
+        : set(date, { hours: 0, milliseconds: 0, minutes: 0, seconds: 0 });
     case DATE_FORMAT.DATE_TIME:
-      sanitizedValue[0] = value[0] ? set(value[0], { milliseconds: 0, seconds: 0 }) : null;
-      sanitizedValue[1] = value[1] ? set(value[1], { milliseconds: 999, seconds: 59 }) : null;
-      break;
+      return isEnd
+        ? set(date, { milliseconds: 999, seconds: 59 })
+        : set(date, { milliseconds: 0, seconds: 0 });
     case DATE_FORMAT.YEAR:
-      sanitizedValue[0] = value[0] ? set(value[0], { date: 1, hours: 0, milliseconds: 0, minutes: 0, month: 0, seconds: 0 }) : null;
-      sanitizedValue[1] = value[1] ? set(value[1], { date: 31, hours: 23, milliseconds: 999, minutes: 59, month: 11, seconds: 59 }) : null;
-      break;
+      return isEnd
+        ? set(date, { date: 31, hours: 23, milliseconds: 999, minutes: 59, month: 11, seconds: 59 })
+        : set(date, { date: 1, hours: 0, milliseconds: 0, minutes: 0, month: 0, seconds: 0 });
     case DATE_FORMAT.YEAR_MONTH:
-      sanitizedValue[0] = value[0] ? set(value[0], { date: 1, hours: 0, milliseconds: 0, minutes: 0, seconds: 0 }) : null;
-      sanitizedValue[1] = value[1] ? set(lastDayOfMonth(value[1]), { hours: 23, milliseconds: 999, minutes: 59, seconds: 59 }) : null;
-      break;
+      return isEnd
+        ? set(lastDayOfMonth(date), { hours: 23, milliseconds: 999, minutes: 59, seconds: 59 })
+        : set(date, { date: 1, hours: 0, milliseconds: 0, minutes: 0, seconds: 0 });
+    default:
+      throw new Error(`Unsupported date format: ${String(dateFormat)}`);
   }
-  return sanitizedValue;
 };
+
+const sanitizeDateRangeValue = (value: DateRangeValue, dateFormat: DateRangePickerProps<FieldValues>['dateFormat']): DateRangeValue => [
+  sanitizeDateRangeBoundary(value[0], dateFormat, false),
+  sanitizeDateRangeBoundary(value[1], dateFormat, true),
+];
 
 const parseDateInputValue = (inputValue: string, dateFormat: DateRangePickerProps<FieldValues>['dateFormat']): Date | null => {
   if (!inputValue) {

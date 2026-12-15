@@ -107,7 +107,11 @@ export class TableUtil {
   }
 
   public static createCondensedVisualColumnSettingsFromColumnSettings<TData, TDataContext = null>(tableColumns: TableColumn<TData, TDataContext>[], tableColumnVisualSettings: TableColumnVisualSettings[]): TableColumnVisualSettings[] {
-    const tableColumnVisualSettingsCopy = JSON.parse(JSON.stringify(tableColumnVisualSettings)) as TableColumnVisualSettings[];
+    const tableColumnVisualSettingsCopy = structuredClone(tableColumnVisualSettings.map((setting) => {
+      const cloneableSetting: { widthPxFn?: unknown } & TableColumnVisualSettings = { ...setting };
+      delete cloneableSetting.widthPxFn;
+      return cloneableSetting;
+    }));
 
     // Set condensed width for columns with cellColorGetter
     tableColumnVisualSettingsCopy.forEach(setting => {
@@ -120,13 +124,13 @@ export class TableUtil {
 
     // Move condensed columns (with cellColorGetter, not frozen/static) after the left-pinned/static columns using handleMoveColumn.
     // Right-pinned columns must remain at the far right.
-    const leftPinnedIds = tableColumns.filter(c => c.frozen === TABLE_COLUMN_FROZEN.LEFT).map(c => c.id);
+    const leftPinnedIds = new Set(tableColumns.filter(c => c.frozen === TABLE_COLUMN_FROZEN.LEFT).map(c => c.id));
     const condensedColumns = tableColumns.filter(c => c.cellColorGetter && !c.frozen);
 
     // Find the last left-pinned/static column's index in visual settings
     let insertIndex = -1;
     for (let i = 0; i < tableColumnVisualSettingsCopy.length; ++i) {
-      if (leftPinnedIds.includes(tableColumnVisualSettingsCopy[i].id)) {
+      if (leftPinnedIds.has(tableColumnVisualSettingsCopy[i].id)) {
         insertIndex = i;
       }
     }
@@ -234,11 +238,11 @@ export class TableUtil {
         let options: OptionBase<number | string>[];
 
         if (column.shouldFilterOptions) {
-          const possibleOptions: unknown[] = baseRows.map((row, index) => {
+          const possibleOptions = new Set<unknown>(baseRows.map((row, index) => {
             const rowValue = column.valueGetter ? column.valueGetter({ column, dataContext, id: column.id, row, rowIndex: index }) : row[column.id as keyof TData];
             return rowValue;
-          }).flatMap(rowValue => Array.isArray(rowValue) ? rowValue : [rowValue]);
-          options = column.options.filter(option => option.value !== undefined && possibleOptions.includes(option.value));
+          }).flatMap(rowValue => Array.isArray(rowValue) ? rowValue : [rowValue]));
+          options = column.options.filter(option => option.value !== undefined && possibleOptions.has(option.value));
         } else {
           options = column.options;
         }
@@ -628,12 +632,11 @@ export class TableUtil {
       }
       hasChanged = true;
       seenIds.add(tableColumn.id);
-      let insertIndex = 0;
-      for (let precedingIndex = columnIndex - 1; precedingIndex >= 0; precedingIndex--) {
-        const settingIndex = reconciledSettings.findIndex(s => s.id === tableColumns[precedingIndex].id);
-        insertIndex = settingIndex + 1;
-        break;
-      }
+      const precedingColumn = tableColumns[columnIndex - 1];
+      const precedingSettingIndex = precedingColumn
+        ? reconciledSettings.findIndex(setting => setting.id === precedingColumn.id)
+        : -1;
+      const insertIndex = precedingSettingIndex + 1;
       reconciledSettings.splice(insertIndex, 0, TableUtil.createInitialVisualColumnSettings([tableColumn])[0]);
     });
 

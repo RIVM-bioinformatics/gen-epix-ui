@@ -1,5 +1,57 @@
 # Changelog
 
+## [3.15.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-phylogenetic-tree-v3.14.0...ui-phylogenetic-tree-v3.15.0) (2026-12-14)
+
+
+### Features
+
+* update dependencies to latest ([8034524](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/8034524647630a60ac1a638c12795cc3e1dfa8d8))
+
+
+### Bug Fixes
+
+* fix optimal tick mark scale for the genetic distance axis ([ae36609](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/ae36609750a48a8af194a8fb6c37df42ac0faea2))
+
+## [3.14.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-phylogenetic-tree-v3.13.1...ui-phylogenetic-tree-v3.14.0) (2026-12-09)
+
+
+### Features
+
+* add label to collapsed ancestor nodes ([5dae0f0](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/5dae0f01f33d25d0268068ba6ce0fc83666179d1))
+
+
+### Bug Fixes
+
+* ancestor node label should be spaced according to dot size ([c97ba75](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/c97ba756781b24e808b30400aa5afd0601a4a9ad))
+
+## [3.13.1](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-phylogenetic-tree-v3.13.0...ui-phylogenetic-tree-v3.13.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* fix isLinked state based on hasLink ([46bb91c](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/46bb91c13cbe092715821aa316d66f5c9ba6f7a7))
+
+## [3.13.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-phylogenetic-tree-v3.12.0...ui-phylogenetic-tree-v3.13.0) (2026-12-08)
+
+
+### Features
+
+* add collapse tree functionality ([7a52d9e](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/7a52d9ee7fa3fcdae1be58874c93f660e0d7a040))
+
+## [3.12.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-phylogenetic-tree-v3.11.0...ui-phylogenetic-tree-v3.12.0) (2026-12-07)
+
+
+### Features
+
+* add reference case functionality to tree widget ([a3a7360](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/a3a736021b455c7d76cab9fbd892eb7037e5ffc8))
+* improve distance labels in phylogenetic tree ([5847eb9](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/5847eb9ef35efc67b789bcbbfe39293480b496db))
+
+
+### Bug Fixes
+
+* fix 0 distance tree rendering ([d07f500](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/d07f500c777bb13ffd5ae5595ce9331d3ea19649))
+* increase test coverage and remove dead code brandhes ([#224](https://github.com/RIVM-bioinformatics/gen-epix-ui/issues/224)) ([76986cb](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/76986cb51306387672a0e19feb0cbe8b82b83fb0))
+
 ## [3.11.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-phylogenetic-tree-v3.10.0...ui-phylogenetic-tree-v3.11.0) (2026-12-02)
 
 

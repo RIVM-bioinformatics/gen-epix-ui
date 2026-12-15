@@ -40,7 +40,7 @@ export const nestedMenuItemsFromObject = ({
             parentMenuOpen={isOpen}
             rightIcon={rightIcon}
             sx={{
-              ...(sx || {}),
+              ...sx,
               '& p': {
                 fontWeight: active ? 700 : undefined,
               },
@@ -76,7 +76,7 @@ export const nestedMenuItemsFromObject = ({
         }}
         rightIcon={rightIcon}
         sx={{
-          ...(sx || {}),
+          ...sx,
           '& p': {
             fontWeight: active ? 700 : undefined,
           },

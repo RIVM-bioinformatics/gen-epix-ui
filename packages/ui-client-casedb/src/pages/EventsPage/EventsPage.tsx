@@ -139,7 +139,7 @@ export const EventsPage = () => {
               <MenuItem
                 key={'actions1'}
                 // eslint-disable-next-line @eslint-react/kit/jsx-no-bind
-                onClick={async () => onRowClick(params)}
+                onClick={async () => await onRowClick(params)}
               >
                 <ListItemIcon>
                   <ArrowCircleRightIcon />
@@ -266,7 +266,7 @@ export const EventsPage = () => {
                   />
                 </Box>
                 <TableSidebarMenu
-                  downloadAsFileName={`${StringUtil.createSlug(config.applicationName)}-${t`events`}`}
+                  downloadAsFileName={`${StringUtil.createSlug(config.applicationName)}-${t('events')}`}
                 />
               </>
             )}

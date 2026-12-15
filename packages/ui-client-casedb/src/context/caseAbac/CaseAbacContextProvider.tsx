@@ -31,12 +31,7 @@ export const CaseAbacContextProvider = (
         const isSelected = right.shared_in_data_collection_ids?.includes(optionDataCollectionId);
         const canAdd = optionDataCollectionId !== right.created_in_data_collection_id && (right.is_full_access || right.add_data_collection_ids?.includes(optionDataCollectionId));
         const canRemove = right.is_full_access || right.remove_data_collection_ids?.includes(optionDataCollectionId);
-        let disabled = false;
-        if (isSelected && !canRemove) {
-          disabled = true;
-        } else if (!isSelected && !canAdd) {
-          disabled = true;
-        }
+        const disabled = isSelected ? !canRemove : !canAdd;
         return {
           ...x,
           disabled,

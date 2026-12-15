@@ -32,7 +32,6 @@ import {
   useMemo,
   useState,
 } from 'react';
-import isString from 'lodash/isString';
 import round from 'lodash/round';
 import type { EChartsType } from 'echarts';
 import { useTranslation } from 'react-i18next';
@@ -164,7 +163,7 @@ export const EpiCurveWidget = () => {
       }
       completeCaseType.ordered_col_ids_by_dim[dim.id].map(id => completeCaseType.cols[id]).forEach((c) => {
         dataMenuItem.items.push({
-          active: !!(c.id === col?.id),
+          active: c.id === col?.id,
           callback: () => {
             updateWidgetData<EpiCurveWidgetData>(DASHBOARD_COMPONENT_NAME.EPI_CURVE, { columnId: c.id });
             setCol(c);
@@ -211,14 +210,10 @@ export const EpiCurveWidget = () => {
   const epiCurveCaseCount = useMemo(() => {
     return items.reduce((prev, current) => {
       return prev + current.value;
-    }, 0) ?? 0;
+    }, 0);
   }, [items]);
 
   const getXAxisLabel = useCallback((value: Date): string => {
-    if (!col) {
-      return null;
-    }
-
     return EpiCurveUtil.getXAxisLabel(completeCaseType.ref_cols[col.ref_col_id].col_type, value);
   }, [col, completeCaseType.ref_cols]);
 
@@ -255,39 +250,35 @@ export const EpiCurveWidget = () => {
   }, [colLabel, t]);
 
   const onShowOnlySelectedDateMenuItemClick = useCallback(async (onMenuClose: () => void) => {
-    if (!isString(focussedDate) || !col?.id) {
-      onMenuClose();
-      return;
-    }
     const dateDimension = filterDimensions.find(filterDimension => filterDimension.filterIds.includes(col.id));
     const dateColumnId = dateDimension.preferredFilterId;
 
     let fromDate: Date;
     let toDate: Date;
 
-    if (focussedDate.match(/^\d{4}$/)) {
+    if (/^\d{4}$/.exec(focussedDate)) {
       const date = parse(focussedDate, DATE_FORMAT.YEAR, new Date());
       fromDate = startOfYear(date);
       toDate = endOfYear(date);
       // year
-    } else if (focussedDate.match(/^\d{4}-\d{2}$/)) {
+    } else if (/^\d{4}-\d{2}$/.exec(focussedDate)) {
       // month
       const date = parse(focussedDate, DATE_FORMAT.YEAR_MONTH, new Date());
       fromDate = startOfMonth(date);
       toDate = lastDayOfMonth(date);
-    } else if (focussedDate.match(/^\d{4}-\d{2}-\d{2}$/)) {
+    } else if (/^\d{4}-\d{2}-\d{2}$/.exec(focussedDate)) {
       // full date
       const date = parse(focussedDate, DATE_FORMAT.DATE, new Date());
       fromDate = date;
       toDate = date;
-    } else if (focussedDate.match(/^\d{4}-W\d{2}$/)) {
+    } else if (/^\d{4}-W\d{2}$/.exec(focussedDate)) {
       // week
       const date = parse(focussedDate, DATE_FORMAT.YEAR_WEEK, new Date(), {
         useAdditionalWeekYearTokens: true,
       });
       fromDate = startOfISOWeek(date);
       toDate = endOfISOWeek(date);
-    } else if (focussedDate.match(/^\d{4}-Q\d$/)) {
+    } else if (/^\d{4}-Q\d$/.exec(focussedDate)) {
       // quarter
       const date = parse(focussedDate, DATE_FORMAT.YEAR_QUARTER, new Date());
       fromDate = startOfQuarter(date);
@@ -338,11 +329,8 @@ export const EpiCurveWidget = () => {
     if (!col) {
       return t`No time column selected.`;
     }
-    if (!epiCurveCaseCount) {
-      return t`No cases with valid date- / time information found for the selected column.`;
-    }
-    return null;
-  }, [canShowWidget, col, epiCurveCaseCount, lineListCaseCount, t, timeDims.length]);
+    return t`No cases with valid date- / time information found for the selected column.`;
+  }, [canShowWidget, col, lineListCaseCount, t, timeDims.length]);
 
 
   useEffect(() => {

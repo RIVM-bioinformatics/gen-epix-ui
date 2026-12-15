@@ -11,6 +11,7 @@ import {
   useCallback,
   useMemo,
 } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MenuItemData } from '@gen-epix/ui-core-components/models/nested-menu.models';
 
@@ -125,17 +126,26 @@ export const useTableColumnsMenu = <TRowData, TDataContext = null>({ hasCellData
         divider: true,
         label: t`Hide columns without data`,
       },
-    ].filter(x => x) as MenuItemData[];
+    ].filter(Boolean) as MenuItemData[];
 
     if (columnDimensions) {
       columnDimensions.forEach((columnDimension) => {
         const areAllVisible = columnDimension.columnIds.every(columnId => visibleColumnIds.includes(columnId));
         const areSomeVisible = columnDimension.columnIds.some(columnId => visibleColumnIds.includes(columnId));
+        let dimensionChecked: MenuItemData['checked'] = 'false';
+        let rightIcon: ReactNode = <CheckBoxOutlineBlankOutlinedIcon />;
+        if (areAllVisible) {
+          dimensionChecked = 'true';
+          rightIcon = <CheckBoxOutlinedIcon />;
+        } else if (areSomeVisible) {
+          dimensionChecked = 'mixed';
+          rightIcon = <IndeterminateCheckBoxIcon />;
+        }
+
         items.push({
           autoCloseDisabled: true,
           callback: () => toggleDimension(columnDimension.columnIds),
-          // eslint-disable-next-line no-nested-ternary
-          checked: areAllVisible ? 'true' : areSomeVisible ? 'mixed' : 'false',
+          checked: dimensionChecked,
           items: columnDimension.columnIds.map((columnId) => {
             const checked = visibleColumnIds.includes(columnId);
             return {
@@ -147,8 +157,7 @@ export const useTableColumnsMenu = <TRowData, TDataContext = null>({ hasCellData
             };
           }),
           label: columnDimension.label,
-          // eslint-disable-next-line no-nested-ternary
-          rightIcon: areAllVisible ? <CheckBoxOutlinedIcon /> : areSomeVisible ? <IndeterminateCheckBoxIcon /> : <CheckBoxOutlineBlankOutlinedIcon />,
+          rightIcon,
         });
       });
     } else {

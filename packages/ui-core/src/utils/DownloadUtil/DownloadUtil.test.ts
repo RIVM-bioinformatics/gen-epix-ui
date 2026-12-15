@@ -24,7 +24,7 @@ describe('DownloadUtil', () => {
   describe('createDownloadUrl', () => {
     it('clicks a temporary link with the requested URL and filename', () => {
       const appendChild = vi.spyOn(document.body, 'appendChild');
-      const removeChild = vi.spyOn(document.body, 'removeChild');
+      const remove = vi.spyOn(Element.prototype, 'remove');
       const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
 
       DownloadUtil.createDownloadUrl('https://example.test/file', 'data.csv');
@@ -33,7 +33,7 @@ describe('DownloadUtil', () => {
       expect(link.href).toBe('https://example.test/file');
       expect(link.download).toBe('data.csv');
       expect(click).toHaveBeenCalledOnce();
-      expect(removeChild).toHaveBeenCalledWith(link);
+      expect(remove).toHaveBeenCalledOnce();
       expect(document.body.contains(link)).toBe(false);
     });
   });
@@ -41,7 +41,7 @@ describe('DownloadUtil', () => {
   describe('downloadAsMultiPartForm', () => {
     it('submits scalar and repeated values with the access token', () => {
       const appendChild = vi.spyOn(document.body, 'appendChild');
-      const removeChild = vi.spyOn(document.body, 'removeChild');
+      const remove = vi.spyOn(Element.prototype, 'remove');
       const submit = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => undefined);
 
       DownloadUtil.downloadAsMultiPartForm({
@@ -66,7 +66,7 @@ describe('DownloadUtil', () => {
         ['token', 'access-token'],
       ]);
       expect(submit).toHaveBeenCalledOnce();
-      expect(removeChild).toHaveBeenCalledWith(form);
+      expect(remove).toHaveBeenCalledOnce();
       expect(document.body.contains(form)).toBe(false);
     });
   });

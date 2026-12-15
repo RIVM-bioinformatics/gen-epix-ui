@@ -1,4 +1,3 @@
-import isArray from 'lodash/isArray';
 import type { CommonDbStringSetFilter } from '@gen-epix/api-commondb';
 import type { AutoCompleteOption } from '@gen-epix/ui-core-form/models/form.models';
 
@@ -41,7 +40,7 @@ export class GeoFilter extends FilterAbstract<string[]> implements Filter<string
       return true;
     }
 
-    if (!this.filterValue || !isArray(this.filterValue) || this.filterValue.length === 0) {
+    if (!this.filterValue || !Array.isArray(this.filterValue) || this.filterValue.length === 0) {
       return true;
     }
     return (this.filterValue).includes(rowValue);

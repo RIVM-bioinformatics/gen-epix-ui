@@ -97,7 +97,7 @@ export const MapWidget = () => {
   const [contextMenuConfig, setContextMenuConfig] = useState<ContextMenuConfigWithPosition | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [chartRef, setChartRef] = useState<EChartsReact>();
-  const { dimensions: { height, width } } = useDimensions(containerRef, undefined);
+  const { dimensions: { height, width } } = useDimensions(containerRef);
 
   const dashboardContext = use(DashboardContext);
   const dashboardStore = use(DashboardStoreContext);
@@ -134,7 +134,7 @@ export const MapWidget = () => {
       return;
     }
     if (!geoDims.length) {
-      throw Error('Epi map can not be shown');
+      throw new Error('Epi map can not be shown');
     }
     let preferredCol: CaseDbCol | undefined;
     if (mapWidgetData.columnId) {
@@ -351,7 +351,7 @@ export const MapWidget = () => {
       }
       completeCaseType.ordered_col_ids_by_dim[dim.id].map(id => completeCaseType.cols[id]).forEach((c) => {
         menu.items.push({
-          active: !!(c.id === col?.id),
+          active: c.id === col?.id,
           callback: () => {
             updateWidgetData<MapWidgetData>(DASHBOARD_COMPONENT_NAME.MAP, { columnId: c.id });
             setCol(c);

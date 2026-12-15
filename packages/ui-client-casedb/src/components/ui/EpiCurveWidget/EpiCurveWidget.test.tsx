@@ -292,6 +292,10 @@ const getBarPixel = (chart: EChartsType, dataIndex: number) => {
   return { x, y };
 };
 
+const triggerChartEvent = (chart: EChartsType, eventType: string, payload: object) => {
+  chart.trigger(eventType, payload);
+};
+
 const clickBar = async (dataIndex: number) => {
   const chart = await getEpiCurveChart();
   const position = getBarPixel(chart, dataIndex);
@@ -418,6 +422,25 @@ describe('EpiCurveWidget', () => {
     await vi.waitFor(() => {
       expect(getDateFilterRange(dashboardStore, DAY_COL_ID)).toEqual(['2024-01-10', '2024-01-10']);
     });
+  });
+
+  it('closes the context menu without filtering when the clicked label matches no date format', async () => {
+    const { dashboardStore, screen } = await renderEpiCurveWidget({ columnId: DAY_COL_ID });
+    const chart = await getEpiCurveChart();
+    const { x, y } = getBarPixel(chart, 0);
+    const filtersBefore = dashboardStore.getState().filters;
+
+    // Emits the mouseup ECharts sends for a bar, but with a label that none of the date formats can parse
+    triggerChartEvent(chart, 'mouseup', {
+      dataIndex: 0,
+      event: { event: new MouseEvent('mouseup', { clientX: x, clientY: y }) },
+      name: 'unexpected',
+      seriesIndex: 0,
+    });
+    await screen.getByRole('menuitem', { name: /Filter \(show only unexpected\)/ }).click();
+
+    await expect.element(screen.getByRole('menuitem', { name: /Filter \(show only unexpected\)/ })).not.toBeInTheDocument();
+    expect(dashboardStore.getState().filters).toEqual(filtersBefore);
   });
 
   it.each([

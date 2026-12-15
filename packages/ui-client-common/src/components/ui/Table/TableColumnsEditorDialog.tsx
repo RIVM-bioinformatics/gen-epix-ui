@@ -45,11 +45,9 @@ export interface TableColumnsEditorDialogProps<TRowData, TDataContext> extends W
 
 export type TableColumnsEditorDialogRefMethods<TRowData, TDataContext> = WithDialogRefMethods<TableColumnsEditorDialogProps<TRowData, TDataContext>, TableColumnsEditorDialogOpenProps<TRowData, TDataContext>>;
 
-type TableColumnsEditorDialogComponent = {
-  new <TRowData, TDataContext>(
-    props: TableColumnsEditorDialogProps<TRowData, TDataContext>,
-  ): TableColumnsEditorDialogRefMethods<TRowData, TDataContext>;
-};
+type TableColumnsEditorDialogComponent = new <TRowData, TDataContext>(
+  props: TableColumnsEditorDialogProps<TRowData, TDataContext>,
+) => TableColumnsEditorDialogRefMethods<TRowData, TDataContext>;
 
 export const TableColumnsEditorDialog = withDialog<TableColumnsEditorDialogProps<unknown, unknown>, TableColumnsEditorDialogOpenProps<unknown, unknown>>((
   {

@@ -42,6 +42,16 @@ const TIME_CASES: Array<[number, boolean, string]> = [
 
 afterEach(() => {
   i18nMocks.t.mockClear();
+  vi.restoreAllMocks();
+});
+
+describe('TimeUtil.getCurrentTimestamp', () => {
+  it('returns the current epoch timestamp', () => {
+    const dateNow = vi.spyOn(Date, 'now').mockReturnValue(123);
+
+    expect(TimeUtil.getCurrentTimestamp()).toBe(123);
+    expect(dateNow).toHaveBeenCalledOnce();
+  });
 });
 
 describe('TimeUtil.getReadableTimeRemaining', () => {

@@ -36,6 +36,23 @@ export interface FileDropZoneProps {
   readonly ref?: Ref<HTMLDivElement>;
 }
 
+const getDropZoneColors = (
+  disabled: boolean | undefined,
+  isDragOver: boolean,
+  error: boolean | undefined,
+) => {
+  if (disabled) {
+    return { backgroundColor: 'action.disabledBackground', borderColor: 'action.disabled' };
+  }
+  if (isDragOver) {
+    return { backgroundColor: 'action.hover', borderColor: 'primary.main' };
+  }
+  return {
+    backgroundColor: 'background.paper',
+    borderColor: error ? 'error.main' : 'divider',
+  };
+};
+
 export const FileDropZone = ({
   accept,
   ariaDescribedBy,
@@ -55,9 +72,7 @@ export const FileDropZone = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const descriptionId = useId();
 
-  const translatedLabel = multiple
-    ? t('{{label}} ({{accept}})', { accept: accept.split(',').join(', '), label })
-    : t('{{label}} ({{accept}})', { accept: accept.split(',').join(', '), label });
+  const translatedLabel = t('{{label}} ({{accept}})', { accept: accept.replaceAll(',', ', '), label });
 
   useEffect(() => {
     // allows re-selecting the same file after it was cleared externally
@@ -84,8 +99,9 @@ export const FileDropZone = ({
     if (disabled) {
       return;
     }
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      onFilesSelected(e.dataTransfer.files);
+    const droppedFiles = e.dataTransfer.files;
+    if (droppedFiles.length > 0) {
+      onFilesSelected(droppedFiles);
     }
   }, [disabled, onFilesSelected]);
 
@@ -115,18 +131,7 @@ export const FileDropZone = ({
   const selectedFiles = files ? Array.from(files) : [];
   const hasFiles = selectedFiles.length > 0;
   const totalSize = selectedFiles.reduce((sum, currentFile) => sum + currentFile.size, 0);
-
-  let backgroundColor = 'background.paper';
-  let borderColor = 'divider';
-  if (disabled) {
-    backgroundColor = 'action.disabledBackground';
-    borderColor = 'action.disabled';
-  } else if (isDragOver) {
-    backgroundColor = 'action.hover';
-    borderColor = 'primary.main';
-  } else if (error) {
-    borderColor = 'error.main';
-  }
+  const { backgroundColor, borderColor } = getDropZoneColors(disabled, isDragOver, error);
 
   return (
     <Box

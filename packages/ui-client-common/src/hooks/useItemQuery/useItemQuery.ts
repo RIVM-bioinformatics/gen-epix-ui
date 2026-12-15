@@ -1,5 +1,6 @@
 import { container } from 'tsyringe';
 import {
+  useCallback,
   useEffect,
   useMemo,
   useState,
@@ -19,7 +20,7 @@ export type UseItemQueryProps<T extends GenericData, TQueryKey extends string = 
   readonly useQueryOptions: Omit<UseQueryOptions<T>, 'queryKey'>;
 };
 
-const eventTypes: QueryCacheNotifyEvent['type'][] = ['added', 'removed', 'updated'];
+const eventTypes = new Set<QueryCacheNotifyEvent['type']>(['added', 'removed', 'updated']);
 
 export const useItemQuery = <T extends GenericData>({
   baseQueryKey,
@@ -35,28 +36,42 @@ export const useItemQuery = <T extends GenericData>({
     queryKey: container.resolve(QueryClientService).getGenericKey(baseQueryKey, itemId),
   });
 
+  const updateItemFromListEvent = useCallback((event: QueryCacheNotifyEvent) => {
+    if (event.type === 'removed') {
+      setItemFromCache(undefined);
+      return;
+    }
+
+    const list = event.query.state.data as T[];
+    if (!list) {
+      return;
+    }
+
+    const newValue = list.find(item => item.id === itemId);
+    setItemFromCache(previousValue => JSON.stringify(previousValue) === JSON.stringify(newValue) ? previousValue : newValue);
+  }, [itemId]);
+
+  const updateItemFromItemEvent = useCallback((event: QueryCacheNotifyEvent) => {
+    const newValue = event.query.state.data as T;
+    if (newValue?.id !== itemId) {
+      return;
+    }
+    setItemFromCache(previousValue => JSON.stringify(previousValue) === JSON.stringify(newValue) ? previousValue : newValue);
+  }, [itemId]);
+
   useEffect(() => {
     const handleQueryCacheEvent = (event: QueryCacheNotifyEvent) => {
-      if (Array.isArray(event.query.queryKey) && event.query.queryKey[0] === baseQueryKey && eventTypes.includes(event.type)) {
-        if (event.query.queryKey.length === 1) {
-          const list = (event.query.state.data as T[]);
-          if (event.type === 'removed') {
-            setItemFromCache(undefined);
-            return;
-          }
-          if (!list) {
-            return;
-          }
-          const newValue = list?.find(item => item.id === itemId);
-          if (JSON.stringify(itemFromCache) !== JSON.stringify(newValue)) {
-            setItemFromCache(newValue);
-          }
-        } else if (event.query.queryKey.length === 2 && (event.query.state.data as T)?.id === itemId) {
-          const newValue = event.query.state.data as T;
-          if (JSON.stringify(itemFromCache) !== JSON.stringify(newValue)) {
-            setItemFromCache(newValue);
-          }
-        }
+      if (!Array.isArray(event.query.queryKey) || event.query.queryKey[0] !== baseQueryKey || !eventTypes.has(event.type)) {
+        return;
+      }
+
+      if (event.query.queryKey.length === 1) {
+        updateItemFromListEvent(event);
+        return;
+      }
+
+      if (event.query.queryKey.length === 2) {
+        updateItemFromItemEvent(event);
       }
     };
 
@@ -64,7 +79,7 @@ export const useItemQuery = <T extends GenericData>({
     return () => {
       removeListener();
     };
-  }, [baseQueryKey, itemId, queryCache, itemFromCache]);
+  }, [baseQueryKey, queryCache, updateItemFromItemEvent, updateItemFromListEvent]);
 
 
   const result = useMemo(() => {

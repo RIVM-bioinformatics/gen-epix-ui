@@ -107,7 +107,7 @@ export const ProtocolsAdminPage = () => {
       throw new Error('Cannot delete a protocol without an ID.');
     }
 
-    return container.resolve(SeqDbSeqApi).protocolsDeleteOne(item.id);
+    return await container.resolve(SeqDbSeqApi).protocolsDeleteOne(item.id);
   }, []);
 
   const getName = useCallback((item: FormFields | SeqDbProtocol) => {

@@ -6,6 +6,7 @@ import {
   vi,
 } from 'vitest';
 import type { Theme } from '@mui/material';
+import type { EChartsType } from 'echarts';
 import type {
   CaseDbCase,
   CaseDbCol,
@@ -53,6 +54,112 @@ const makeCompleteCaseType = (refCols: Array<{ colType: CaseDbColType; id: strin
 describe('EpiCurveUtil', () => {
   afterAll(() => {
     vi.restoreAllMocks();
+  });
+
+  describe('getChartAxisOptions', () => {
+    it('returns the shared grid and axes with the requested labels and maximum', () => {
+      const intervals = [new Date('2024-01-01T00:00:00Z'), new Date('2024-01-02T00:00:00Z')];
+
+      expect(EpiCurveUtil.getChartAxisOptions(intervals, date => date.toISOString().slice(0, 10), 12)).toEqual({
+        grid: {
+          bottom: 64,
+          left: 48,
+          right: 8,
+          top: 16,
+        },
+        xAxis: {
+          axisLabel: {
+            height: 100,
+            rotate: 45,
+          },
+          axisTick: {
+            alignWithLabel: true,
+            show: true,
+          },
+          data: ['2024-01-01', '2024-01-02'],
+          type: 'category',
+        },
+        yAxis: {
+          max: 12,
+          min: 0,
+          minInterval: 1,
+          type: 'value',
+        },
+      });
+    });
+  });
+
+  describe('getCaseIdLookup', () => {
+    it('returns empty lookups when the series are absent', () => {
+      expect(EpiCurveUtil.getCaseIdLookup(null)).toEqual({
+        caseIdsByPoint: [],
+        caseIdTargets: new Map(),
+      });
+    });
+
+    it('maps case ids to every point across series', () => {
+      const lookup = EpiCurveUtil.getCaseIdLookup([
+        {
+          data: [
+            ['2024-01-01', 2, JSON.stringify(['case-1', 'case-2'])],
+            ['2024-01-02', 0, JSON.stringify([])],
+          ],
+        },
+        {
+          data: [
+            ['2024-01-01', 1, JSON.stringify(['case-1'])],
+          ],
+        },
+      ]);
+
+      expect(lookup.caseIdsByPoint).toEqual([
+        [['case-1', 'case-2'], []],
+        [['case-1']],
+      ]);
+      expect(lookup.caseIdTargets).toEqual(new Map([
+        ['case-1', [{ dataIndex: 0, seriesIndex: 0 }, { dataIndex: 0, seriesIndex: 1 }]],
+        ['case-2', [{ dataIndex: 0, seriesIndex: 0 }]],
+      ]));
+    });
+  });
+
+  describe('applyCaseIdHighlight', () => {
+    it('clears the current highlight when no case ids are provided', () => {
+      const dispatchAction = vi.fn();
+      const chart = { dispatchAction } as unknown as EChartsType;
+
+      EpiCurveUtil.applyCaseIdHighlight(chart, [], new Map());
+
+      expect(dispatchAction).toHaveBeenCalledExactlyOnceWith({ type: 'downplay' });
+    });
+
+    it('dispatches sorted, deduplicated targets for the requested case ids', () => {
+      const dispatchAction = vi.fn();
+      const chart = { dispatchAction } as unknown as EChartsType;
+      const caseIdTargets = new Map([
+        ['case-1', [{ dataIndex: 1, seriesIndex: 0 }, { dataIndex: 0, seriesIndex: 1 }]],
+        ['case-2', [{ dataIndex: 1, seriesIndex: 0 }, { dataIndex: 0, seriesIndex: 0 }]],
+      ]);
+
+      EpiCurveUtil.applyCaseIdHighlight(chart, ['case-1', 'case-2', 'unknown'], caseIdTargets);
+
+      expect(dispatchAction).toHaveBeenNthCalledWith(1, { type: 'downplay' });
+      expect(dispatchAction).toHaveBeenNthCalledWith(2, {
+        batch: [
+          { dataIndex: 0, seriesIndex: 0 },
+          { dataIndex: 1, seriesIndex: 0 },
+          { dataIndex: 0, seriesIndex: 1 },
+        ],
+        type: 'highlight',
+      });
+    });
+
+    it.each([
+      { caseIds: [], scenario: 'no case ids' },
+      { caseIds: ['case-1'], scenario: 'case ids' },
+    ])('does not throw when the chart is unavailable with $scenario', ({ caseIds }) => {
+      expect(() => EpiCurveUtil.applyCaseIdHighlight(null, caseIds, new Map())).not.toThrow();
+    });
   });
 
   describe('getBarChartItemsWithinInterval', () => {
