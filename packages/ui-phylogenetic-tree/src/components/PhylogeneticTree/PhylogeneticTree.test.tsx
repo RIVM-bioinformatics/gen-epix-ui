@@ -84,7 +84,7 @@ afterEach(() => {
 let ariaLabelCounter = 0;
 
 type RenderTreeOptions = {
-  anchorGuidesSubject?: number[];
+  anchorGuides?: number[];
   collapsedLeaveNodesSubject?: Subject<string[]>;
   dimFn?: ((color: string) => string) | undefined;
   externalScrollSubject?: Subject<PhylogeneticTreeScrollSubjectValue>;
@@ -365,7 +365,7 @@ const createTreeElement = (options: ResolvedRenderTreeOptions) => {
       >
         <PhylogeneticTree
           ancestorDotRadius={ANCESTOR_DOT_RADIUS}
-          anchorGuidesSubject={options.anchorGuidesSubject}
+          anchorGuides={options.anchorGuides}
           ariaLabel={options.ariaLabel}
           collapsedLeaveNodesSubject={options.collapsedLeaveNodesSubject}
           dimFn={Object.prototype.hasOwnProperty.call(options, 'dimFn') ? options.dimFn : DIM_FN}
@@ -559,7 +559,7 @@ describe('PhylogeneticTree', () => {
 
     await renderResult.rerender(createTreeElement({
       ...resolvedOptions,
-      anchorGuidesSubject: [anchorDistance],
+      anchorGuides: [anchorDistance],
     }));
 
     await waitForCanvasPaint(canvas, () => hasRedPixelAround(canvas, anchorX, HEADER_HEIGHT + DEFAULT_ITEM_HEIGHT / 2, 4));

@@ -56,7 +56,7 @@ export interface PhylogeneticTreeComponentTheme {
 
 export type PhylogeneticTreeProps = {
   readonly ancestorDotRadius: number;
-  readonly anchorGuidesSubject?: number[];
+  readonly anchorGuides?: number[];
   readonly ariaLabel: string;
   readonly collapsedLeaveNodesSubject?: Subject<string[]>;
   readonly dimFn?: (color: string) => string;
@@ -132,7 +132,7 @@ type PhylogeneticTreeAssemblyState = {
 export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
   const {
     ancestorDotRadius,
-    anchorGuidesSubject = NO_ANCHOR_GUIDES,
+    anchorGuides = NO_ANCHOR_GUIDES,
     ariaLabel,
     collapsedLeaveNodesSubject,
     dimFn = DEFAULT_DIM_FN,
@@ -571,7 +571,7 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
       animationFrameId = requestAnimationFrame(() => {
         treeService.drawTreeCanvas({
           anchorGuideColor: phylogeneticTreeTheme.anchorGuideColor,
-          anchorGuidesSubject,
+          anchorGuides,
           backgroundColor: phylogeneticTreeTheme.backgroundColor,
           canvas: treeCanvas,
           devicePixelRatio,
@@ -650,7 +650,7 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
       cancelAnimationFrame(animationFrameId);
     };
   }, [
-    anchorGuidesSubject,
+    anchorGuides,
     devicePixelRatio,
     dimFn,
     getTickerMarkScale,

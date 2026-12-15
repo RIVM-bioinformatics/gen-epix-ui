@@ -105,7 +105,7 @@ export const TreeWidget = () => {
   const cutoffDistanceForAnchor = stratification?.mode === STRATIFICATION_MODE.TREE_CUTOFF
     ? stratification.treeCutoffDistance
     : undefined;
-  const anchorGuidesSubject = useMemo(() => cutoffDistanceForAnchor === undefined ? [] : [cutoffDistanceForAnchor], [cutoffDistanceForAnchor]);
+  const anchorGuides = useMemo(() => cutoffDistanceForAnchor === undefined ? [] : [cutoffDistanceForAnchor], [cutoffDistanceForAnchor]);
   const completeCaseType = useStore(dashboardStore, (state) => state.completeCaseType);
   const treeFilterNodeName = useStore(dashboardStore, (state) => state.filters.find(filter => filter instanceof TreeFilter)?.filterValue ?? null);
   const hasActiveTreeFilter = treeFilterNodeName !== null;
@@ -779,7 +779,7 @@ export const TreeWidget = () => {
         {!isTreeUnavailable && shouldShowTree && (
           <PhylogeneticTree
             ancestorDotRadius={treeConfig.ANCESTOR_DOT_RADIUS}
-            anchorGuidesSubject={anchorGuidesSubject}
+            anchorGuides={anchorGuides}
             ariaLabel={treeCanvasAriaLabel}
             getLeafLabel={getLeafLabel}
             hasLink

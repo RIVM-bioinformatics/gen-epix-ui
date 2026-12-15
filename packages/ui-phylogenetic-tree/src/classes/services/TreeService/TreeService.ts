@@ -214,11 +214,11 @@ export class TreeService {
    * @param params.zoomLevel - Current zoom level.
    * @param params.horizontalScrollPosition - Current horizontal scroll offset in pixels.
    * @param params.regularFillColorSupportLine - Color for the guide lines.
-   * @param params.anchorGuidesSubject - Genetic distances for emphasized guide lines.
+   * @param params.anchorGuides - Genetic distances for emphasized guide lines.
    * @param params.anchorGuideColor - Color for emphasized guide lines.
    */
-  public drawGuides(params: { anchorGuideColor?: string; anchorGuidesSubject?: number[]; canvas: HTMLCanvasElement; devicePixelRatio: number; endY?: number; geneticTreeWidth: Decimal; horizontalScrollPosition: number; paddingBottom?: number; paddingTop?: number; pixelToGeneticDistanceRatio: number; regularFillColorSupportLine: string; startY?: number; tickerMarkScale: TickerMarkScale; treePadding: number; zoomLevel: number }): void {
-    const { anchorGuideColor = '#000', anchorGuidesSubject = [], canvas, devicePixelRatio, endY, geneticTreeWidth, horizontalScrollPosition = 0, paddingBottom = 0, paddingTop = 0, pixelToGeneticDistanceRatio, regularFillColorSupportLine, startY, tickerMarkScale, treePadding, zoomLevel } = params;
+  public drawGuides(params: { anchorGuideColor?: string; anchorGuides?: number[]; canvas: HTMLCanvasElement; devicePixelRatio: number; endY?: number; geneticTreeWidth: Decimal; horizontalScrollPosition: number; paddingBottom?: number; paddingTop?: number; pixelToGeneticDistanceRatio: number; regularFillColorSupportLine: string; startY?: number; tickerMarkScale: TickerMarkScale; treePadding: number; zoomLevel: number }): void {
+    const { anchorGuideColor = '#000', anchorGuides = [], canvas, devicePixelRatio, endY, geneticTreeWidth, horizontalScrollPosition = 0, paddingBottom = 0, paddingTop = 0, pixelToGeneticDistanceRatio, regularFillColorSupportLine, startY, tickerMarkScale, treePadding, zoomLevel } = params;
     const canvasHeight = endY ?? canvas.height / devicePixelRatio;
 
     this.draw(canvas, devicePixelRatio, (ctx) => {
@@ -245,7 +245,7 @@ export class TreeService {
       ctx.strokeStyle = anchorGuideColor;
       ctx.lineWidth = 2;
       this.forEachAnchorGuide({
-        anchorGuidesSubject,
+        anchorGuides,
         callback: (x) => {
           ctx.beginPath();
           ctx.moveTo(x, startY ?? paddingTop);
@@ -605,12 +605,12 @@ export class TreeService {
    * @param params.shouldShowSupportLinesWhenUnlinked - Whether to render support lines when unlinked.
    * @param params.devicePixelRatio - Screen DPR for HiDPI rendering.
    * @param params.geneticTreeWidth - Total genetic width of the tree.
-   * @param params.anchorGuidesSubject - Genetic distances for emphasized guide lines and labels.
+   * @param params.anchorGuides - Genetic distances for emphasized guide lines and labels.
    * @param params.anchorGuideColor - Color for emphasized guide lines and labels.
    */
   public drawTreeCanvas(params: {
     anchorGuideColor?: string;
-    anchorGuidesSubject?: number[];
+    anchorGuides?: number[];
     backgroundColor: string;
     canvas: HTMLCanvasElement;
     devicePixelRatio: number;
@@ -645,7 +645,7 @@ export class TreeService {
     verticalScrollPosition: number;
     zoomLevel: number;
   }): void {
-    const { anchorGuideColor = '#000', anchorGuidesSubject = [], backgroundColor, canvas, devicePixelRatio, dimFn, geneticTreeWidth, getLeafLabel, headerHeight = 0, highlightedNodeNames, horizontalScrollPosition, isLinked, itemHeight, labelFont, leafLabelRightPadding, nodeNameColors, pixelToGeneticDistanceRatio, range, regularFillColorSupportLine, scaleColor, scaleFont, scrollPosition = 0, shouldShowDistances, shouldShowLeafLabels, shouldShowSupportLinesWhenUnlinked, supportLineColorLinked, supportLineColorUnlinked, tickerMarkScale, treeAssembly, treeCanvasHeight, treeCanvasWidth, treeColor, treePadding, verticalScrollPosition, zoomLevel } = params;
+    const { anchorGuideColor = '#000', anchorGuides = [], backgroundColor, canvas, devicePixelRatio, dimFn, geneticTreeWidth, getLeafLabel, headerHeight = 0, highlightedNodeNames, horizontalScrollPosition, isLinked, itemHeight, labelFont, leafLabelRightPadding, nodeNameColors, pixelToGeneticDistanceRatio, range, regularFillColorSupportLine, scaleColor, scaleFont, scrollPosition = 0, shouldShowDistances, shouldShowLeafLabels, shouldShowSupportLinesWhenUnlinked, supportLineColorLinked, supportLineColorUnlinked, tickerMarkScale, treeAssembly, treeCanvasHeight, treeCanvasWidth, treeColor, treePadding, verticalScrollPosition, zoomLevel } = params;
     const canvasWidth = Math.trunc(canvas.clientWidth * devicePixelRatio);
     const canvasHeight = Math.trunc(canvas.clientHeight * devicePixelRatio);
     const ctx = this.getCanvasContext(canvas);
@@ -660,7 +660,7 @@ export class TreeService {
     ctx.imageSmoothingQuality = 'high';
 
     this.drawBackground({ backgroundColor, canvas, devicePixelRatio, treeCanvasHeight: treeCanvasHeight + headerHeight, treeCanvasWidth });
-    this.drawGuides({ anchorGuideColor, anchorGuidesSubject, canvas, devicePixelRatio, endY: headerHeight + treeCanvasHeight, geneticTreeWidth, horizontalScrollPosition, pixelToGeneticDistanceRatio, regularFillColorSupportLine, startY: headerHeight, tickerMarkScale, treePadding, zoomLevel });
+    this.drawGuides({ anchorGuideColor, anchorGuides, canvas, devicePixelRatio, endY: headerHeight + treeCanvasHeight, geneticTreeWidth, horizontalScrollPosition, pixelToGeneticDistanceRatio, regularFillColorSupportLine, startY: headerHeight, tickerMarkScale, treePadding, zoomLevel });
 
     if (headerHeight > 0) {
       this.drawGuides({ canvas, devicePixelRatio, endY: headerHeight, geneticTreeWidth, horizontalScrollPosition, pixelToGeneticDistanceRatio, regularFillColorSupportLine, startY: headerHeight * 0.7, tickerMarkScale, treePadding, zoomLevel });
@@ -1501,10 +1501,10 @@ export class TreeService {
     });
   }
 
-  private forEachAnchorGuide(params: { anchorGuidesSubject: number[]; callback: (x: number) => void; devicePixelRatio: number; geneticTreeWidth: Decimal; horizontalScrollPosition: number; pixelToGeneticDistanceRatio: number; treePadding: number; zoomLevel: number }): void {
-    const { anchorGuidesSubject, callback, devicePixelRatio, geneticTreeWidth, horizontalScrollPosition, pixelToGeneticDistanceRatio, treePadding, zoomLevel } = params;
+  private forEachAnchorGuide(params: { anchorGuides: number[]; callback: (x: number) => void; devicePixelRatio: number; geneticTreeWidth: Decimal; horizontalScrollPosition: number; pixelToGeneticDistanceRatio: number; treePadding: number; zoomLevel: number }): void {
+    const { anchorGuides, callback, devicePixelRatio, geneticTreeWidth, horizontalScrollPosition, pixelToGeneticDistanceRatio, treePadding, zoomLevel } = params;
 
-    anchorGuidesSubject.forEach((distance) => {
+    anchorGuides.forEach((distance) => {
       if (!Number.isFinite(distance) || distance < 0 || new Decimal(distance).gt(geneticTreeWidth)) {
         return;
       }

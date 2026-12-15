@@ -215,6 +215,8 @@ describe('TreeCutoffDialog', () => {
     await expect.element(screen.getByRole('img', { name: 'Number of clusters by cut-off distance' })).toBeVisible();
     expect((await getChart(screen)).getOption()).toMatchObject({
       series: [{ data: [] }],
+      xAxis: [{ splitLine: { show: false } }],
+      yAxis: [{ splitLine: { show: true } }],
     });
     expect(onApply).not.toHaveBeenCalled();
   });
@@ -247,7 +249,7 @@ describe('TreeCutoffDialog', () => {
     await expect.element(screen.getByRole('textbox', { name: 'Cut-off distance' })).toHaveValue(String(initialCutoffDistance).replace('.', ','));
   });
 
-  it('labels the stored-distance cap in the graph', async () => {
+  it('labels the stored-distance cap on the distance axis', async () => {
     const screen = await renderTreeCutoffDialog({
       cutoffPoints: [
         { clusterCount: 2, cutoffDistance: 0 },
@@ -265,11 +267,9 @@ describe('TreeCutoffDialog', () => {
     await expect.element(screen.getByRole('textbox', { name: 'Cut-off distance' })).toHaveValue('5');
 
     const chartOption = chart.getOption() as {
-      series: Array<{ markLine: { label: { formatter: string } } }>;
       xAxis: Array<{ axisLabel: { formatter: (distance: number) => string } }>;
     };
     expect(chartOption.xAxis[0].axisLabel.formatter(5)).toBe('≥ 5');
-    expect(chartOption.series[0].markLine.label.formatter).toBe('Selected distance: ≥ 5');
   });
 
   it.each([
@@ -332,7 +332,6 @@ describe('TreeCutoffDialog', () => {
     expect(initialChart).toMatchObject({
       series: [{
         data: expectedGraphData,
-        markLine: { data: [{ xAxis: 0 }] },
         type: integerNodeHeights ? 'bar' : 'line',
       }],
       xAxis: [{
@@ -503,13 +502,16 @@ describe('TreeCutoffDialog', () => {
     await expect.element(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
   });
 
-  it('clears the active tree cutoff grouping from the dialog', async () => {
+  it.each([
+    { cutoffDistance: 0 },
+    { cutoffDistance: 1 },
+  ])('clears the active tree cutoff grouping at distance $cutoffDistance', async ({ cutoffDistance }) => {
     const screen = await renderTreeCutoffDialog({
       cutoffPoints: [
         { clusterCount: 2, cutoffDistance: 0 },
         { clusterCount: 1, cutoffDistance: 1 },
       ],
-      initialCutoffDistance: 1,
+      initialCutoffDistance: cutoffDistance,
       integerNodeHeights: true,
       maxDistance: 1,
       onApply: vi.fn(),
@@ -520,10 +522,11 @@ describe('TreeCutoffDialog', () => {
         caseIdColors: {},
         colorForIsMissing: '#000000',
         mode: STRATIFICATION_MODE.TREE_CUTOFF,
-        treeCutoffDistance: 1,
+        treeCutoffDistance: cutoffDistance,
       },
     });
 
+    await expect.element(screen.getByRole('button', { name: 'Clear' })).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Clear' }).element());
 
     expect(dashboardStore.getState().stratification).toBeNull();

@@ -240,19 +240,12 @@ export const TreeCutoffDialog = withDialog<TreeCutoffDialogProps, TreeCutoffDial
       bottom: 60,
       left: 60,
       right: 30,
-      top: 25,
+      top: 0,
     },
     series: [{
       color: theme.palette.primary.main,
       data: createCutoffDistanceOptions(cutoffPoints, initialCutoffDistance, integerNodeHeights, maxDistance)
         .map(distance => [distance, getClusterCountAtCutoffDistance(cutoffPoints, distance)]),
-      markLine: {
-        data: initialCutoffDistance === null ? [] : [{ xAxis: initialCutoffDistance }],
-        label: {
-          formatter: t('Selected distance: {{distance}}', { distance: initialCutoffDistance === null ? '' : formatCutoffDistance(initialCutoffDistance) }),
-        },
-        symbol: 'none',
-      },
       name: t`Number of clusters`,
       type: seriesType,
     }],
@@ -271,12 +264,18 @@ export const TreeCutoffDialog = withDialog<TreeCutoffDialogProps, TreeCutoffDial
       name: t`Cut-off distance`,
       nameGap: 30,
       nameLocation: 'middle',
+      splitLine: {
+        show: false,
+      },
       type: 'value',
     },
     yAxis: {
       min: 1,
       minInterval: 1,
       name: t`Number of clusters`,
+      splitLine: {
+        show: true,
+      },
       type: 'value',
     },
   }), [cutoffPoints, formatCutoffDistance, initialCutoffDistance, integerNodeHeights, maxDistance, seriesType, t, theme.palette.primary.main]);
@@ -294,7 +293,7 @@ export const TreeCutoffDialog = withDialog<TreeCutoffDialogProps, TreeCutoffDial
         variant: 'outlined',
       },
     ];
-    if (openProps?.initialCutoffDistance) {
+    if (openProps?.initialCutoffDistance !== undefined) {
       actions.push({
         label: t`Clear`,
         onClick: () => {

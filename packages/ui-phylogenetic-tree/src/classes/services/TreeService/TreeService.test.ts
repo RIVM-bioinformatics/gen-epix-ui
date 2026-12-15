@@ -2200,7 +2200,7 @@ describe('TreeService', () => {
 
       treeService.drawGuides({
         anchorGuideColor: '#222222',
-        anchorGuidesSubject: [0, 4, 10, -1, 11, Number.NaN, Number.POSITIVE_INFINITY],
+        anchorGuides: [0, 4, 10, -1, 11, Number.NaN, Number.POSITIVE_INFINITY],
         canvas,
         devicePixelRatio: 1,
         geneticTreeWidth: new Decimal(10),
