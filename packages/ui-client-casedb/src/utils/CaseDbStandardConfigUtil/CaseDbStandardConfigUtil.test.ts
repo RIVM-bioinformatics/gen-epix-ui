@@ -74,8 +74,9 @@ describe('CaseDbStandardConfigUtil.createConfig', () => {
   });
 
   it.each([
-    ['https://127.0.0.1:5173', 'https://127.0.0.1:5010'],
-    ['https://localhost:5173', 'https://localhost:5010'],
+    ['https://127.0.0.1:5173', 'https://127.0.0.1:5173'],
+    ['https://localhost:5011', 'https://localhost:5011'],
+    ['http://localhost:5012', 'http://localhost:5012'],
     ['https://example.org', ''],
   ])('selects the API base URL for %s', (href, expectedBaseUrl) => {
     const config = createConfig();

@@ -65,12 +65,11 @@ export class OmopDbStandardConfigUtil {
 
       getAPIBaseUrl: () => {
         const { location: { href } } = container.resolve(WindowService).window.document;
-        const { hostname } = new URL(href);
+        const { hostname, origin } = new URL(href);
         switch (hostname) {
           case '127.0.0.1':
-            return `https://127.0.0.1:5010`;
           case 'localhost':
-            return `https://localhost:5010`;
+            return origin;
           default:
             return '';
         }

@@ -70,6 +70,22 @@ pnpm start-omop     # OMOP DB demo
 pnpm start-seq      # Sequence DB demo
 ```
 
+### Run the demo clients with Docker
+
+Start all three Vite development servers without installing Node.js or pnpm on
+the host:
+
+```sh
+docker compose up --build
+```
+
+Open the Case DB, OMOP DB, and Sequence DB demos at `http://localhost:5010`,
+`http://localhost:5011`, and `http://localhost:5012`, respectively. Example
+source files are mounted into the containers, so Vite HMR remains enabled.
+Compose starts only the frontend apps; the database backends and optional local
+OIDC mock server are not started. For API requests, run the backends on the
+host at ports 8000, 8002, and 8001.
+
 Build all publishable packages:
 
 ```sh

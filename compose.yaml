@@ -1,0 +1,47 @@
+services:
+  demo-client-casedb:
+    build:
+      context: .
+      dockerfile: examples/demo-client-casedb/Dockerfile
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - 5010:5010
+    volumes:
+      - ./examples/demo-client-casedb:/workspace/examples/demo-client-casedb
+      - casedb_node_modules:/workspace/examples/demo-client-casedb/node_modules
+    environment:
+      DEMO_API_HOST: host.docker.internal
+
+  demo-client-omopdb:
+    build:
+      context: .
+      dockerfile: examples/demo-client-omopdb/Dockerfile
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - 5011:5010
+    volumes:
+      - ./examples/demo-client-omopdb:/workspace/examples/demo-client-omopdb
+      - omopdb_node_modules:/workspace/examples/demo-client-omopdb/node_modules
+    environment:
+      DEMO_API_HOST: host.docker.internal
+
+  demo-client-seqdb:
+    build:
+      context: .
+      dockerfile: examples/demo-client-seqdb/Dockerfile
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - 5012:5010
+    volumes:
+      - ./examples/demo-client-seqdb:/workspace/examples/demo-client-seqdb
+      - seqdb_node_modules:/workspace/examples/demo-client-seqdb/node_modules
+    environment:
+      DEMO_API_HOST: host.docker.internal
+
+volumes:
+  casedb_node_modules:
+  omopdb_node_modules:
+  seqdb_node_modules:

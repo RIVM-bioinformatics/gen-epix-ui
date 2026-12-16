@@ -364,7 +364,9 @@ export const createDemoClientViteConfig = (options: DemoClientViteConfigOptions)
   const environmentWithoutPath = Object.fromEntries(
     Object.entries(process.env).filter(([key]) => key.toUpperCase() !== 'PATH'),
   );
-  const gitRootPath = findGitRootPath();
+  const gitRootPath = process.env.DEMO_PROJECT_ROOT
+    ? resolve(process.env.DEMO_PROJECT_ROOT)
+    : findGitRootPath();
   const packageManifest = readPackageManifest(root);
   const uiClientPackageName = `@gen-epix/ui-client-${domain}`;
   const uiClientPackage = JSON.parse(
@@ -428,13 +430,14 @@ export const createDemoClientViteConfig = (options: DemoClientViteConfigOptions)
       dedupe: [uiClientPackage.name, ...Object.keys(uiClientPackage.peerDependencies ?? {})],
     },
     server: {
-      https: process.env.NODE_ENV === 'development'
+      host: process.env.HOST || 'localhost',
+      https: process.env.DEMO_HTTPS !== 'false' && process.env.NODE_ENV === 'development'
         ? {
           cert: readFileSync(resolve(gitRootPath, 'cert', 'cert.pem')),
           key: readFileSync(resolve(gitRootPath, 'cert', 'key.pem')),
         }
         : undefined,
-      open: true,
+      open: process.env.DEMO_OPEN_BROWSER !== 'false',
       port: 5010,
       proxy: {
         [String.raw`^\/v[\d\.]+\/.*`]: {
@@ -454,7 +457,7 @@ export const createDemoClientViteConfig = (options: DemoClientViteConfigOptions)
           },
           changeOrigin: true,
           secure: false,
-          target: `https://0.0.0.0:${apiPort}`,
+          target: `https://${process.env.DEMO_API_HOST || '0.0.0.0'}:${apiPort}`,
         },
       },
     },
