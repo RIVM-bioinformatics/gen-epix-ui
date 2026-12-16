@@ -4,11 +4,11 @@ import {
   Tooltip,
 } from '@mui/material';
 
-export interface WidgetHeaderIconButtonProps extends IconButtonProps {
+export interface NestedMenuBarHeaderIconButtonProps extends IconButtonProps {
   readonly label: string;
 }
 
-export const WidgetHeaderIconButton = ({ label, ...props }: WidgetHeaderIconButtonProps) => {
+export const NestedMenuBarHeaderIconButton = ({ label, ...props }: NestedMenuBarHeaderIconButtonProps) => {
   const iconButtonElement = (
     <IconButton
       {...props}

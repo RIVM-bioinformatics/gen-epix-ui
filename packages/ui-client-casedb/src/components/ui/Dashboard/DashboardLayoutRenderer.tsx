@@ -21,6 +21,10 @@ import type { StoreApi } from 'zustand';
 import { useStore } from 'zustand';
 import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
 import { StringUtil } from '@gen-epix/ui-core/utils/StringUtil';
+import {
+  Box,
+  useTheme,
+} from '@mui/material';
 
 import { DashboardStoreContext } from '../../../stores/dashboardStore';
 import { DashboardUtil } from '../../../utils/DashboardUtil';
@@ -68,6 +72,7 @@ export const DashboardLayoutRenderer = ({
   const dashboardArrangementConfig = useStore(userProfileStore, (state) => state.dashboardArrangementConfig);
   const expandedZone = useStore(dashboardStore, (state) => state.expandedZone);
   const { MIN_PANEL_HEIGHT, MIN_PANEL_WIDTH } = config.dashboard;
+  const theme = useTheme();
 
   const { arrangementKey, arrangementWidgetAssignments } = dashboardArrangementConfig;
   const arrangement = config.dashboard.ARRANGEMENT_OPTIONS[arrangementKey];
@@ -212,12 +217,22 @@ export const DashboardLayoutRenderer = ({
                 defaultSize={cell.size}
                 id={panelId}
                 minSize={orientation === 'vertical' ? MIN_PANEL_HEIGHT : MIN_PANEL_WIDTH}
-                style={{ overflow: 'hidden' }}
+                style={{
+                  overflow: 'hidden',
+                }}
               >
                 {'name' in cell
                   ? (
                     <DashboardZoneContext value={cell.name}>
-                      {panelMap[arrangementWidgetAssignments[cell.name] as keyof typeof panelMap] ?? <DashboardWidgetPlaceHolder />}
+                      <Box
+                        sx={{
+                          background: theme.palette.background.paper,
+                          height: '100%',
+                          paddingTop: 0,
+                        }}
+                      >
+                        {panelMap[arrangementWidgetAssignments[cell.name] as keyof typeof panelMap] ?? <DashboardWidgetPlaceHolder />}
+                      </Box>
                     </DashboardZoneContext>
                   )
                   : renderArrangement(cell)}

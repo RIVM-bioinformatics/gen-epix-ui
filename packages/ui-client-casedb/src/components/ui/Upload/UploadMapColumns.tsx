@@ -162,6 +162,9 @@ export const UploadMapColumns = () => {
     return (
       <Table
         size={'small'}
+        sx={{
+          background: (theme) => theme.palette.background.paper,
+        }}
       >
         <TableHead
           sx={{

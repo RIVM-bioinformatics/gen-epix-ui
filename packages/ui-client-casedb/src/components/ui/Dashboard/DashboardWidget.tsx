@@ -22,14 +22,16 @@ import {
   useMemo,
 } from 'react';
 import type { MenuItemData } from '@gen-epix/ui-core-components/models/nested-menu.models';
-import { MenuDataUtil } from '@gen-epix/ui-client-common/utils/MenuDataUtil';
 import { NestedDropdown } from '@gen-epix/ui-core-components/components/NestedMenu';
 import { Spinner } from '@gen-epix/ui-core-components/components/Spinner';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
+import {
+  NestedMenuBar,
+  NestedMenuBarHeaderIconButton,
+} from '@gen-epix/ui-core-components/components/NestedMenuBar';
+import { MenuDataUtil } from '@gen-epix/ui-core-components/utils/MenuDataUtil';
 
-import { WidgetMenu } from '../WidgetMenu';
-import { WidgetHeaderIconButton } from '../WidgetHeaderIconButton';
 import { DashboardStoreContext } from '../../../stores/dashboardStore';
 import { DashboardUtil } from '../../../utils/DashboardUtil';
 import type { CaseDbConfig } from '../../../models/config.models';
@@ -164,16 +166,22 @@ export const DashboardWidget = ({ children, expandDisabled, isLoading, menu, tit
     <Box
       {...TestIdUtil.createAttributes('DashboardWidget', { 'widget-name': widgetName })}
       sx={{
+        border: '1px solid #E7EDF1',
+        borderRadius: 1,
         height: '100%',
+
       }}
     >
 
       {/* Widget header bar */}
       <Box
         sx={{
+          alignItems: 'center',
+          borderBottom: '1px solid #E7EDF1',
           display: 'flex',
-          height: theme.spacing(3),
+          height: theme.spacing(4),
           justifyContent: 'space-between',
+          paddingX: theme.spacing(1),
         }}
       >
         {/* Title */}
@@ -186,15 +194,16 @@ export const DashboardWidget = ({ children, expandDisabled, isLoading, menu, tit
           {/* menu */}
           <Box
             sx={{
+              alignItems: 'center',
               display: 'flex',
-              height: `calc(${theme.spacing(3)} - 1px)`,
+              height: `calc(${theme.spacing(4)} - 1px)`,
               justifySelf: 'right',
               marginTop: '1px',
             }}
           >
             {menu && (
               <>
-                <WidgetMenu menu={menu} />
+                <NestedMenuBar menu={menu} />
                 <StyledDivider
                   aria-hidden={'true'}
                   flexItem
@@ -204,7 +213,7 @@ export const DashboardWidget = ({ children, expandDisabled, isLoading, menu, tit
               </>
             )}
             {enabledLayoutZoneCount > 1 && (
-              <WidgetHeaderIconButton
+              <NestedMenuBarHeaderIconButton
                 disabled={expandDisabled}
                 label={isExpanded ? t`Collapse` : t`Expand`}
                 onClick={onExpandButtonClick}
@@ -215,10 +224,10 @@ export const DashboardWidget = ({ children, expandDisabled, isLoading, menu, tit
                 {!isExpanded && (
                   <ZoomOutMapIcon />
                 )}
-              </WidgetHeaderIconButton>
+              </NestedMenuBarHeaderIconButton>
             )}
             {!isExpanded && (
-              <WidgetHeaderIconButton
+              <NestedMenuBarHeaderIconButton
                 label={t`Remove widget`}
                 onClick={onRemoveButtonClick}
                 sx={{
@@ -226,7 +235,7 @@ export const DashboardWidget = ({ children, expandDisabled, isLoading, menu, tit
                 }}
               >
                 <CloseIcon />
-              </WidgetHeaderIconButton>
+              </NestedMenuBarHeaderIconButton>
             )}
           </Box>
         </Box>
@@ -235,7 +244,7 @@ export const DashboardWidget = ({ children, expandDisabled, isLoading, menu, tit
       {/* Widget content */}
       <Box
         sx={{
-          height: `calc(100% - ${theme.spacing(3)})`,
+          height: `calc(100% - ${theme.spacing(4)})`,
           position: 'relative',
         }}
       >

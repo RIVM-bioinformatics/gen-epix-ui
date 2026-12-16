@@ -1,5 +1,8 @@
+import { Box } from '@mui/material';
 import type { BoxProps } from '@mui/material';
-import { NestedDropdown } from '@gen-epix/ui-core-components/components/NestedMenu';
+import type { MenuItemData } from '@gen-epix/ui-core-components/models/nested-menu.models';
+import { useMemo } from 'react';
+import { NestedMenuBar } from '@gen-epix/ui-core-components/components/NestedMenuBar';
 
 import { useTableColumnsMenu } from './useTableColumnsMenu';
 
@@ -11,16 +14,41 @@ export type TableMenuProps = {
 export const TableMenu = ({ ContainerProps }: TableMenuProps) => {
   const columnsMenu = useTableColumnsMenu({});
 
+  const menu = useMemo<MenuItemData[]>(() => {
+    return [
+      columnsMenu,
+      {
+        items: [],
+        label: 'Actions',
+        uppercase: true,
+      },
+    ];
+  }, [columnsMenu]);
+
   return (
-    <NestedDropdown
-      ButtonProps={{
-        color: 'primary',
-        size: 'small',
-        variant: 'text',
+    <Box
+      sx={{
+        alignItems: 'center',
+        display: 'flex',
+        justifyContent: 'space-between',
       }}
-      ContainerProps={ContainerProps}
-      menuItemsData={columnsMenu}
-      MenuProps={{ elevation: 3 }}
-    />
+    >
+      <NestedMenuBar
+        menu={menu}
+      />
+    </Box>
   );
+
+  // return (
+  //   <NestedDropdown
+  //     ButtonProps={{
+  //       color: 'primary',
+  //       size: 'small',
+  //       variant: 'text',
+  //     }}
+  //     ContainerProps={ContainerProps}
+  //     menuItemsData={menuItemsData}
+  //     MenuProps={{ elevation: 3 }}
+  //   />
+  // );
 };

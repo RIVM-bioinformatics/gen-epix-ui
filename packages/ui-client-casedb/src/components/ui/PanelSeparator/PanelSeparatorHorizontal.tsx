@@ -21,6 +21,10 @@ export const PanelSeparatorHorizontal = (props: SeparatorProps) => {
           background: theme.palette.primary.main,
           height: '3px',
           margin: '4px 0',
+          visibility: 'visible',
+        },
+        '> div': {
+          visibility: 'hidden',
         },
         height: '11px',
       }}

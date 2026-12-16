@@ -844,6 +844,7 @@ export const Table = <TRowData, TDataContext = null>({
         '*::selection': {
           backgroundColor: 'var(--selection-background) !important',
         },
+        backgroundColor: 'background.paper',
         height: '100%',
         position: 'relative',
         width: '100%',

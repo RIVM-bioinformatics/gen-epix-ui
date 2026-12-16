@@ -21,7 +21,11 @@ export const PanelSeparatorVertical = (props: SeparatorProps) => {
         '&:hover > div': {
           background: theme.palette.primary.main,
           margin: '0 4px ',
+          visibility: 'visible',
           width: '3px',
+        },
+        '> div': {
+          visibility: 'hidden',
         },
         width: '11px',
       }}

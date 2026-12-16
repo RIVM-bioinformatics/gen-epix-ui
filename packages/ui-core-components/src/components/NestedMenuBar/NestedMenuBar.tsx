@@ -7,11 +7,13 @@ import {
   Fragment,
   isValidElement,
 } from 'react';
-import type { MenuItemData } from '@gen-epix/ui-core-components/models/nested-menu.models';
-import { MenuDataUtil } from '@gen-epix/ui-client-common/utils/MenuDataUtil';
-import { NestedDropdown } from '@gen-epix/ui-core-components/components/NestedMenu';
 
-import { WidgetHeaderIconButton } from '../WidgetHeaderIconButton';
+import { MenuDataUtil } from '../../utils/MenuDataUtil';
+import type { MenuItemData } from '../../models/nested-menu.models';
+import { NestedDropdown } from '../NestedMenu/NestedMenu';
+
+import { NestedMenuBarHeaderIconButton } from './NestedMenuBarHeaderIconButton';
+
 
 const StyledDivider = styled(Divider)(({ theme }) => ({
   marginBottom: theme.spacing(0.5),
@@ -20,13 +22,13 @@ const StyledDivider = styled(Divider)(({ theme }) => ({
   marginTop: theme.spacing(0.5),
 }));
 
-export type WidgetMenuProps = {
+export type NestedMenuBarProps = {
   readonly menu: MenuItemData[] | ReactNode;
 };
 
-export const WidgetMenu = ({
+export const NestedMenuBar = ({
   menu,
-}: WidgetMenuProps) => {
+}: NestedMenuBarProps) => {
   if (isValidElement(menu)) {
     return menu;
   }
@@ -55,7 +57,7 @@ export const WidgetMenu = ({
               />
             )}
             {!menuItemsData.items && (
-              <WidgetHeaderIconButton
+              <NestedMenuBarHeaderIconButton
                 disabled={menuItemsData.disabled}
                 label={menuItemsData.label}
                 // eslint-disable-next-line @eslint-react/kit/jsx-no-bind
@@ -63,7 +65,7 @@ export const WidgetMenu = ({
                 size={'small'}
               >
                 {menuItemsData.leftIcon || menuItemsData.rightIcon}
-              </WidgetHeaderIconButton>
+              </NestedMenuBarHeaderIconButton>
             )}
             {menuItemsData.divider && (
               <StyledDivider

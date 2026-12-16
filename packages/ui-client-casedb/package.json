@@ -182,14 +182,6 @@
       "types": "./src/components/ui/Warning/index.ts",
       "import": "./src/components/ui/Warning/index.ts"
     },
-    "./components/ui/WidgetHeaderIconButton": {
-      "types": "./src/components/ui/WidgetHeaderIconButton/index.ts",
-      "import": "./src/components/ui/WidgetHeaderIconButton/index.ts"
-    },
-    "./components/ui/WidgetMenu": {
-      "types": "./src/components/ui/WidgetMenu/index.ts",
-      "import": "./src/components/ui/WidgetMenu/index.ts"
-    },
     "./components/ui/WidgetUnavailable": {
       "types": "./src/components/ui/WidgetUnavailable/index.ts",
       "import": "./src/components/ui/WidgetUnavailable/index.ts"
@@ -958,14 +950,6 @@
       "./components/ui/Warning": {
         "types": "./dist/components/ui/Warning/index.d.ts",
         "import": "./dist/components/ui/Warning/index.js"
-      },
-      "./components/ui/WidgetHeaderIconButton": {
-        "types": "./dist/components/ui/WidgetHeaderIconButton/index.d.ts",
-        "import": "./dist/components/ui/WidgetHeaderIconButton/index.js"
-      },
-      "./components/ui/WidgetMenu": {
-        "types": "./dist/components/ui/WidgetMenu/index.d.ts",
-        "import": "./dist/components/ui/WidgetMenu/index.js"
       },
       "./components/ui/WidgetUnavailable": {
         "types": "./dist/components/ui/WidgetUnavailable/index.d.ts",

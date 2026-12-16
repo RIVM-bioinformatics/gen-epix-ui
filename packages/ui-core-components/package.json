@@ -50,6 +50,10 @@
       "types": "./src/components/NestedMenu/index.ts",
       "import": "./src/components/NestedMenu/index.ts"
     },
+    "./components/NestedMenuBar": {
+      "types": "./src/components/NestedMenuBar/index.ts",
+      "import": "./src/components/NestedMenuBar/index.ts"
+    },
     "./components/Spinner": {
       "types": "./src/components/Spinner/index.ts",
       "import": "./src/components/Spinner/index.ts"
@@ -73,6 +77,10 @@
     "./models/stepper.model": {
       "types": "./src/models/stepper.model.ts",
       "import": "./src/models/stepper.model.ts"
+    },
+    "./utils/MenuDataUtil": {
+      "types": "./src/utils/MenuDataUtil/index.ts",
+      "import": "./src/utils/MenuDataUtil/index.ts"
     },
     "./test/lib": {
       "types": "./src/test/lib/index.ts",
@@ -185,6 +193,10 @@
         "types": "./dist/components/NestedMenu/index.d.ts",
         "import": "./dist/components/NestedMenu/index.js"
       },
+      "./components/NestedMenuBar": {
+        "types": "./dist/components/NestedMenuBar/index.d.ts",
+        "import": "./dist/components/NestedMenuBar/index.js"
+      },
       "./components/Spinner": {
         "types": "./dist/components/Spinner/index.d.ts",
         "import": "./dist/components/Spinner/index.js"
@@ -208,6 +220,10 @@
       "./models/stepper.model": {
         "types": "./dist/models/stepper.model.d.ts",
         "import": "./dist/models/stepper.model.js"
+      },
+      "./utils/MenuDataUtil": {
+        "types": "./dist/utils/MenuDataUtil/index.d.ts",
+        "import": "./dist/utils/MenuDataUtil/index.js"
       }
     },
     "files": [

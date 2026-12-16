@@ -54,7 +54,7 @@ export const Breadcrumb = ({ isLast, item }: BreadcrumbProps): ReactElement => {
   return (
     <Typography
       color={'textPrimary'}
-      component={'h1'}
+      component={'span'}
     >
       {title}
     </Typography>

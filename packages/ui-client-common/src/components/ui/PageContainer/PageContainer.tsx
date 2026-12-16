@@ -129,15 +129,22 @@ export const PageContainer = ({
           }}
         >
           {showBreadcrumbs && (
-            <Container
-              maxWidth={fullWidth ? false : 'xl'}
+            <Box
               sx={{
-                paddingLeft: `${theme.spacing(fullWidth ? 1 : 2)} !important`,
-                paddingRight: `${theme.spacing(fullWidth ? 1 : 2)} !important`,
+                background: theme.palette.background.paper,
               }}
             >
-              <Breadcrumbs />
-            </Container>
+              <Container
+                maxWidth={fullWidth ? false : 'xl'}
+                sx={{
+                  paddingLeft: `${theme.spacing(fullWidth ? 1 : 2)} !important`,
+                  paddingRight: `${theme.spacing(fullWidth ? 1 : 2)} !important`,
+                  paddingY: 1,
+                }}
+              >
+                <Breadcrumbs />
+              </Container>
+            </Box>
           )}
           <Container
             maxWidth={fullWidth ? false : 'xl'}

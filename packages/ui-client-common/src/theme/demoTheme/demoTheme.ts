@@ -442,6 +442,10 @@ export const createDemoThemeOptions = (paletteMode: PaletteMode): ThemeOptions =
       },
     },
     palette: {
+      background: {
+        default: '#f3f6f8',
+        paper: '#ffffff',
+      },
       divider: '#bbbbbb',
       error: {
         contrastText: '#fff',

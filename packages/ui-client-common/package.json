@@ -450,10 +450,6 @@
       "types": "./src/utils/LoadableUtil/index.ts",
       "import": "./src/utils/LoadableUtil/index.ts"
     },
-    "./utils/MenuDataUtil": {
-      "types": "./src/utils/MenuDataUtil/index.ts",
-      "import": "./src/utils/MenuDataUtil/index.ts"
-    },
     "./utils/NotificationUtil": {
       "types": "./src/utils/NotificationUtil/index.ts",
       "import": "./src/utils/NotificationUtil/index.ts"
@@ -1048,10 +1044,6 @@
       "./utils/LoadableUtil": {
         "types": "./dist/utils/LoadableUtil/index.d.ts",
         "import": "./dist/utils/LoadableUtil/index.js"
-      },
-      "./utils/MenuDataUtil": {
-        "types": "./dist/utils/MenuDataUtil/index.d.ts",
-        "import": "./dist/utils/MenuDataUtil/index.js"
       },
       "./utils/NotificationUtil": {
         "types": "./dist/utils/NotificationUtil/index.d.ts",

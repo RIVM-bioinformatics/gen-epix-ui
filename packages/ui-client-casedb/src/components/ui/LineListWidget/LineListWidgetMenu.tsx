@@ -23,6 +23,7 @@ import { AuthorizationService } from '@gen-epix/ui-client-common/classes/service
 import { FeatureFlagsService } from '@gen-epix/ui-client-common/classes/services/FeatureFlagsService';
 import { useTableColumnsMenu } from '@gen-epix/ui-client-common/components/ui/Table';
 import last from 'lodash/last';
+import { NestedMenuBar } from '@gen-epix/ui-core-components/components/NestedMenuBar';
 
 import { EventBusService } from '../../../classes/services/EventBusService';
 import { DASHBOARD_COMPONENT_NAME } from '../../../constants/dashboard.constants';
@@ -30,7 +31,6 @@ import type { TreeWidgetData } from '../../../models/dashboard.models';
 import { DashboardStoreContext } from '../../../stores/dashboardStore';
 import { CaseUtil } from '../../../utils/CaseUtil';
 import { TreeLineListLinkToggle } from '../TreeLineListLinkToggle';
-import { WidgetMenu } from '../WidgetMenu';
 import { SelectionFilter } from '../../../classes/filters/SelectionFilter';
 
 
@@ -220,5 +220,5 @@ export const LineListWidgetMenu = ({
   }, [caseSet, t, selectedIds?.length, hasSelectionFilter, similarCaseIds.length, createFilterFromSelectedRowCaseIds, findSimilarCasesResults, columnsMenuItem, sortedData, completeCaseType, selectedRows, selectedRowsWithoutSimilarCases, onLinkToggleClick, isTreeLinked]);
 
 
-  return <WidgetMenu menu={menu} />;
+  return <NestedMenuBar menu={menu} />;
 };

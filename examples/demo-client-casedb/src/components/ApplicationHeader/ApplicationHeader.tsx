@@ -17,6 +17,7 @@ export const ApplicationHeader = ({
     <Box
       {...TestIdUtil.createAttributes('ApplicationHeader')}
       sx={{
+        background: (theme) => theme.palette.background.paper,
         position: 'relative',
         zIndex: 3,
       }}

@@ -1,26 +1,20 @@
-import type { MenuItemData } from '@gen-epix/ui-core-components/models/nested-menu.models';
-import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
 import {
-  afterEach,
   describe,
   expect,
   it,
   vi,
 } from 'vitest';
-import { container } from 'tsyringe';
 
-import { renderComponent } from '../../../test/lib';
+import { renderComponent } from '../../test/lib';
+import type { MenuItemData } from '../../models/nested-menu.models';
 
-import { WidgetMenu } from './WidgetMenu';
+import { NestedMenuBar } from './NestedMenuBar';
 
-describe('WidgetMenu', () => {
-  afterEach(() => {
-    container.resolve(QueryClientService).queryClient.clear();
-  });
+describe('NestedMenuBar', () => {
 
   it('should render a provided React element as is', async () => {
     const screen = await renderComponent(
-      <WidgetMenu
+      <NestedMenuBar
         menu={(
           <span>
             {'Custom menu'}
@@ -34,7 +28,7 @@ describe('WidgetMenu', () => {
 
   it('should render nothing for a value that is neither an element nor a menu', async () => {
     const screen = await renderComponent(
-      <WidgetMenu menu={'not a menu'} />,
+      <NestedMenuBar menu={'not a menu'} />,
     );
 
     await expect.poll(() => screen.getByRole('button').query()).toBeNull();
@@ -55,7 +49,7 @@ describe('WidgetMenu', () => {
       },
     ];
     const screen = await renderComponent(
-      <WidgetMenu menu={menu} />,
+      <NestedMenuBar menu={menu} />,
     );
 
     await screen.getByRole('button', { name: 'Plain action' }).click();
@@ -77,7 +71,7 @@ describe('WidgetMenu', () => {
       },
     ];
     const screen = await renderComponent(
-      <WidgetMenu menu={menu} />,
+      <NestedMenuBar menu={menu} />,
     );
 
     await expect.element(screen.getByRole('button', { name: 'Disabled action' })).toBeDisabled();
@@ -97,7 +91,7 @@ describe('WidgetMenu', () => {
       },
     ];
     await renderComponent(
-      <WidgetMenu menu={menu} />,
+      <NestedMenuBar menu={menu} />,
     );
 
     const divider = document.querySelector<HTMLElement>('[role="separator"]');
@@ -114,7 +108,7 @@ describe('WidgetMenu', () => {
       },
     ];
     const screen = await renderComponent(
-      <WidgetMenu menu={menu} />,
+      <NestedMenuBar menu={menu} />,
     );
 
     await screen.getByRole('button', { name: 'No icon action' }).click();
@@ -137,7 +131,7 @@ describe('WidgetMenu', () => {
       },
     ];
     const screen = await renderComponent(
-      <WidgetMenu menu={menu} />,
+      <NestedMenuBar menu={menu} />,
     );
 
     await screen.getByRole('button', { name: 'Nested menu' }).click();
@@ -164,7 +158,7 @@ describe('WidgetMenu', () => {
     },
   ])('uses $expectedTextTransform text when item casing is $label', async ({ expectedTextTransform, menuItem }) => {
     const screen = await renderComponent(
-      <WidgetMenu menu={[menuItem]} />,
+      <NestedMenuBar menu={[menuItem]} />,
     );
 
     await expect.element(screen.getByRole('button', { name: 'Nested menu' })).toHaveStyle({
@@ -186,7 +180,7 @@ describe('WidgetMenu', () => {
       },
     ];
     const screen = await renderComponent(
-      <WidgetMenu menu={menu} />,
+      <NestedMenuBar menu={menu} />,
     );
 
     await screen.getByRole('button').hover();
@@ -208,7 +202,7 @@ describe('WidgetMenu', () => {
       },
     ];
     const screen = await renderComponent(
-      <WidgetMenu menu={menu} />,
+      <NestedMenuBar menu={menu} />,
     );
 
     await expect.element(screen.getByRole('button', { name: 'Disabled nested menu' })).toBeDisabled();

@@ -260,7 +260,8 @@ export const DashboardContent = ({ caseSet }: DashboardProps) => {
           display: 'grid',
           gridTemplateRows: `${shouldShowMaxResultsExceededAlert ? 'max-content ' : ''}max-content auto`,
           height: '100%',
-          paddingLeft: theme.spacing(config.layout.SIDEBAR_MENU_WIDTH + 1),
+          paddingBottom: theme.spacing(1),
+          // paddingLeft: theme.spacing(config.layout.SIDEBAR_MENU_WIDTH + 1),
           width: '100%',
         }}
       >
