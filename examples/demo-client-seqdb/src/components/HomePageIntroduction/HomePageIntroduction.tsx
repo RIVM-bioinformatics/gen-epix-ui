@@ -1,20 +1,13 @@
-import { container } from 'tsyringe';
 import {
   Box,
-  Button,
   Typography,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { useCallback } from 'react';
 import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
-import { RouterService } from '@gen-epix/ui-client-common/classes/services/RouterService';
 
 export const HomePageIntroduction = () => {
   const [t] = useTranslation();
   const config = useConfig();
-  const onExploreCasesButtonClick = useCallback(async () => {
-    await container.resolve(RouterService).router.navigate('/cases');
-  }, []);
 
   return (
     <Box>
@@ -89,18 +82,6 @@ export const HomePageIntroduction = () => {
         <Typography>
           {t`Δεν υπάρχει κανείς που να αγαπάει τον ίδιο τον πόνο, να τον αναζητά και να θέλει να τον νιώθει, επειδή απλά είναι πόνος.`}
         </Typography>
-      </Box>
-      <Box
-        sx={{
-          marginY: 1,
-        }}
-      >
-        <Button
-          color={'primary'}
-          onClick={onExploreCasesButtonClick}
-        >
-          {t`Start exploring the cases`}
-        </Button>
       </Box>
     </Box>
   );
