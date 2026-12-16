@@ -73,7 +73,6 @@ export const PageContainer = ({
       <Box
         component={'nav'}
         sx={{
-          background: theme.palette.background.default,
           marginTop: '-1px',
           position: 'absolute',
           top: 0,

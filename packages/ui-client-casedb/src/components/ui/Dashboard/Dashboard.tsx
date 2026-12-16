@@ -11,7 +11,10 @@ import {
   useState,
 } from 'react';
 import { useStore } from 'zustand';
-import { Box } from '@mui/material';
+import {
+  Box,
+  GlobalStyles,
+} from '@mui/material';
 
 import { DashboardStoreContext } from '../../../stores/dashboardStore';
 import { withEpiDashboardStore } from '../DashboardStoreLoader';
@@ -20,12 +23,15 @@ import { DashboardEditCases } from '../DashboardEditCases';
 
 import { DashboardContent } from './DashboardContent';
 import { DashboardContextProvider } from './context/DashboardContextProvider';
+import { useDashboardTheme } from './useDashboardTheme';
 
 type DashboardProps = {
   readonly caseSet?: CaseDbCaseSet;
 };
 
 export const Dashboard = withEpiDashboardStore(({ caseSet }: DashboardProps) => {
+  const dashboardTheme = useDashboardTheme();
+
   const dashboardStore = use(DashboardStoreContext);
   const dataError = useStore(dashboardStore, (state) => state.dataError);
   const [casesToEdit, setCasesToEdit] = useState<CaseDbCase[] | null>(null);
@@ -48,28 +54,38 @@ export const Dashboard = withEpiDashboardStore(({ caseSet }: DashboardProps) => 
   }, []);
 
   return (
-    <DashboardContextProvider caseSet={caseSet}>
-      <Box
-        sx={{
-          height: '100%',
-          position: 'relative',
-          width: '100%',
+    <>
+      <GlobalStyles
+        styles={{
+          body: {
+            backgroundColor: dashboardTheme.pageBackground,
+          },
         }}
-      >
-        <ResponseHandler
-          error={dataError}
-          isLoading={false}
+      />
+      <DashboardContextProvider caseSet={caseSet}>
+        <Box
+          sx={{
+            background: dashboardTheme.pageBackground,
+            height: '100%',
+            position: 'relative',
+            width: '100%',
+          }}
         >
-          {casesToEdit ? (
-            <DashboardEditCases
-              cases={casesToEdit}
-              onClose={onDashboardEditCasesClose}
-            />
-          ) : (
-            <DashboardContent caseSet={caseSet} />
-          )}
-        </ResponseHandler>
-      </Box>
-    </DashboardContextProvider>
+          <ResponseHandler
+            error={dataError}
+            isLoading={false}
+          >
+            {casesToEdit ? (
+              <DashboardEditCases
+                cases={casesToEdit}
+                onClose={onDashboardEditCasesClose}
+              />
+            ) : (
+              <DashboardContent caseSet={caseSet} />
+            )}
+          </ResponseHandler>
+        </Box>
+      </DashboardContextProvider>
+    </>
   );
 });

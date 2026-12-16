@@ -16,6 +16,10 @@ export const createCaseDbDemoThemeOptions = (paletteMode: PaletteMode): ThemeOpt
     components: {
       ...commonThemeOptions.components,
       // eslint-disable-next-line @typescript-eslint/naming-convention
+      GenEpixUiClientCasedbDashboard: {
+        pageBackground: '#f3f6f8',
+      },
+      // eslint-disable-next-line @typescript-eslint/naming-convention
       GenEpixUiClientCasedbLineList: {
         font: '0.8rem "Noto Sans Mono"',
       },
