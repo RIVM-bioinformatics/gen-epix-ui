@@ -11,15 +11,15 @@ export interface WidgetHeaderIconButtonProps extends IconButtonProps {
 export const WidgetHeaderIconButton = ({ label, ...props }: WidgetHeaderIconButtonProps) => {
   const iconButtonElement = (
     <IconButton
-      {...props}
       aria-label={label}
-      color={'primary'}
+      color={'inherit'}
       sx={{
         ...props.sx,
         '& svg': {
           fontSize: 18,
         },
       }}
+      {...props}
     />
   );
 

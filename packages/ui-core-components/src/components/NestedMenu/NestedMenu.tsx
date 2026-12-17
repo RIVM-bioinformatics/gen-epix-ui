@@ -71,6 +71,7 @@ export const NestedDropdown = ({ ref, ...props }: NestedDropdownProps) => {
       onClick={onButtonClick}
       {...ButtonProps}
       aria-expanded={open ? 'true' : 'false'}
+      color={'inherit'}
       sx={{
         ...ButtonProps.sx,
         '& .MuiButton-endIcon': {
