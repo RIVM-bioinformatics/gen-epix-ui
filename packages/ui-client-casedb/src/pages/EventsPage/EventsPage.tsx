@@ -191,7 +191,9 @@ export const EventsPage = () => {
           gap: theme.spacing(1),
         }}
       >
-        <TableMenu />
+        <TableMenu
+          downloadAsFileName={`${StringUtil.createSlug(config.applicationName)}-${t('events')}`}
+        />
         <Button
           color={'secondary'}
           disabled={isLoading}
@@ -204,7 +206,7 @@ export const EventsPage = () => {
         </Button>
       </Box>
     );
-  }, [loadables, onCreateItemButtonClick, t, theme]);
+  }, [config.applicationName, loadables, onCreateItemButtonClick, t, theme]);
 
   const getRowName = useCallback((row: Row) => {
     return row.name;

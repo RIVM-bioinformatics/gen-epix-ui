@@ -18,6 +18,11 @@ export const createCaseDbDemoThemeOptions = (paletteMode: PaletteMode): ThemeOpt
       // eslint-disable-next-line @typescript-eslint/naming-convention
       GenEpixUiClientCasedbDashboard: {
         pageBackground: '#f3f6f8',
+        widget: {
+          background: '#fff',
+          border: '1px solid #E7EDF1',
+          borderRadius: 1,
+        },
       },
       // eslint-disable-next-line @typescript-eslint/naming-convention
       GenEpixUiClientCasedbLineList: {

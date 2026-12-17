@@ -39,7 +39,6 @@ import {
   Table,
   TableCaption,
   TableHeader,
-  TableSidebarMenu,
 } from '../../components/ui/Table';
 import type { MutationContextCreate } from '../../hooks/useCreateMutation';
 import { useCreateMutation } from '../../hooks/useCreateMutation';
@@ -588,11 +587,13 @@ export const CrudPage = <
     });
   }, []);
 
-  const customContentActions = useMemo(() => {
+  const customContentActions = useMemo<ReactElement>(() => {
+    const tableHeader = (
+      <TableHeader downloadAsFileName={`${StringUtil.createSlug(config.applicationName)}-${StringUtil.createSlug(Array.isArray(title) ? title.join('-') : title)}`} />
+    );
+
     if (!contentActions && !userCanCreate) {
-      return (
-        <TableHeader />
-      );
+      return tableHeader;
     }
     return (
       <Box
@@ -602,7 +603,7 @@ export const CrudPage = <
           gap: theme.spacing(1),
         }}
       >
-        <TableHeader />
+        {tableHeader}
         {userCanCreate && (
           <Button
             color={'secondary'}
@@ -618,7 +619,7 @@ export const CrudPage = <
         {contentActions}
       </Box>
     );
-  }, [contentActions, userCanCreate, isLoading, isCreating, onCreateItemButtonClick, createItemButtonText, t, theme]);
+  }, [contentActions, userCanCreate, theme, config.applicationName, title, isLoading, isCreating, onCreateItemButtonClick, createItemButtonText, t]);
 
   const normalizedTitle = useMemo<string>(() => {
     if (Array.isArray(title)) {
@@ -654,13 +655,13 @@ export const CrudPage = <
             error={error}
             isLoading={isLoading}
           >
-            <TableSidebarMenu
+            {/* <TableSidebarMenu
               downloadAsFileName={`${StringUtil.createSlug(config.applicationName)}-${StringUtil.createSlug(Array.isArray(title) ? title.join('-') : title)}`}
-            />
+            /> */}
             <Box
               sx={{
                 height: '100%',
-                paddingLeft: theme.spacing(config.layout.SIDEBAR_MENU_WIDTH + 1),
+                // paddingLeft: theme.spacing(config.layout.SIDEBAR_MENU_WIDTH + 1),
                 width: '100%',
               }}
             >

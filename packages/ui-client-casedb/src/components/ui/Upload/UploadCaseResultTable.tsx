@@ -39,6 +39,8 @@ import {
 import { TABLE_COLUMN_FROZEN } from '@gen-epix/ui-client-common/models/table.models';
 import { TableUtil } from '@gen-epix/ui-client-common/utils/TableUtil';
 import { useInitializeTableStore } from '@gen-epix/ui-client-common/hooks/useInitializeTableStore';
+import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
+import { StringUtil } from '@gen-epix/ui-core/utils/StringUtil';
 
 import { CaseUtil } from '../../../utils/CaseUtil';
 import type { CaseContentFormDialogRefMethods } from '../CaseContentFormDialog';
@@ -60,6 +62,7 @@ export type UploadCaseResultTableProps = {
 
 export const UploadCaseResultTable = ({ caseRightsColMap, caseUploadResults, completeCaseType, getOriginalCellValue, onCaseContentEditSubmit, onColContentEditSubmit, tableStore }: UploadCaseResultTableProps) => {
   const theme = useTheme();
+  const config = useConfig();
   const { t } = useTranslation();
   const caseFormDialogRef = useRef<CaseContentFormDialogRefMethods>(null);
   const uploadEditColumnValuesDialogRef = useRef<UploadEditColumnValuesDialogRefMethods>(null);
@@ -447,12 +450,8 @@ export const UploadCaseResultTable = ({ caseRightsColMap, caseUploadResults, com
     <>
       <Box>
         <TableMenu
-          ContainerProps={{
-            sx: {
-              display: 'inline-block',
-              float: 'right',
-            },
-          }}
+          downloadAsFileName={`${StringUtil.createSlug(config.applicationName)}-${t('upload')}`}
+          selectable
         />
       </Box>
       <Table

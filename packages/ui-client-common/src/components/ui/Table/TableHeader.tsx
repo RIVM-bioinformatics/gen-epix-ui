@@ -6,13 +6,14 @@ import { TableCaption } from './TableCaption';
 
 
 export type TableHeaderProps = {
+  readonly downloadAsFileName?: string;
   readonly header?: string;
   readonly headerComponent?: TypographyProps['component'];
   readonly headerVariant?: TypographyProps['variant'];
   readonly showTableMenu?: boolean;
 };
 
-export const TableHeader = ({ header, headerComponent = 'h3', headerVariant = 'h5', showTableMenu = true }: TableHeaderProps) => {
+export const TableHeader = ({ downloadAsFileName, header, headerComponent = 'h3', headerVariant = 'h5', showTableMenu = true }: TableHeaderProps) => {
   return (
     <Box
       sx={{
@@ -32,7 +33,7 @@ export const TableHeader = ({ header, headerComponent = 'h3', headerVariant = 'h
       )}
       {showTableMenu && (
         <Box>
-          <TableMenu />
+          <TableMenu downloadAsFileName={downloadAsFileName} />
         </Box>
       )}
     </Box>

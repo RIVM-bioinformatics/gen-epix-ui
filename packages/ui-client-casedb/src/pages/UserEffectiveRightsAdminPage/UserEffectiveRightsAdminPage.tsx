@@ -291,7 +291,9 @@ export const UserEffectiveRightsAdminPage = () => {
   return (
     <TableStoreContextProvider store={tableStore}>
       <PageContainer
-        contentActions={(<TableMenu />)}
+        contentActions={(
+          <TableMenu downloadAsFileName={`${StringUtil.createSlug(config.applicationName)}-${t('user-effective-rights')}`} />
+        )}
         contentHeader={(
           <TableCaption
             caption={user ? t('{{userName}} effective rights', { userName: UserUtil.getUserDisplayValue(user, t) }) : t`⌛ Loading...`}

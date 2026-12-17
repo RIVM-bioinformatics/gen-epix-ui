@@ -39,6 +39,7 @@ import { Warning } from '../Warning';
 import { UserProfileStoreContext } from '../../../stores/userProfileStore/userProfileStoreContext';
 
 import { DashboardZoneContext } from './DashboardZoneContext';
+import { useDashboardTheme } from './useDashboardTheme';
 
 
 export type DashboardWidgetProps = PropsWithChildren<{
@@ -59,6 +60,7 @@ const StyledDivider = styled(Divider)(({ theme }) => ({
 
 export const DashboardWidget = ({ children, expandDisabled, isLoading, menu, title, warningMessage, widgetName }: DashboardWidgetProps) => {
   const theme = useTheme();
+  const dashboardTheme = useDashboardTheme();
   const { t } = useTranslation();
   const config = useConfig<CaseDbConfig>();
 
@@ -166,10 +168,10 @@ export const DashboardWidget = ({ children, expandDisabled, isLoading, menu, tit
     <Box
       {...TestIdUtil.createAttributes('DashboardWidget', { 'widget-name': widgetName })}
       sx={{
-        border: '1px solid #E7EDF1',
-        borderRadius: 1,
+        background: dashboardTheme.widget.background,
+        border: dashboardTheme.widget.border,
+        borderRadius: dashboardTheme.widget.borderRadius,
         height: '100%',
-
       }}
     >
 
@@ -177,7 +179,7 @@ export const DashboardWidget = ({ children, expandDisabled, isLoading, menu, tit
       <Box
         sx={{
           alignItems: 'center',
-          borderBottom: '1px solid #E7EDF1',
+          borderBottom: dashboardTheme.widget.border,
           display: 'flex',
           height: theme.spacing(4),
           justifyContent: 'space-between',

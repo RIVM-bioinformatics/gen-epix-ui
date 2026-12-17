@@ -3,6 +3,8 @@ import {
   Alert,
   AlertTitle,
   Box,
+  Button,
+  Typography,
   useTheme,
 } from '@mui/material';
 import {
@@ -66,6 +68,7 @@ import {
   DashboardDownloadSidebarItemIcon,
 } from './DashboardDownloadSidebarItem';
 import { DashboardSearch } from './DashboardSearch';
+import { DashboardWidget } from './DashboardWidget';
 
 type DashboardProps = {
   readonly caseSet?: CaseDbCaseSet;
@@ -197,7 +200,7 @@ export const DashboardContent = ({ caseSet }: DashboardProps) => {
   return (
     <>
       {/* Sidebar */}
-      <SidebarMenu>
+      {/* <SidebarMenu>
         <SidebarMenuItem
           badgeColor={'secondary'}
           badgeContent={activeFiltersCount}
@@ -253,18 +256,86 @@ export const DashboardContent = ({ caseSet }: DashboardProps) => {
           onClose={onDashboardDownloadSidebarClose}
           open={isDownloadSidebarOpen}
         />
-      </SidebarMenu>
+      </SidebarMenu> */}
       {/* Content */}
       <Box
         sx={{
           display: 'grid',
-          gridTemplateRows: `${shouldShowMaxResultsExceededAlert ? 'max-content ' : ''}max-content auto`,
+          gridTemplateRows: `max-content ${shouldShowMaxResultsExceededAlert ? 'max-content ' : ''}max-content auto`,
           height: '100%',
           paddingBottom: theme.spacing(1),
           // paddingLeft: theme.spacing(config.layout.SIDEBAR_MENU_WIDTH + 1),
           width: '100%',
         }}
       >
+        <Box
+          sx={{
+            marginY: theme.spacing(0.5),
+          }}
+        >
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'space-between',
+            }}
+          >
+            <Box>
+              <Typography
+                sx={{
+                  color: theme.palette.text.secondary,
+                  textTransform: 'uppercase',
+                }}
+                variant={'body1'}
+              >
+                {caseSet ? t`Event analysis` : t`Case analysis`}
+              </Typography>
+              <Typography
+                sx={{
+                  fontSize: '1.5rem',
+                }}
+                variant={'h1'}
+              >
+                {caseSet ? `${caseSet.name} (${completeCaseType.name})` : completeCaseType.name}
+              </Typography>
+            </Box>
+            <Box
+              sx={{
+                display: 'flex',
+                gap: theme.spacing(1),
+                justifyContent: 'space-between',
+              }}
+            >
+              <DashboardSearch />
+              <Button
+                size={'small'}
+                sx={{
+                  height: theme.spacing(4),
+                }}
+                variant={'outlined'}
+              >
+                {t`Export`}
+              </Button>
+              <Button
+                size={'small'}
+                sx={{
+                  height: theme.spacing(4),
+                }}
+                variant={'outlined'}
+              >
+                {t`Settings`}
+              </Button>
+              <Button
+                size={'small'}
+                sx={{
+                  height: theme.spacing(4),
+                }}
+                variant={'outlined'}
+              >
+                {t`Information`}
+              </Button>
+            </Box>
+          </Box>
+        </Box>
         {shouldShowMaxResultsExceededAlert && (
           <Box
             sx={{
@@ -289,17 +360,15 @@ export const DashboardContent = ({ caseSet }: DashboardProps) => {
           sx={{
             display: 'flex',
             justifyContent: 'space-between',
+            // marginY: theme.spacing(0.5),
           }}
         >
           <Grouping />
-          <DashboardSearch />
         </Box>
-        <Box>
-          <DashboardLayoutRenderer
-            disabled={isFilterSidebarOpen || isSettingsSidebarOpen}
-            ref={dashboardLayoutRendererRef}
-          />
-        </Box>
+        <DashboardLayoutRenderer
+          disabled={isFilterSidebarOpen || isSettingsSidebarOpen}
+          ref={dashboardLayoutRendererRef}
+        />
       </Box>
       <EpiContactDetailsDialog ref={contactDetailsDialogRef} />
       <FindSimilarCasesDialog ref={findSimilarCasesDialogRef} />

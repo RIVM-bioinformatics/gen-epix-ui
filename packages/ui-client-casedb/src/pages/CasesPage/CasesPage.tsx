@@ -299,7 +299,9 @@ export const CasesPage = () => {
   return (
     <TableStoreContextProvider store={tableStore}>
       <PageContainer
-        contentActions={(<TableMenu />)}
+        contentActions={(
+          <TableMenu downloadAsFileName={`${StringUtil.createSlug(config.applicationName)}-${t('cases')}`} />
+        )}
         contentHeader={(
           <TableCaption
             caption={t`Cases`}

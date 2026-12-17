@@ -299,8 +299,8 @@ export const DashboardSearch = () => {
       sx={{
         height: theme.spacing(4),
         maxWidth: theme.spacing(60),
-        overflow: 'hidden',
-        width: 'calc(100% / 2)',
+        // overflow: 'hidden',
+        // width: 'calc(100% / 2)',
       }}
       {...TestIdUtil.createAttributes('DashboardSearch')}
     >
