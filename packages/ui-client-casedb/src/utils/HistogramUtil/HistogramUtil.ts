@@ -25,6 +25,7 @@ export type GetChartOptionsParams = {
   colors: string[];
   conceptsA: CaseDbConcept[];
   conceptsB: CaseDbConcept[];
+  maxYAxisIntervalCount?: number;
   series: SeriesItem[];
   t: TFunction<'translation', undefined>;
   theme: Theme;
@@ -114,10 +115,18 @@ export class HistogramUtil {
     colors,
     conceptsA,
     conceptsB,
+    maxYAxisIntervalCount = 5,
     series,
     t,
     theme,
   }: GetChartOptionsParams): EChartsOption {
+    const maxCount = series.reduce<number>((max, item) => item.data.reduce<number>(
+      (seriesMax, value) => typeof value === 'number' ? Math.max(seriesMax, value) : seriesMax,
+      max,
+    ), 0);
+    const yAxisInterval = Math.max(1, Math.ceil(maxCount / maxYAxisIntervalCount));
+    const yAxisMax = Math.max(yAxisInterval, Math.ceil(maxCount / yAxisInterval) * yAxisInterval);
+
     return {
       color: colors,
       grid: {
@@ -185,6 +194,9 @@ export class HistogramUtil {
       ],
       yAxis: [
         {
+          interval: yAxisInterval,
+          max: yAxisMax,
+          min: 0,
           minInterval: 1,
           type: 'value',
         },

@@ -16,9 +16,11 @@ import type {
   SetStateAction,
 } from 'react';
 import { useTheme } from '@mui/material';
+import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
 
 import { EpiCurveUtil } from '../../../utils/EpiCurveUtil';
 import type { EpiCurveChartItem } from '../../../utils/EpiCurveUtil';
+import type { CaseDbConfig } from '../../../models/config.models';
 import type { Stratification } from '../../../models/stratification.models';
 import { DashboardContext } from '../Dashboard/context/DashboardContext';
 import { DASHBOARD_COMPONENT_NAME } from '../../../constants/dashboard.constants';
@@ -46,6 +48,7 @@ export const EpiCurveBarChart = ({
   stratification,
   xAxisIntervals,
 }: EpiCurveBarChartProps) => {
+  const config = useConfig<CaseDbConfig>();
   const theme = useTheme();
   const chartInstanceRef = useRef<EChartsType | null>(null);
   const dashboardContext = use(DashboardContext);
@@ -75,7 +78,7 @@ export const EpiCurveBarChart = ({
   }, [onChartReady]);
 
   const option = useMemo(() => ({
-    ...EpiCurveUtil.getChartAxisOptions(xAxisIntervals, getXAxisLabel, seriesData.max),
+    ...EpiCurveUtil.getChartAxisOptions(xAxisIntervals, getXAxisLabel, seriesData.max, config.epiCurve.MAX_Y_AXIS_INTERVAL_COUNT),
     series: seriesData.series,
     tooltip: {
       formatter: (params) => {
@@ -91,7 +94,7 @@ export const EpiCurveBarChart = ({
       trigger: 'item',
       triggerOn: 'mousemove',
     },
-  } satisfies EChartsOption), [stratification, seriesData.series, seriesData.max, xAxisIntervals, getXAxisLabel]);
+  } satisfies EChartsOption), [config.epiCurve.MAX_Y_AXIS_INTERVAL_COUNT, stratification, seriesData.series, seriesData.max, xAxisIntervals, getXAxisLabel]);
 
   const onEvents = useMemo<EChartsReactProps['onEvents']>(() => {
     const getCaseIdsFromEvent = (event: unknown): string[] => {

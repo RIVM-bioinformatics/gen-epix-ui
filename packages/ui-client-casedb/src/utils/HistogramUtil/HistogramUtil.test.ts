@@ -619,6 +619,26 @@ describe('HistogramUtil', () => {
       expect(opts.color).toEqual(['#ff0000']);
     });
 
+    it.each([
+      { expectedInterval: 1, expectedMax: 3, maxCount: 3, maxIntervalCount: 5 },
+      { expectedInterval: 2, expectedMax: 8, maxCount: 7, maxIntervalCount: 5 },
+      { expectedInterval: 30, expectedMax: 150, maxCount: 148, maxIntervalCount: 5 },
+      { expectedInterval: 3, expectedMax: 9, maxCount: 9, maxIntervalCount: 3 },
+    ])('sets an evenly spaced y-axis for $maxCount cases with at most $maxIntervalCount intervals', ({ expectedInterval, expectedMax, maxCount, maxIntervalCount }) => {
+      const options = HistogramUtil.getChartOptions({
+        ...baseParams,
+        maxYAxisIntervalCount: maxIntervalCount,
+        series: [{ ...series[0], data: [maxCount] }],
+      });
+      const yAxis = (options.yAxis as Array<{ interval: number; max: number; min: number }>)[0];
+
+      expect(yAxis).toMatchObject({
+        interval: expectedInterval,
+        max: expectedMax,
+        min: 0,
+      });
+    });
+
     it('sets title.text to aCol.label', () => {
       const opts = HistogramUtil.getChartOptions(baseParams);
       expect((opts.title as { text: string }).text).toBe('Label A');

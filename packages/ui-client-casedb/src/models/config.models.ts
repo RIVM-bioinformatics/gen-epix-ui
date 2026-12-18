@@ -39,6 +39,12 @@ export interface CaseDbConfig extends ConfigBase {
       MAX_ALLOWED_UNIQUE_VALUES: number;
     };
   };
+  epiCurve: {
+    MAX_Y_AXIS_INTERVAL_COUNT: number;
+  };
+  histogram: {
+    MAX_Y_AXIS_INTERVAL_COUNT: number;
+  };
   lineList: {
     CASE_SET_MEMBERS_FETCH_DEBOUNCE_DELAY_MS: number;
     MAX_COLUMN_WIDTH: number;

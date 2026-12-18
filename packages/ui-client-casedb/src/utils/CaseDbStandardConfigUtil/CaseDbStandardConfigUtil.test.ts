@@ -57,6 +57,8 @@ describe('CaseDbStandardConfigUtil.createConfig', () => {
       treeConfiguration: null,
     });
     expect(config.epi.INITIAL_NUM_VISIBLE_ATTRIBUTES_IN_CASE_SUMMARY).toBe(5);
+    expect(config.epiCurve.MAX_Y_AXIS_INTERVAL_COUNT).toBe(5);
+    expect(config.histogram.MAX_Y_AXIS_INTERVAL_COUNT).toBe(5);
     expect(config.epi.STRATIFICATION.EXTRA_GRADIENTS).toHaveLength(4);
     expect(config.lineList.TABLE_ROW_HEIGHT).toBe(24);
   });

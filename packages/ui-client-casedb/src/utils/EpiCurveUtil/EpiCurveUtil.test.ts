@@ -80,11 +80,27 @@ describe('EpiCurveUtil', () => {
           type: 'category',
         },
         yAxis: {
+          interval: 3,
           max: 12,
           min: 0,
           minInterval: 1,
           type: 'value',
         },
+      });
+    });
+
+    it.each([
+      { expectedInterval: 1, expectedMax: 1, max: 0, maxIntervalCount: 5 },
+      { expectedInterval: 2, expectedMax: 8, max: 7, maxIntervalCount: 5 },
+      { expectedInterval: 2, expectedMax: 10, max: 9, maxIntervalCount: 5 },
+      { expectedInterval: 3, expectedMax: 12, max: 12, maxIntervalCount: 5 },
+      { expectedInterval: 30, expectedMax: 150, max: 148, maxIntervalCount: 5 },
+      { expectedInterval: 3, expectedMax: 9, max: 9, maxIntervalCount: 3 },
+    ])('rounds a maximum of $max up to at most $maxIntervalCount evenly spaced intervals', ({ expectedInterval, expectedMax, max, maxIntervalCount }) => {
+      expect(EpiCurveUtil.getChartAxisOptions([], () => '', max, maxIntervalCount).yAxis).toMatchObject({
+        interval: expectedInterval,
+        max: expectedMax,
+        min: 0,
       });
     });
   });

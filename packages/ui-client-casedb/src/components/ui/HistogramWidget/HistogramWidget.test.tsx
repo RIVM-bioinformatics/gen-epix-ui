@@ -167,6 +167,7 @@ const createDashboardContextValue = (highlight: DashboardContextValue['highlight
 type RenderHistogramWidgetOptions = {
   cases?: CaseDbCase[];
   completeCaseType?: CaseDbCompleteCaseType;
+  maxYAxisIntervalCount?: number;
   storedWidgetData?: { colAId?: string; colBId?: string };
 };
 
@@ -175,6 +176,7 @@ let activeDashboardStore: ReturnType<typeof createDashboardStore> | undefined;
 const renderHistogramWidget = async ({
   cases = CASES,
   completeCaseType = createHistogramCompleteCaseType(),
+  maxYAxisIntervalCount = 5,
   storedWidgetData,
 }: RenderHistogramWidgetOptions = {}) => {
   const config = DependencyContainerUtil.resolveConfig<CaseDbConfig>();
@@ -210,6 +212,11 @@ const renderHistogramWidget = async ({
         </DashboardContext>
       </DashboardStoreContext>
     </UserProfileStoreContext>,
+    {
+      configure: configuredConfig => {
+        configuredConfig.histogram.MAX_Y_AXIS_INTERVAL_COUNT = maxYAxisIntervalCount;
+      },
+    },
   );
   return { dashboardContext, dashboardStore, screen };
 };
@@ -264,6 +271,18 @@ describe('HistogramWidget', () => {
       });
     });
     await getHistogramChart();
+  });
+
+  it('uses the configured number of y-axis intervals', async () => {
+    await renderHistogramWidget({ maxYAxisIntervalCount: 2 });
+    const chart = await getHistogramChart();
+    const chartOptions = chart.getOption() as { yAxis: Array<{ interval: number; max: number; min: number }> };
+
+    expect(chartOptions.yAxis[0]).toMatchObject({
+      interval: 1,
+      max: 1,
+      min: 0,
+    });
   });
 
   it('falls back to the default axis columns when the stored column ids no longer exist', async () => {

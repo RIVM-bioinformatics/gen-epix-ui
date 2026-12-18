@@ -346,6 +346,9 @@ export class CaseDbStandardConfigUtil {
           MAX_ALLOWED_UNIQUE_VALUES: 50,
         },
       },
+      epiCurve: {
+        MAX_Y_AXIS_INTERVAL_COUNT: 5,
+      },
       getAPIBaseUrl: () => {
         const { location: { href } } = container.resolve(WindowService).window.document;
         const { hostname, origin } = new URL(href);
@@ -369,6 +372,9 @@ export class CaseDbStandardConfigUtil {
             break;
         }
         return environment;
+      },
+      histogram: {
+        MAX_Y_AXIS_INTERVAL_COUNT: 5,
       },
       lineList: {
         CASE_SET_MEMBERS_FETCH_DEBOUNCE_DELAY_MS: 1000,

@@ -66,6 +66,12 @@ const createItems = (): EpiCurveChartItem[] => [
   { date: DAY_3, row: createDashboardCase({ id: 'case-4' }), value: 1 },
 ];
 
+const createItemsWithCount = (count: number): EpiCurveChartItem[] => Array.from({ length: count }, (_, index) => ({
+  date: DAY_1,
+  row: createDashboardCase({ id: `case-${index}` }),
+  value: 1,
+}));
+
 const createStratification = (legendaItems: Stratification['legendaItems'] = [
   {
     caseIds: ['case-2', 'case-3'],
@@ -92,6 +98,7 @@ const createStratification = (legendaItems: Stratification['legendaItems'] = [
 const renderChartTree = async ({
   highlightSubject,
   items,
+  maxYAxisIntervalCount = 5,
   onCaseIdsChange,
   onChartReady,
   onPointMouseUp,
@@ -99,6 +106,7 @@ const renderChartTree = async ({
 }: {
   highlightSubject: Subject<Highlighting>;
   items: EpiCurveChartItem[];
+  maxYAxisIntervalCount?: number;
   onCaseIdsChange?: (caseIds: string[]) => void;
   onChartReady?: (chart: EChartsType) => void;
   onPointMouseUp?: (payload: PointMouseUpPayload) => void;
@@ -135,16 +143,23 @@ const renderChartTree = async ({
         />
       </div>
     </DashboardContext>,
+    {
+      configure: config => {
+        config.epiCurve.MAX_Y_AXIS_INTERVAL_COUNT = maxYAxisIntervalCount;
+      },
+    },
   );
 };
 
 const renderBarChart = async ({
   items = createItems(),
+  maxYAxisIntervalCount,
   onCaseIdsChange,
   onPointMouseUp,
   stratification,
 }: {
   items?: EpiCurveChartItem[];
+  maxYAxisIntervalCount?: number;
   onCaseIdsChange?: (caseIds: string[]) => void;
   onPointMouseUp?: (payload: PointMouseUpPayload) => void;
   stratification?: Stratification;
@@ -159,6 +174,7 @@ const renderBarChart = async ({
   const screen = await renderChartTree({
     highlightSubject,
     items,
+    maxYAxisIntervalCount,
     onCaseIdsChange,
     onChartReady: resolveChart,
     onPointMouseUp,
@@ -188,6 +204,25 @@ const collectHighlightBatches = (chart: EChartsType) => {
 };
 
 describe('EpiCurveBarChart', () => {
+  it.each([
+    { caseCount: 7, expectedInterval: 2, expectedMax: 8, maxIntervalCount: 5 },
+    { caseCount: 9, expectedInterval: 2, expectedMax: 10, maxIntervalCount: 5 },
+    { caseCount: 148, expectedInterval: 30, expectedMax: 150, maxIntervalCount: 5 },
+    { caseCount: 9, expectedInterval: 3, expectedMax: 9, maxIntervalCount: 3 },
+  ])('uses evenly spaced y-axis ticks covering $caseCount cases with at most $maxIntervalCount intervals', async ({ caseCount, expectedInterval, expectedMax, maxIntervalCount }) => {
+    const { chart } = await renderBarChart({
+      items: createItemsWithCount(caseCount),
+      maxYAxisIntervalCount: maxIntervalCount,
+    });
+    const yAxisOptions = chart.getOption() as { yAxis: Array<{ interval: number; max: number; min: number }> };
+
+    expect(yAxisOptions.yAxis[0]).toMatchObject({
+      interval: expectedInterval,
+      max: expectedMax,
+      min: 0,
+    });
+  });
+
   it('shows a count tooltip for a bar when not stratified', async () => {
     const { chart, screen } = await renderBarChart();
 

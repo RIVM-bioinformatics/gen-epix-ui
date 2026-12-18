@@ -57,6 +57,7 @@ import {
   HistogramUtil,
 } from '../../../utils/HistogramUtil';
 import { DashboardContext } from '../Dashboard/context/DashboardContext';
+import type { CaseDbConfig } from '../../../models/config.models';
 
 registerECharts([TooltipComponent, BarChart, LegendComponent, CanvasRenderer]);
 
@@ -69,7 +70,7 @@ const echartsCore = {
 export const HistogramWidget = () => {
   const { t } = useTranslation();
   const theme = useTheme();
-  const config = useConfig();
+  const config = useConfig<CaseDbConfig>();
   const [chartRef, setChartRef] = useState<EChartsReact>();
   const chartInstanceRef = useRef<EChartsType | null>(null);
   const echartsOpts = useMemo(() => ({
@@ -198,11 +199,12 @@ export const HistogramWidget = () => {
       colors,
       conceptsA,
       conceptsB,
+      maxYAxisIntervalCount: config.histogram.MAX_Y_AXIS_INTERVAL_COUNT,
       series,
       t,
       theme,
     });
-  }, [shouldShowGraph, colors, theme, conceptsB, series, conceptsA, aCol, bCol, t]);
+  }, [shouldShowGraph, colors, theme, conceptsB, series, conceptsA, aCol, bCol, t, config.histogram.MAX_Y_AXIS_INTERVAL_COUNT]);
 
   const axisMenus = useMemo<null | ReactElement>(() => {
     if (!defaultCols?.newColA || !defaultCols?.newColB) {

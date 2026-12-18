@@ -325,7 +325,11 @@ export class EpiCurveUtil {
     xAxisIntervals: Date[],
     getXAxisLabel: (value: Date) => string,
     max: number,
+    maxYAxisIntervalCount = 5,
   ): Pick<EChartsOption, 'grid' | 'xAxis' | 'yAxis'> {
+    const yAxisInterval = Math.max(1, Math.ceil(max / maxYAxisIntervalCount));
+    const yAxisMax = Math.max(yAxisInterval, Math.ceil(max / yAxisInterval) * yAxisInterval);
+
     return {
       grid: {
         bottom: 64,
@@ -346,7 +350,8 @@ export class EpiCurveUtil {
         type: 'category',
       },
       yAxis: {
-        max,
+        interval: yAxisInterval,
+        max: yAxisMax,
         min: 0,
         minInterval: 1,
         type: 'value',
