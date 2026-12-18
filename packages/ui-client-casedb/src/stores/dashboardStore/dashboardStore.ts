@@ -54,6 +54,7 @@ import { CASEDB_QUERY_KEY } from '../../constants/query.constants';
 import { SelectionFilter } from '../../classes/filters/SelectionFilter';
 import { TreeFilter } from '../../classes/filters/TreeFilter';
 import { StratificationUtil } from '../../utils/StratificationUtil';
+import { TreeWidgetUtil } from '../../utils/TreeWidgetUtil';
 import { DASHBOARD_COMPONENT_NAME } from '../../constants/dashboard.constants';
 
 export interface CreateDashboardStoreInitialStateKwArgs extends CreateTableStoreInitialStateKwArgs<CaseDbCase, CaseDbCompleteCaseType> {
@@ -158,6 +159,41 @@ const createDashboardStoreInitialState = (kwArgs: CreateDashboardStoreInitialSta
 
 export const createDashboardStore = (kwArgs: CreateDashboardStoreKwArgs) => {
   const { caseSetId, completeCaseType, config, ...createTableStoreKwArgs } = kwArgs;
+  const tableStorePersistConfiguration = createTableStorePersistConfiguration<CaseDbCase, CaseDbCompleteCaseType, DashboardStore>(kwArgs.storageNamePostFix, kwArgs.storageVersion, (state) => {
+    return {
+      numVisibleAttributesInSummary: state.numVisibleAttributesInSummary,
+      sortByField: undefined,
+      sortDirection: undefined,
+      widgetDataPersistable: state.widgetDataPersistable,
+    };
+  });
+  const partializeTableStoreState = tableStorePersistConfiguration.partialize;
+  const mergeTableStoreState = tableStorePersistConfiguration.merge;
+  const dashboardStorePersistConfiguration = {
+    ...tableStorePersistConfiguration,
+    merge: (persistedState: unknown, currentState: DashboardStore): DashboardStore => {
+      const mergedState = mergeTableStoreState(persistedState, currentState);
+      const widgetDataPersistable = produce(mergedState.widgetDataPersistable, (draft) => {
+        if (!draft[DASHBOARD_COMPONENT_NAME.TREE]) {
+          draft[DASHBOARD_COMPONENT_NAME.TREE] = currentState.widgetDataPersistable[DASHBOARD_COMPONENT_NAME.TREE];
+        }
+
+        const treeWidgetData = draft[DASHBOARD_COMPONENT_NAME.TREE];
+        treeWidgetData.treeConfiguration = TreeWidgetUtil.resolveTreeConfiguration(treeWidgetData.treeConfiguration, completeCaseType);
+      });
+
+      return { ...mergedState, widgetDataPersistable };
+    },
+    partialize: (state: DashboardStore): DashboardStore => {
+      const partializedState = partializeTableStoreState(state);
+      const widgetDataPersistable = produce(partializedState.widgetDataPersistable, (draft) => {
+        const treeWidgetData = draft[DASHBOARD_COMPONENT_NAME.TREE];
+        treeWidgetData.treeConfiguration = TreeWidgetUtil.treeConfigurationReplacer('treeConfiguration', treeWidgetData.treeConfiguration);
+      });
+
+      return { ...partializedState, widgetDataPersistable };
+    },
+  };
 
   const dashboardStore = createStore<DashboardStore>()(
     persist(
@@ -537,14 +573,7 @@ export const createDashboardStore = (kwArgs: CreateDashboardStoreKwArgs) => {
           },
         };
       },
-      createTableStorePersistConfiguration<CaseDbCase, CaseDbCompleteCaseType, DashboardStore>(kwArgs.storageNamePostFix, kwArgs.storageVersion, (state) => {
-        return {
-          numVisibleAttributesInSummary: state.numVisibleAttributesInSummary,
-          sortByField: undefined,
-          sortDirection: undefined,
-          widgetDataPersistable: state.widgetDataPersistable,
-        };
-      }),
+      dashboardStorePersistConfiguration,
     ),
   );
   dashboardStore.getState().setFilters(FilterUtil.createFilters(completeCaseType), FilterUtil.createFilterDimensions(completeCaseType), [SELECTION_FILTER_GROUP, TREE_FILTER_GROUP]);

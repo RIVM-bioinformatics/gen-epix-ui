@@ -592,6 +592,10 @@ export const TreeWidget = () => {
               treeConfiguration: treeConfigurationConfig,
             });
             setTreeConfiguration(treeConfigurationConfig);
+            dashboardContext.linkedScrollSubject.next({
+              origin: treeCanvas ?? document.body,
+              position: 0,
+            });
           };
           // eslint-disable-next-line @typescript-eslint/no-floating-promises
           perform();
@@ -614,7 +618,7 @@ export const TreeWidget = () => {
     };
 
     return menu;
-  }, [treeConfigurations, treeConfiguration, t, removeTreeFilter, updateWidgetDataPersistable, stratification?.mode, stratify]);
+  }, [treeConfigurations, treeConfiguration, t, removeTreeFilter, updateWidgetDataPersistable, dashboardContext, stratification?.mode, stratify, treeCanvas]);
 
   const menu: MenuItemData[] = [
     ...(typeof dataMenu === 'string' ? [] : [{ ...dataMenu, divider: true }]),

@@ -506,14 +506,18 @@ describe('TreeWidget', () => {
   });
 
   it('switches the tree configuration through the data menu', async () => {
-    const { screen } = await renderTreeWidget();
+    const { dashboardContext, screen } = await renderTreeWidget();
 
     await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
     await expect.element(screen.getByRole('heading', { name: 'Tree' })).toBeInTheDocument();
+    const linkedScrollListener = vi.fn<(value: LinkedScrollSubjectValue) => void>();
+    const unsubscribeLinkedScroll = dashboardContext.linkedScrollSubject.subscribe(linkedScrollListener);
     await userEvent.click(screen.getByRole('button', { name: SNP_CONFIGURATION_LABEL }).element());
     await userEvent.click(screen.getByRole('menuitem', { name: MLVA_CONFIGURATION_LABEL }).element());
 
     await expect.element(screen.getByRole('figure', { name: MLVA_TREE_FIGURE_NAME })).toBeInTheDocument();
+    expect(linkedScrollListener.mock.calls.some(([value]) => value.position === 0 && value.origin instanceof HTMLElement)).toBe(true);
+    unsubscribeLinkedScroll();
     expect(requestBodies.at(-1)).toEqual(expect.objectContaining({
       genetic_distance_col_id: MLVA_COL_ID,
       tree_algorithm_code: 'UPGMA',

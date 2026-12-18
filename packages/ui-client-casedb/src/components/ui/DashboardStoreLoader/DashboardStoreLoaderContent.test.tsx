@@ -63,18 +63,23 @@ const DashboardStoreContentProbe = () => {
   );
 };
 
-const renderDashboardStoreLoaderContent = async (caseSet?: CaseDbCaseSet) => {
-  return renderComponent(
-    <DashboardStoreLoaderContent
-      caseSet={caseSet}
-      completeCaseType={createDashboardCompleteCaseType()}
-    >
-      <div {...TestIdUtil.createAttributes(CHILD_TEST_ID)}>
-        <DashboardStoreContentProbe />
-      </div>
-    </DashboardStoreLoaderContent>,
-  );
-};
+const createDashboardStoreLoaderContentElement = (
+  caseSet?: CaseDbCaseSet,
+  completeCaseType = createDashboardCompleteCaseType(),
+) => (
+  <DashboardStoreLoaderContent
+    caseSet={caseSet}
+    completeCaseType={completeCaseType}
+  >
+    <div {...TestIdUtil.createAttributes(CHILD_TEST_ID)}>
+      <DashboardStoreContentProbe />
+    </div>
+  </DashboardStoreLoaderContent>
+);
+
+const renderDashboardStoreLoaderContent = async (caseSet?: CaseDbCaseSet) => await renderComponent(
+  createDashboardStoreLoaderContentElement(caseSet),
+);
 
 describe('DashboardStoreLoaderContent', () => {
   beforeEach(() => {
@@ -105,6 +110,17 @@ describe('DashboardStoreLoaderContent', () => {
     const screen = await renderDashboardStoreLoaderContent();
 
     await expect.element(screen.getByTestId(COLUMN_DIMENSIONS_TEST_ID)).toHaveTextContent(`dim-other|other|${COMPLETE_CASE_TYPE_TEXT_COL_ID};${DASHBOARD_GEO_DIM_ID}|geo|${DASHBOARD_GEO_COL_ID}`);
+  });
+
+  it('updates the store column dimensions when the complete case type changes', async () => {
+    const screen = await renderDashboardStoreLoaderContent();
+    const completeCaseType = createDashboardCompleteCaseType({
+      ordered_dim_ids: ['dim-other'],
+    });
+
+    await screen.rerender(createDashboardStoreLoaderContentElement(undefined, completeCaseType));
+
+    await expect.element(screen.getByTestId(COLUMN_DIMENSIONS_TEST_ID)).toHaveTextContent(`dim-other|other|${COMPLETE_CASE_TYPE_TEXT_COL_ID}`);
   });
 
   it('identifies rows of the store by their id', async () => {

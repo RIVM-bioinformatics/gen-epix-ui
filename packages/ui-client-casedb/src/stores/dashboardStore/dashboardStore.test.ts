@@ -8,6 +8,7 @@ import {
 import { container } from 'tsyringe';
 import {
   CaseDbCaseApi,
+  CaseDbColType,
   CaseDbSeqDistanceType,
   CaseDbTreeAlgorithmType,
 } from '@gen-epix/api-casedb';
@@ -35,6 +36,8 @@ import { StratificationUtil } from '../../utils/StratificationUtil';
 import { CASEDB_QUERY_KEY } from '../../constants/query.constants';
 import { DASHBOARD_COMPONENT_NAME } from '../../constants/dashboard.constants';
 import { CaseDbStandardConfigUtil } from '../../utils/CaseDbStandardConfigUtil';
+import { DataService } from '../../classes/services/DataService';
+import { TreeWidgetUtil } from '../../utils/TreeWidgetUtil';
 import { createCaseDbDemoTheme } from '../../theme/demoTheme';
 import type { CaseDbConfig } from '../../models/config.models';
 import {
@@ -42,7 +45,10 @@ import {
   TREE_FILTER_GROUP,
 } from '../../utils/CaseTypeUtil';
 import type { FindSimilarCasesResult } from '../../models/case-db.models';
-import type { TreeConfiguration } from '../../models/dashboard.models';
+import type {
+  TreeConfiguration,
+  TreeWidgetDataPersistable,
+} from '../../models/dashboard.models';
 import type {
   StratifiableColumn,
   Stratification,
@@ -120,6 +126,84 @@ const createTreeConfiguration = (isUltrametric = false): TreeConfiguration => ({
   treeAlgorithm: { code: 'NJ', is_ultrametric: isUltrametric } as unknown as CaseDbTreeAlgorithm,
 });
 
+const createTreeConfigurationCaseType = (label: string) => {
+  const colId = 'tree-col';
+  const refColId = 'tree-ref-col';
+  const protocolId = 'tree-protocol';
+  const treeAlgorithmId = 'tree-algorithm';
+  const geneticDistanceProtocol: CaseDbGeneticDistanceProtocol = {
+    id: protocolId,
+    min_scale_unit: 1,
+    name: `${label} protocol`,
+    seqdb_is_integer_distance: true,
+    seqdb_max_stored_distance: 10,
+    seqdb_seq_distance_protocol_id: 'seqdb-protocol',
+    seqdb_seq_distance_type: CaseDbSeqDistanceType.SNP_HAMMING,
+  };
+  const refCol: CaseDbRefCol = {
+    code: refColId,
+    col_type: CaseDbColType.GENETIC_DISTANCE,
+    genetic_distance_protocol_id: protocolId,
+    id: refColId,
+    ref_dim_id: 'reference-dimension',
+  };
+  const treeAlgorithm: CaseDbTreeAlgorithm = {
+    code: CaseDbTreeAlgorithmType.NJ,
+    id: treeAlgorithmId,
+    is_ultrametric: false,
+    name: `${label} algorithm`,
+    seqdb_tree_algorithm_id: 'seqdb-algorithm',
+    tree_algorithm_class_id: 'tree-algorithm-class',
+  };
+  const col: CaseDbCol = {
+    ...createColumn(),
+    id: colId,
+    label: `${label} column`,
+    ref_col_id: refColId,
+    tree_algorithm_codes: [treeAlgorithm.code],
+  };
+
+  return {
+    completeCaseType: {
+      ...completeCaseType,
+      cols: { [colId]: col },
+      genetic_distance_protocols: { [protocolId]: geneticDistanceProtocol },
+      ref_cols: { [refColId]: refCol },
+      tree_algorithms: { [treeAlgorithm.code]: treeAlgorithm },
+    },
+    treeAlgorithm,
+  };
+};
+
+type PersistedTreeConfigurationIds = {
+  colId: string;
+  geneticDistanceProtocolId: string;
+  refColId: string;
+  treeAlgorithmId: string;
+};
+
+const savePersistedTreeConfiguration = (storageNamePostFix: string, treeConfiguration: unknown) => {
+  localStorage.setItem(`GENEPIX-TableStore-${storageNamePostFix}`, JSON.stringify({
+    state: {
+      widgetDataPersistable: {
+        [DASHBOARD_COMPONENT_NAME.TREE]: { treeConfiguration },
+      },
+    },
+    version: 1,
+  }));
+};
+
+const withTreeAlgorithms = <T>(treeAlgorithms: CaseDbTreeAlgorithm[], callback: () => T): T => {
+  const dataService = container.resolve(DataService);
+  const previousTreeAlgorithms = dataService.data.treeAlgorithms;
+  dataService.data.treeAlgorithms = treeAlgorithms;
+  try {
+    return callback();
+  } finally {
+    dataService.data.treeAlgorithms = previousTreeAlgorithms;
+  }
+};
+
 const createFieldStratification = (col: CaseDbCol): Stratification => ({
   caseIdColors: {},
   col,
@@ -173,7 +257,14 @@ const createDeferred = <T>(): Deferred<T> => {
 let storageSequence = 0;
 const cleanups: Array<() => void> = [];
 
-const createDashboardHarness = (caseSetId = 'case-set-1') => {
+const createDashboardHarness = (
+  caseSetId = 'case-set-1',
+  options: {
+    completeCaseType?: CaseDbCompleteCaseType;
+    storageNamePostFix?: string;
+  } = {},
+) => {
+  const dashboardCompleteCaseType = options.completeCaseType ?? completeCaseType;
   const queryClientService = new QueryClientService({
     config: {
       queryClient: {
@@ -191,14 +282,14 @@ const createDashboardHarness = (caseSetId = 'case-set-1') => {
     ...CaseDbStandardConfigUtil.createConfig(),
     theme: createCaseDbDemoTheme('light'),
   };
-  const storageNamePostFix = `dashboard-store-test-${++storageSequence}`;
+  const storageNamePostFix = options.storageNamePostFix ?? `dashboard-store-test-${++storageSequence}`;
 
   container.registerInstance(QueryClientService, queryClientService);
   container.registerInstance(CaseDbCaseApi, { retrieveCaseIdsByQuery, retrieveCasesByIds } as unknown as CaseDbCaseApi);
 
   const store = createDashboardStoreImplementation({
     caseSetId,
-    completeCaseType,
+    completeCaseType: dashboardCompleteCaseType,
     config,
     idSelectorCallback: row => row.id,
     storageNamePostFix,
@@ -242,6 +333,20 @@ describe('createDashboardStore', () => {
     expect(initialState.widgetData[DASHBOARD_COMPONENT_NAME.MAP]).not.toBe(initialState.widgetDataPersistable[DASHBOARD_COMPONENT_NAME.MAP]);
   });
 
+  it('retains the default tree widget data when persisted state omits it', () => {
+    const storageNamePostFix = `missing-tree-widget-${++storageSequence}`;
+    localStorage.setItem(`GENEPIX-TableStore-${storageNamePostFix}`, JSON.stringify({
+      state: { widgetDataPersistable: {} },
+      version: 1,
+    }));
+
+    const { config, store } = createDashboardHarness('case-set-1', { storageNamePostFix });
+
+    expect(store.getState().widgetDataPersistable[DASHBOARD_COMPONENT_NAME.TREE]).toEqual(
+      config.dashboard.WIDGETS[DASHBOARD_COMPONENT_NAME.TREE].dataPersistableDefaultValues,
+    );
+  });
+
   it('updates widget data, persisted widget data, zone, and summary visibility', () => {
     const { config, store } = createDashboardHarness();
     const state = store.getState();
@@ -258,6 +363,141 @@ describe('createDashboardStore', () => {
       treeConfiguration: { col: { id: 'col-1' } },
     });
     expect(config.dashboard.WIDGETS[DASHBOARD_COMPONENT_NAME.MAP].dataDefaultValues).toEqual({ columnId: null, dimensionId: null });
+  });
+
+  it('persists tree configuration IDs and restores current backend values', () => {
+    const storedCaseType = createTreeConfigurationCaseType('Stored');
+    const storageNamePostFix = 'tree-configuration-ids';
+
+    withTreeAlgorithms([storedCaseType.treeAlgorithm], () => {
+      const { store } = createDashboardHarness('case-set-1', {
+        completeCaseType: storedCaseType.completeCaseType,
+        storageNamePostFix,
+      });
+      const treeConfiguration = TreeWidgetUtil.getTreeConfigurations(storedCaseType.completeCaseType)[0];
+      store.getState().updateWidgetDataPersistable(DASHBOARD_COMPONENT_NAME.TREE, { treeConfiguration });
+    });
+
+    const serializedStore = localStorage.getItem(`GENEPIX-TableStore-${storageNamePostFix}`);
+    if (!serializedStore) {
+      throw new Error('Expected the tree configuration to be persisted');
+    }
+    const persistedState: unknown = JSON.parse(serializedStore);
+    expect(persistedState).toMatchObject({
+      state: {
+        widgetDataPersistable: {
+          [DASHBOARD_COMPONENT_NAME.TREE]: {
+            treeConfiguration: {
+              colId: 'tree-col',
+              geneticDistanceProtocolId: 'tree-protocol',
+              refColId: 'tree-ref-col',
+              treeAlgorithmId: 'tree-algorithm',
+            },
+          },
+        },
+      },
+    });
+
+    const currentCaseType = createTreeConfigurationCaseType('Current');
+    const { store } = withTreeAlgorithms([currentCaseType.treeAlgorithm], () => createDashboardHarness('case-set-1', {
+      completeCaseType: currentCaseType.completeCaseType,
+      storageNamePostFix,
+    }));
+    const restoredConfiguration = store.getState().getWidgetDataPersistable<TreeWidgetDataPersistable>(DASHBOARD_COMPONENT_NAME.TREE).treeConfiguration;
+
+    expect(restoredConfiguration).toMatchObject({
+      col: { label: 'Current column' },
+      geneticDistanceProtocol: { name: 'Current protocol' },
+      treeAlgorithm: { name: 'Current algorithm' },
+    });
+  });
+
+  it.each([
+    { idName: 'column', key: 'colId' },
+    { idName: 'genetic distance protocol', key: 'geneticDistanceProtocolId' },
+    { idName: 'reference column', key: 'refColId' },
+    { idName: 'tree algorithm', key: 'treeAlgorithmId' },
+  ] satisfies Array<{ idName: string; key: keyof PersistedTreeConfigurationIds }>)(
+    'clears the tree configuration when its stored $idName ID is stale',
+    ({ key }) => {
+      const currentCaseType = createTreeConfigurationCaseType('Current');
+      const storageNamePostFix = `stale-tree-configuration-${key}`;
+      const treeConfigurationIds: PersistedTreeConfigurationIds = {
+        colId: 'tree-col',
+        geneticDistanceProtocolId: 'tree-protocol',
+        refColId: 'tree-ref-col',
+        treeAlgorithmId: 'tree-algorithm',
+      };
+      treeConfigurationIds[key] = 'removed-id';
+      savePersistedTreeConfiguration(storageNamePostFix, treeConfigurationIds);
+
+      const { store } = withTreeAlgorithms([currentCaseType.treeAlgorithm], () => createDashboardHarness('case-set-1', {
+        completeCaseType: currentCaseType.completeCaseType,
+        storageNamePostFix,
+      }));
+
+      expect(store.getState().getWidgetDataPersistable<TreeWidgetDataPersistable>(DASHBOARD_COMPONENT_NAME.TREE).treeConfiguration).toBeNull();
+    },
+  );
+
+  it('replaces legacy backend objects with current tree configuration data', () => {
+    const currentCaseType = createTreeConfigurationCaseType('Current');
+    const storageNamePostFix = 'legacy-tree-configuration';
+    savePersistedTreeConfiguration(storageNamePostFix, {
+      col: { id: 'tree-col', label: 'Stale column' },
+      geneticDistanceProtocol: { id: 'tree-protocol', name: 'Stale protocol' },
+      refCol: { id: 'tree-ref-col' },
+      treeAlgorithm: { id: 'tree-algorithm', name: 'Stale algorithm' },
+    });
+
+    const { store } = withTreeAlgorithms([currentCaseType.treeAlgorithm], () => createDashboardHarness('case-set-1', {
+      completeCaseType: currentCaseType.completeCaseType,
+      storageNamePostFix,
+    }));
+    const restoredConfiguration = store.getState().getWidgetDataPersistable<TreeWidgetDataPersistable>(DASHBOARD_COMPONENT_NAME.TREE).treeConfiguration;
+
+    expect(restoredConfiguration).toMatchObject({
+      col: { label: 'Current column' },
+      geneticDistanceProtocol: { name: 'Current protocol' },
+      treeAlgorithm: { name: 'Current algorithm' },
+    });
+  });
+
+  it.each([
+    { description: 'non-object values', treeConfiguration: 'invalid' },
+    { description: 'incomplete ID sets', treeConfiguration: { colId: 'tree-col' } },
+  ])('clears malformed persisted tree configuration from $description', ({ treeConfiguration }) => {
+    const currentCaseType = createTreeConfigurationCaseType('Current');
+    const storageNamePostFix = `malformed-tree-configuration-${++storageSequence}`;
+    savePersistedTreeConfiguration(storageNamePostFix, treeConfiguration);
+
+    const { store } = withTreeAlgorithms([currentCaseType.treeAlgorithm], () => createDashboardHarness('case-set-1', {
+      completeCaseType: currentCaseType.completeCaseType,
+      storageNamePostFix,
+    }));
+
+    expect(store.getState().getWidgetDataPersistable<TreeWidgetDataPersistable>(DASHBOARD_COMPONENT_NAME.TREE).treeConfiguration).toBeNull();
+  });
+
+  it('persists an unset tree configuration as null', () => {
+    const storageNamePostFix = `unset-tree-configuration-${++storageSequence}`;
+    const { store } = createDashboardHarness('case-set-1', { storageNamePostFix });
+    store.getState().updateWidgetDataPersistable(DASHBOARD_COMPONENT_NAME.TREE, { treeConfiguration: null });
+
+    const serializedStore = localStorage.getItem(`GENEPIX-TableStore-${storageNamePostFix}`);
+    if (!serializedStore) {
+      throw new Error('Expected the tree configuration state to be persisted');
+    }
+    const persistedState: unknown = JSON.parse(serializedStore);
+    expect(persistedState).toMatchObject({
+      state: {
+        widgetDataPersistable: {
+          [DASHBOARD_COMPONENT_NAME.TREE]: {
+            treeConfiguration: null,
+          },
+        },
+      },
+    });
   });
 });
 
