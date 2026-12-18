@@ -1059,15 +1059,21 @@ export class TreeService {
 
     const singletonCaseIds = new Set(this.getTreeCutoffSingletonCaseIds(rootNode));
     const nodesWithHeights = this.getNodesWithHeights(rootNode);
-    const leafCount = nodesWithHeights.reduce((count, { node }) => {
-      if (node.children?.length) {
+    const nonSingletonLeafCounts = new Map<TreeNode, number>();
+    const countNonSingletonLeaves = (node: TreeNode): number => {
+      if (!node.children?.length) {
+        if (!node.name) {
+          throw new Error('Tree leaf nodes must have a name.');
+        }
+        const count = singletonCaseIds.has(node.name) ? 0 : 1;
+        nonSingletonLeafCounts.set(node, count);
         return count;
       }
-      if (!node.name) {
-        throw new Error('Tree leaf nodes must have a name.');
-      }
-      return singletonCaseIds.has(node.name) ? count : count + 1;
-    }, 0);
+      const count = node.children.reduce((total, child) => total + countNonSingletonLeaves(child), 0);
+      nonSingletonLeafCounts.set(node, count);
+      return count;
+    };
+    const leafCount = countNonSingletonLeaves(rootNode);
     if (leafCount === 0) {
       return [];
     }
@@ -1090,10 +1096,8 @@ export class TreeService {
       .sort((firstHeight, secondHeight) => firstHeight.comparedTo(secondHeight))
       .map((cutoffDistance) => {
         const clusterCount = nodesWithHeights.reduce((count, { height, node }) => {
-          const childCount = node.children?.length ?? 0;
-          const clusterChildCount = node === rootNode
-            ? (node.children ?? []).filter(child => child.children?.length).length
-            : childCount;
+          const clusterChildCount = (node.children ?? []).filter(child =>
+            nonSingletonLeafCounts.get(child) > 0).length;
           if (clusterChildCount <= 1 || !height.lte(cutoffDistance)) {
             return count;
           }
@@ -1107,14 +1111,22 @@ export class TreeService {
   }
 
   public getTreeCutoffSingletonCaseIds(rootNode: TreeNode): string[] {
-    return (rootNode.children ?? [])
-      .filter(node => !node.children?.length)
-      .map((node) => {
+    const singletonCaseIds: string[] = [];
+    const addRootSingletons = (node: TreeNode) => {
+      if (!node.children?.length) {
         if (!node.name) {
           throw new Error('Tree leaf nodes must have a name.');
         }
-        return node.name;
-      });
+        singletonCaseIds.push(node.name);
+        return;
+      }
+      if (node.branchLength?.isZero() ?? true) {
+        node.children.forEach(addRootSingletons);
+      }
+    };
+
+    (rootNode.children ?? []).forEach(addRootSingletons);
+    return singletonCaseIds;
   }
 
   public getTreeNodeHeight(node: TreeNode): number {

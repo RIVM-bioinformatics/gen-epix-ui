@@ -349,6 +349,35 @@ describe('TreeWidget', () => {
     await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('excludes zero-branch singleton leaves when cutting at distance 19 of 20', async () => {
+    const cases = [
+      ...FOUR_CASES,
+      createDashboardCase({ content: {}, id: 'row-e' }),
+    ];
+    const { dashboardStore, screen } = await renderTreeWidget({
+      cases,
+      completeCaseType: createTreeCompleteCaseType({}, true),
+      treeResponder: () => Response.json({
+        newick_repr: '((row-a:20,row-b:20)clade-ab:0,(row-c:1,row-d:1)clade-cd:19,row-e:20);',
+        protocol_id: 'gdp-snp',
+      }),
+    });
+
+    await expect.element(screen.getByRole('figure', { name: TREE_FIGURE_NAME })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cut tree at distance X' }).element());
+    await screen.getByRole('textbox', { name: 'Cut-off distance' }).fill('19');
+    await screen.getByRole('button', { name: /^Apply/ }).click();
+
+    expect(dashboardStore.getState().stratification).toMatchObject({
+      mode: STRATIFICATION_MODE.TREE_CUTOFF,
+      treeCutoffDistance: 19,
+    });
+    expect(dashboardStore.getState().stratification.legendaItems.map(item => item.caseIds)).toEqual([['row-c', 'row-d']]);
+    ['row-a', 'row-b', 'row-e'].forEach(caseId => {
+      expect(dashboardStore.getState().stratification.caseIdColors).not.toHaveProperty(caseId);
+    });
+  });
+
   it('does not render a separate label for the active tree cut-off', async () => {
     const cutoffDistance = 1.25;
     const { dashboardStore, screen } = await renderTreeWidget({

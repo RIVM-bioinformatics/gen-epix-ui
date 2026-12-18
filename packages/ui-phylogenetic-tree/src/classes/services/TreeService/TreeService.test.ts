@@ -59,6 +59,15 @@ const makeNode = (name: string, branchLength: number, children: TreeNode[]): Tre
   subTreeNames: children.flatMap(c => [c.name, ...(c.subTreeNames ?? [])]).filter(Boolean),
 });
 
+const createTreeWithZeroLengthRootSingletons = () => makeNode('root', 0, [
+  makeNode('zero-clade', 0, [
+    makeLeaf('singleton-a', 20),
+    makeNode('nested-zero-clade', 0, [makeLeaf('singleton-b', 20)]),
+  ]),
+  makeNode('clade-cd', 19, [makeLeaf('cluster-c', 1), makeLeaf('cluster-d', 1)]),
+  makeLeaf('root-singleton', 20),
+]);
+
 const getAllTreeNodes = (node: TreeNode): TreeNode[] => [node, ...(node.children ?? []).flatMap(getAllTreeNodes)];
 
 const getsortedLeafNames = (rootNode: TreeNode): string[] => {
@@ -764,7 +773,7 @@ describe('TreeService', () => {
     });
 
     it('omits negative node heights', () => {
-      const root = makeNode('root', 0, [makeNode('clade-a', 0, [makeLeaf('A', -1)])]);
+      const root = makeNode('root', 0, [makeNode('clade-a', 1, [makeLeaf('A', -1)])]);
 
       expect(treeService.getTreeCutoffPoints(root, 1)).toEqual([
         { clusterCount: 1, cutoffDistance: 0 },
@@ -788,12 +797,15 @@ describe('TreeService', () => {
 
     it('treats a child without a branch length as zero distance', () => {
       const root: TreeNode = {
-        children: [{ children: [{ name: 'A' }], name: 'clade-a' }],
+        children: [
+          { children: [{ branchLength: new Decimal(1), name: 'A' }], name: 'clade-a' },
+          makeNode('clade-bc', 2, [makeLeaf('B', 1), makeLeaf('C', 1)]),
+        ],
         name: 'root',
       };
 
       expect(treeService.getTreeCutoffPoints(root, 1)).toEqual([
-        { clusterCount: 1, cutoffDistance: 0 },
+        { clusterCount: 2, cutoffDistance: 0 },
         { clusterCount: 1, cutoffDistance: 1 },
       ]);
     });
@@ -841,9 +853,18 @@ describe('TreeService', () => {
       ]);
     });
 
+    it('excludes zero-branch root singleton leaves from cutoff point counts', () => {
+      expect(treeService.getTreeCutoffPoints(createTreeWithZeroLengthRootSingletons(), 20, 19)).toEqual([
+        { clusterCount: 2, cutoffDistance: 0 },
+        { clusterCount: 1, cutoffDistance: 1 },
+        { clusterCount: 1, cutoffDistance: 19 },
+        { clusterCount: 1, cutoffDistance: 20 },
+      ]);
+    });
+
     it('rejects an unnamed non-singleton leaf when building cutoff points', () => {
       const root: TreeNode = {
-        children: [{ children: [{ branchLength: new Decimal(1) }], name: 'clade' }],
+        children: [{ branchLength: new Decimal(1), children: [{ branchLength: new Decimal(1) }], name: 'clade' }],
         name: 'root',
       };
 
@@ -940,6 +961,12 @@ describe('TreeService', () => {
       expect(treeService.getTreeCutoffClusters(singletonRoot, 10)).toEqual([]);
     });
 
+    it('excludes leaves exposed by zero-branch nodes from cutoff clusters', () => {
+      expect(treeService.getTreeCutoffClusters(createTreeWithZeroLengthRootSingletons(), 19)).toEqual([
+        ['cluster-c', 'cluster-d'],
+      ]);
+    });
+
     it.each([
       { distance: -1, reason: 'negative' },
       { distance: Number.POSITIVE_INFINITY, reason: 'infinite' },
@@ -959,7 +986,7 @@ describe('TreeService', () => {
 
     it('rejects an unnamed non-singleton leaf when building cutoff clusters', () => {
       const unnamedNestedRoot: TreeNode = {
-        children: [{ children: [{ branchLength: new Decimal(1) }], name: 'clade' }],
+        children: [{ branchLength: new Decimal(1), children: [{ branchLength: new Decimal(1) }], name: 'clade' }],
         name: 'root',
       };
 
@@ -975,6 +1002,14 @@ describe('TreeService', () => {
       ]);
 
       expect(treeService.getTreeCutoffSingletonCaseIds(singletonRoot)).toEqual(['singleton']);
+    });
+
+    it('returns leaves exposed by zero-branch nodes as root singleton IDs', () => {
+      expect(treeService.getTreeCutoffSingletonCaseIds(createTreeWithZeroLengthRootSingletons())).toEqual([
+        'singleton-a',
+        'singleton-b',
+        'root-singleton',
+      ]);
     });
 
     it('returns an empty list when the root has no direct singleton leaves', () => {
