@@ -15,11 +15,11 @@ export interface Filter<TFilterValue, TRowValue> {
   filterValue: TFilterValue;
   getPresentationValue: (value?: unknown, t?: TFunction<'translation', undefined>) => string;
   initialFilterValue: TFilterValue;
-  isInitialFilterValue: (value?: TFilterValue) => boolean;
+  isInitialFilterValue: (value?: unknown) => boolean;
   label: string;
   matchRowValue: (rowValue: TRowValue) => boolean;
-  setFilterValue: (value: TFilterValue) => void;
-  toBackendFilter: () => CommonDbFiltersInner;
+  setFilterValue: (value: unknown) => void;
+  toBackendFilter: () => CommonDbFiltersInner | undefined;
 }
 
 export type FilterDimension = {

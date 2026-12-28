@@ -23,14 +23,22 @@ export type InactivityState = {
 
 @singleton()
 export class InactivityService extends SubscribableAbstract<InactivityState> {
-  private readonly authenticationService: AuthenticationService;
+  public override get data(): InactivityState {
+    const inactivityState = this.subject.data;
+    if (!inactivityState) {
+      throw new Error('Inactivity state has not been initialized');
+    }
+    return inactivityState;
+  }
 
+  private readonly authenticationService: AuthenticationService;
   private idleDiff: number = 0;
   private idleSince: number = Date.now();
   private isIdle: boolean = false;
   private isPaused: boolean = false;
   private readonly logService: LogService;
   private notificationDiff: number = 0;
+
   private readonly onActivityDebounced: () => void;
 
   public constructor(
@@ -73,16 +81,19 @@ export class InactivityService extends SubscribableAbstract<InactivityState> {
     }, 500);
   }
 
-
   public logout(): void {
+    const authContextProps = this.authenticationService.authContextProps;
+    if (!authContextProps) {
+      throw new Error('Cannot log out without an authentication context');
+    }
     this.logService.log([{
-      detail: this.authenticationService.authContextProps.user,
+      detail: authContextProps.user,
       level: CommonDbLogLevel.TRACE,
       topic: 'USER_LOGOUT_BY_INACTIVITY',
     }]);
     this.logService.flushLog();
     // eslint-disable-next-line @typescript-eslint/no-floating-promises
-    this.authenticationService.authContextProps.signoutRedirect();
+    authContextProps.signoutRedirect();
   }
 
   public pause(): void {

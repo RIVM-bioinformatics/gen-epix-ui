@@ -28,8 +28,8 @@ import { TableUtil } from '@gen-epix/ui-client-common/utils/TableUtil';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 import { useArray } from '@gen-epix/ui-core/hooks/useArray';
 import type {
+  AutoCompleteOption,
   FormFieldDefinition,
-  OptionBase,
 } from '@gen-epix/ui-core-form/models/form.models';
 import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.models';
 import { SchemaUtil } from '@gen-epix/ui-core-form/utils/SchemaUtil';
@@ -62,7 +62,7 @@ type FormFields = OmitWithMetaData<CaseDbCol, 'case_type' | 'dim' | 'props' | 'r
 
 const NCBI_TAXID_REGEX = /^NCBI:txid\d+$/;
 
-const getReplacementValueIfOptionIsInvalid = (options: OptionBase<string>[], value: string): null | string | undefined => {
+const getReplacementValueIfOptionIsInvalid = (options: AutoCompleteOption<string>[], value: string): null | string | undefined => {
   if (options.some(option => option.value === value)) {
     return undefined;
   }
@@ -84,9 +84,9 @@ export const ColsAdminPage = () => {
   const dimOptionsQuery = useDimOptionsQuery();
   const colsValidationRulesQuery = useRefColsValidationRulesQuery();
   const loadables = useArray([refDimMapQuery, refColMapQuery, colsValidationRulesQuery, dimOptionsQuery, dimMapQuery, caseTypeMapQuery, caseTypeOptionsQuery, refColOptionsQuery, treeAlgorithmCodesOptionsQuery, colOptionsQuery]);
-  const dimOptionsByCaseTypeIdCacheRef = useRef(new Map<string, OptionBase<string>[]>());
-  const refColOptionsByDimIdCacheRef = useRef(new Map<string, OptionBase<string>[]>());
-  const geneticSequenceColOptionsByCaseTypeIdCacheRef = useRef(new Map<string, OptionBase<string>[]>());
+  const dimOptionsByCaseTypeIdCacheRef = useRef(new Map<string, AutoCompleteOption<string>[]>());
+  const refColOptionsByDimIdCacheRef = useRef(new Map<string, AutoCompleteOption<string>[]>());
+  const geneticSequenceColOptionsByCaseTypeIdCacheRef = useRef(new Map<string, AutoCompleteOption<string>[]>());
 
   const normalizedCaseTypeId = useMemo(() => {
     if (dimId) {
@@ -121,7 +121,7 @@ export const ColsAdminPage = () => {
     return item.label;
   }, []);
 
-  const getDimOptionsForCaseTypeId = useCallback((id: string): OptionBase<string>[] => {
+  const getDimOptionsForCaseTypeId = useCallback((id: string): AutoCompleteOption<string>[] => {
     if (dimOptionsByCaseTypeIdCacheRef.current.has(id)) {
       return dimOptionsByCaseTypeIdCacheRef.current.get(id);
     }
@@ -134,7 +134,7 @@ export const ColsAdminPage = () => {
     return options;
   }, [dimMapQuery.map, dimOptionsQuery.options]);
 
-  const getRefColOptionsForDimId = useCallback((id: string): OptionBase<string>[] => {
+  const getRefColOptionsForDimId = useCallback((id: string): AutoCompleteOption<string>[] => {
     if (refColOptionsByDimIdCacheRef.current.has(id)) {
       return refColOptionsByDimIdCacheRef.current.get(id);
     }
@@ -150,7 +150,7 @@ export const ColsAdminPage = () => {
     return options;
   }, [dimMapQuery.map, refColMapQuery.map, refColOptionsQuery.options, colsValidationRulesQuery.data?.valid_col_types_by_dim_type, refDimMapQuery.map]);
 
-  const getGeneticSequenceColOptionsForCaseTypeId = useCallback((id: string): OptionBase<string>[] => {
+  const getGeneticSequenceColOptionsForCaseTypeId = useCallback((id: string): AutoCompleteOption<string>[] => {
     if (geneticSequenceColOptionsByCaseTypeIdCacheRef.current.has(id)) {
       return geneticSequenceColOptionsByCaseTypeIdCacheRef.current.get(id);
     }

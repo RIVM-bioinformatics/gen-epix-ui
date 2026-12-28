@@ -18,6 +18,7 @@ import type {
   ControllerRenderProps,
   FieldValues,
   Path,
+  PathValue,
   UseControllerReturn,
 } from 'react-hook-form';
 import {
@@ -129,7 +130,7 @@ export const Switch = <TFieldValues extends FieldValues, TName extends Path<TFie
 
     <Controller
       control={control}
-      defaultValue={null}
+      defaultValue={null as PathValue<TFieldValues, TName>}
       name={name}
       render={renderController}
     />

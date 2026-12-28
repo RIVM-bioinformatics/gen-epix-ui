@@ -31,6 +31,7 @@ import {
 import type {
   FieldValues,
   Path,
+  PathValue,
   UseControllerReturn,
 } from 'react-hook-form';
 import intersection from 'lodash/intersection';
@@ -368,7 +369,7 @@ export const TransferList = <TFieldValues extends FieldValues, TName extends Pat
       </FormLabel>
       <Controller
         control={control}
-        defaultValue={null}
+        defaultValue={null as PathValue<TFieldValues, TName>}
         name={name}
         render={renderController}
       />

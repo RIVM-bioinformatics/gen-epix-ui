@@ -102,9 +102,9 @@ it('renders leaf items, applies tooltips, preserves unique uids, and handles sel
   await expect.element(download).toHaveClass('MuiMenuItem-divider');
   await expect.element(screen.getByText('Left icon')).toBeVisible();
   await expect.element(screen.getByText('Right icon')).toBeVisible();
-  expect(getComputedStyle(screen.baseElement.querySelector('li[role="menuitem"] p'))
+  expect(getComputedStyle(getRequiredElement(screen.baseElement, 'li[role="menuitem"] p'))
     .fontWeight).toBe('700');
-  expect(getComputedStyle(screen.baseElement.querySelector('li[role="menuitem"]'))
+  expect(getComputedStyle(getRequiredElement(screen.baseElement, 'li[role="menuitem"]'))
     .color).toBe('rgb(1, 2, 3)');
 
   await download.hover();
@@ -182,7 +182,7 @@ it('recursively renders nested menus and forwards callbacks', async () => {
   );
 
   await expect.element(parent).toBeVisible();
-  expect(getComputedStyle(screen.baseElement.querySelector('li[role="menuitem"]'))
+  expect(getComputedStyle(getRequiredElement(screen.baseElement, 'li[role="menuitem"]'))
     .color).toBe('rgb(1, 2, 3)');
   await parent.hover();
   parentElement.click();

@@ -28,7 +28,7 @@ export const useItemQuery = <T extends GenericData>({
   useQueryOptions,
 }: UseItemQueryProps<T>) => {
   const { queryCache } = container.resolve(QueryClientService);
-  const [itemFromCache, setItemFromCache] = useState<T>(container.resolve(QueryClientService).getItemFromCache<T>(baseQueryKey, itemId));
+  const [itemFromCache, setItemFromCache] = useState<T | undefined>(container.resolve(QueryClientService).getItemFromCache<T>(baseQueryKey, itemId));
 
   const useQueryResult = useQueryMemo({
     ...useQueryOptions,
@@ -42,7 +42,7 @@ export const useItemQuery = <T extends GenericData>({
       return;
     }
 
-    const list = event.query.state.data as T[];
+    const list = event.query.state.data as T[] | undefined;
     if (!list) {
       return;
     }
@@ -52,7 +52,7 @@ export const useItemQuery = <T extends GenericData>({
   }, [itemId]);
 
   const updateItemFromItemEvent = useCallback((event: QueryCacheNotifyEvent) => {
-    const newValue = event.query.state.data as T;
+    const newValue = event.query.state.data as T | undefined;
     if (newValue?.id !== itemId) {
       return;
     }

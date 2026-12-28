@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import type { SeqDbSeqDistanceType } from '@gen-epix/api-seqdb';
 import { SeqDbSeqDistanceType as SeqDbSeqDistanceTypeValues } from '@gen-epix/api-seqdb';
 import type { UseOptions } from '@gen-epix/ui-client-common/models/data-hooks.models';
-import type { OptionBase } from '@gen-epix/ui-core-form/models/form.models';
 
 export const seqDistanceTypePresentationValues: Record<SeqDbSeqDistanceType, string> = {
   [SeqDbSeqDistanceTypeValues.ALLELE_HAMMING]: 'ALLELE_HAMMING',
@@ -14,7 +13,7 @@ export const seqDistanceTypePresentationValues: Record<SeqDbSeqDistanceType, str
 
 export const useSeqDistanceTypeOptionsQuery = (): UseOptions<SeqDbSeqDistanceType> => {
   return useMemo<UseOptions<SeqDbSeqDistanceType>>(() => {
-    const options: OptionBase<SeqDbSeqDistanceType>[] = Object.values(SeqDbSeqDistanceTypeValues).map(value => ({
+    const options: { label: string; value: SeqDbSeqDistanceType }[] = Object.values(SeqDbSeqDistanceTypeValues).map(value => ({
       label: seqDistanceTypePresentationValues[value],
       value,
     }));

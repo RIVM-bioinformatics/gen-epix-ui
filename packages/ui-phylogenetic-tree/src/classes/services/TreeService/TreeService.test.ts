@@ -56,8 +56,22 @@ const makeNode = (name: string, branchLength: number, children: TreeNode[]): Tre
   size: children.reduce((s, c) => s + (c.size ?? 1), 0),
   subTreeLeaveNames: children.flatMap(c => c.subTreeLeaveNames ?? []),
   // subTreeNames mirrors NewickUtil: for each child include child.name + child.subTreeNames
-  subTreeNames: children.flatMap(c => [c.name, ...(c.subTreeNames ?? [])]).filter(Boolean),
+  subTreeNames: children.flatMap(c => [c.name, ...(c.subTreeNames ?? [])]).filter((nodeName): nodeName is string => Boolean(nodeName)),
 });
+
+const getRequiredDecimal = (value: Decimal | undefined): Decimal => {
+  if (!value) {
+    throw new Error('Expected the tree node to have a distance value.');
+  }
+  return value;
+};
+
+const getRequiredTreeNodeName = (node: TreeNode): string => {
+  if (!node.name) {
+    throw new Error('Expected the tree node to have a name.');
+  }
+  return node.name;
+};
 
 const createTreeWithZeroLengthRootSingletons = () => makeNode('root', 0, [
   makeNode('zero-clade', 0, [
@@ -70,13 +84,13 @@ const createTreeWithZeroLengthRootSingletons = () => makeNode('root', 0, [
 
 const getAllTreeNodes = (node: TreeNode): TreeNode[] => [node, ...(node.children ?? []).flatMap(getAllTreeNodes)];
 
-const getsortedLeafNames = (rootNode: TreeNode): string[] => {
+const getsortedLeafNames = (rootNode: null | TreeNode): string[] => {
   if (!rootNode) {
     return [];
   }
 
   if (!rootNode.children?.length) {
-    return [rootNode.name];
+    return [rootNode.name ?? ''];
   }
 
   return rootNode.children.flatMap(child => getsortedLeafNames(child));
@@ -89,7 +103,7 @@ const assembleTreeForTest = (params: {
   leafDotRadius?: number;
   minimumDistancePercentageToShowLabel?: number;
   pixelToGeneticDistanceRatio: number;
-  rootNode: TreeNode;
+  rootNode: null | TreeNode;
   sortedLeafNames?: string[];
   treeCanvasWidth: number;
   treePadding?: number;
@@ -395,7 +409,7 @@ describe('TreeService', () => {
     it('does not collapse a non-zero-branch inner node and leaves subTreeNames intact', () => {
       const inner = makeNode('Inner', 1, [makeLeaf('B'), makeLeaf('C')]);
       const root = makeNode('Root', 0, [makeLeaf('A'), inner]);
-      const originalSubTreeNames = [...root.subTreeNames];
+      const originalSubTreeNames = [...(root.subTreeNames ?? [])];
 
       treeService.sanitizeTree(root, FALLBACK_DISTANCE);
 
@@ -1043,7 +1057,7 @@ describe('TreeService', () => {
       const target = { ...makeLeaf('target', 3), maxBranchLength: new Decimal(10) };
       const root = makeNode('root', 0, [target]);
       const result = treeService.findNewTreeRoot(root, 'target', 'node');
-      expect(result.branchLength.toNumber()).toBe(0);
+      expect(getRequiredDecimal(result.branchLength).toNumber()).toBe(0);
     });
 
     it("selector 'node': adjusts maxBranchLength by subtracting the original branchLength", () => {
@@ -1051,7 +1065,7 @@ describe('TreeService', () => {
       const target = { ...makeLeaf('target', 3), maxBranchLength: new Decimal(10) };
       const root = makeNode('root', 0, [target]);
       const result = treeService.findNewTreeRoot(root, 'target', 'node');
-      expect(result.maxBranchLength.toNumber()).toBe(7);
+      expect(getRequiredDecimal(result.maxBranchLength).toNumber()).toBe(7);
     });
 
     it("selector 'node': preserves other properties of the matched node", () => {
@@ -1074,8 +1088,8 @@ describe('TreeService', () => {
       };
       const result = treeService.findNewTreeRoot(root, 'root', 'node');
       expect(result.name).toBe('root');
-      expect(result.branchLength.toNumber()).toBe(0);
-      expect(result.maxBranchLength.toNumber()).toBe(6); // 8 - 2
+      expect(getRequiredDecimal(result.branchLength).toNumber()).toBe(0);
+      expect(getRequiredDecimal(result.maxBranchLength).toNumber()).toBe(6); // 8 - 2
     });
 
     it("selector 'node': finds a direct child leaf", () => {
@@ -1083,8 +1097,8 @@ describe('TreeService', () => {
       const root = makeNode('root', 0, [makeLeaf('other'), target]);
       const result = treeService.findNewTreeRoot(root, 'target', 'node');
       expect(result.name).toBe('target');
-      expect(result.branchLength.toNumber()).toBe(0);
-      expect(result.maxBranchLength.toNumber()).toBe(8); // 12 - 4
+      expect(getRequiredDecimal(result.branchLength).toNumber()).toBe(0);
+      expect(getRequiredDecimal(result.maxBranchLength).toNumber()).toBe(8); // 12 - 4
     });
 
     it("selector 'node': finds a deeply nested node", () => {
@@ -1093,8 +1107,8 @@ describe('TreeService', () => {
       const root = makeNode('root', 0, [makeLeaf('unrelated'), inner]);
       const result = treeService.findNewTreeRoot(root, 'deepTarget', 'node');
       expect(result.name).toBe('deepTarget');
-      expect(result.branchLength.toNumber()).toBe(0);
-      expect(result.maxBranchLength.toNumber()).toBe(10); // 15 - 5
+      expect(getRequiredDecimal(result.branchLength).toNumber()).toBe(0);
+      expect(getRequiredDecimal(result.maxBranchLength).toNumber()).toBe(10); // 15 - 5
     });
 
     it("selector 'parent': returns root when matched child is a direct child of root", () => {
@@ -1109,8 +1123,8 @@ describe('TreeService', () => {
       };
       const result = treeService.findNewTreeRoot(root, 'a', 'parent');
       expect(result.name).toBe('root');
-      expect(result.branchLength.toNumber()).toBe(0);
-      expect(result.maxBranchLength.toNumber()).toBe(10); // 10 - 0
+      expect(getRequiredDecimal(result.branchLength).toNumber()).toBe(0);
+      expect(getRequiredDecimal(result.maxBranchLength).toNumber()).toBe(10); // 10 - 0
     });
 
     it("selector 'parent': returns the immediate parent of a second-level node", () => {
@@ -1126,8 +1140,8 @@ describe('TreeService', () => {
       const root = makeNode('root', 0, [makeLeaf('unrelated'), parent]);
       const result = treeService.findNewTreeRoot(root, 'target', 'parent');
       expect(result.name).toBe('parent');
-      expect(result.branchLength.toNumber()).toBe(0);
-      expect(result.maxBranchLength.toNumber()).toBe(6); // 9 - 3
+      expect(getRequiredDecimal(result.branchLength).toNumber()).toBe(0);
+      expect(getRequiredDecimal(result.maxBranchLength).toNumber()).toBe(6); // 9 - 3
     });
 
     it("selector 'parent': preserves the children and other properties of the matched parent", () => {
@@ -1175,8 +1189,8 @@ describe('TreeService', () => {
       const target = { ...makeLeaf('target', 5), maxBranchLength: new Decimal(5) };
       const root = makeNode('root', 0, [target]);
       const result = treeService.findNewTreeRoot(root, 'target', 'node');
-      expect(result.branchLength.toNumber()).toBe(0);
-      expect(result.maxBranchLength.toNumber()).toBe(0);
+      expect(getRequiredDecimal(result.branchLength).toNumber()).toBe(0);
+      expect(getRequiredDecimal(result.maxBranchLength).toNumber()).toBe(0);
     });
 
     it('throws a descriptive error when the requested node is absent', () => {
@@ -1252,7 +1266,7 @@ describe('TreeService', () => {
 
       expect(minGeneticScaleUnit.toNumber()).toBe(0.002955551);
       expect(treeService.getTickerMarkScale({
-        geneticTreeWidth: tree.maxBranchLength,
+        geneticTreeWidth: getRequiredDecimal(tree.maxBranchLength),
         maxScaleWidthPx: 144,
         minGeneticScaleUnit,
         minScaleWidthPx: 48,
@@ -1360,7 +1374,7 @@ describe('TreeService', () => {
 
       const asm = assembleTreeForTest({
         ancestorDotRadius: 4,
-        collapsedLeaveNodes: leaves.map(leaf => leaf.name),
+        collapsedLeaveNodes: leaves.map(getRequiredTreeNodeName),
         itemHeight: TABLE_ROW_HEIGHT,
         leafDotRadius,
         pixelToGeneticDistanceRatio,
@@ -1372,7 +1386,7 @@ describe('TreeService', () => {
       expect(asm.leafNodes[0].nodeName).toBe(leafCount === 1 ? '' : 'group');
       expect(asm.leafNodes[0].nodeNames).toEqual([
         ...(leafCount === 1 ? [] : ['group']),
-        ...leaves.map(leaf => leaf.name),
+        ...leaves.map(getRequiredTreeNodeName),
       ]);
       expect(getRecordedArcRadius(asm.leafNodes[0].shape)).toBeCloseTo(expectedRadius);
       expect(asm.nodeLabels[0].x).toBeCloseTo(getRecordedArc(asm.leafNodes[0].shape).x + expectedRadius + leafDotRadius);

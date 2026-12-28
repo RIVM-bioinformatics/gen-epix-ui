@@ -11,10 +11,7 @@ import type {
 import { NotificationService } from '@gen-epix/ui-client-common/classes/services/NotificationService';
 import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
 import { StringUtil } from '@gen-epix/ui-core/utils/StringUtil';
-import type {
-  AutoCompleteOption,
-  OptionBase,
-} from '@gen-epix/ui-core-form/models/form.models';
+import type { AutoCompleteOption } from '@gen-epix/ui-core-form/models/form.models';
 
 import type {
   UploadMappedColumn,
@@ -65,7 +62,7 @@ export interface UploadStoreActions {
   setCols: (cols: CaseDbCol[]) => void;
   setCompleteCaseType: (completeCaseType: CaseDbCompleteCaseType) => Promise<void>;
   setCreatedInDataCollectionId: (createdInDataCollectionId: string) => void;
-  setDataCollectionOptions: (options: OptionBase<string>[]) => void;
+  setDataCollectionOptions: (options: AutoCompleteOption<string>[]) => void;
   setFileList: (fileList: FileList) => Promise<void>;
 
   setMappedColumns: (mappedColumns: UploadMappedColumn[]) => Promise<void>;
@@ -86,7 +83,7 @@ export interface UploadStoreState {
   completeCaseType: CaseDbCompleteCaseType;
   createdInDataCollectionId: string;
   createdInDataCollectionOptions: AutoCompleteOption<string>[];
-  dataCollectionOptions: OptionBase<string>[];
+  dataCollectionOptions: AutoCompleteOption<string>[];
   fileList: FileList;
   fileName: string;
   fileParsingError: string;
@@ -297,7 +294,7 @@ export const createUploadStore = (kwArgs: CreateUploadStoreKwArgs) => {
         set({ createdInDataCollectionId });
       },
 
-      setDataCollectionOptions: (options: OptionBase<string>[]) => {
+      setDataCollectionOptions: (options: AutoCompleteOption<string>[]) => {
         set({ dataCollectionOptions: options });
       },
 

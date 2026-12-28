@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { CaseDbUnit } from '@gen-epix/api-casedb';
 import type { UseOptions } from '@gen-epix/ui-client-common/models/data-hooks.models';
-import type { OptionBase } from '@gen-epix/ui-core-form/models/form.models';
 
 
 export const unitValues: Record<CaseDbUnit, string> = {
@@ -20,7 +19,7 @@ export const unitValues: Record<CaseDbUnit, string> = {
 
 export const useUnitOptionsQuery = (): UseOptions<string> => {
   return useMemo<UseOptions<string>>(() => {
-    const options: OptionBase<string>[] = Object.entries(unitValues).map(([value, label]) => ({ label, value }));
+    const options: { label: string; value: string }[] = Object.entries(unitValues).map(([value, label]) => ({ label, value }));
     return {
       error: null,
       isEnabled: true,

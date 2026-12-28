@@ -6,16 +6,16 @@ import type {
   CaseDbCaseSetRights,
   CaseDbDataCollection,
 } from '@gen-epix/api-casedb';
-import type { OptionBase } from '@gen-epix/ui-core-form/models/form.models';
+import type { AutoCompleteOption } from '@gen-epix/ui-core-form/models/form.models';
 
 export type CaseAbacContext = {
   createdInDataCollection?: CaseDbDataCollection;
   itemDataCollectionLinks: Array<Array<CaseDbCaseDataCollectionLink | CaseDbCaseSetDataCollectionLink>>;
-  itemDataCollectionOptions?: Array<OptionBase<string>[]>;
+  itemDataCollectionOptions?: Array<AutoCompleteOption<string>[]>;
   itemDataCollections?: Array<CaseDbDataCollection[]>;
   itemSharedInDataCollections?: Array<CaseDbDataCollection[]>;
   rights: Array<CaseDbCaseRights | CaseDbCaseSetRights>;
-  userDataCollectionOptions: OptionBase<string>[];
+  userDataCollectionOptions: AutoCompleteOption<string>[];
   userDataCollections: CaseDbDataCollection[];
   userDataCollectionsMap: Map<string, CaseDbDataCollection>;
 };

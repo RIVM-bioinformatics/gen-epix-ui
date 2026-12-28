@@ -17,16 +17,16 @@ type Result = {
   isResizing: boolean;
 };
 
-export const useDimensions = (ref: RefObject<HTMLElement>, onResizeCallback?: () => void) => {
+export const useDimensions = (ref: RefObject<HTMLElement | null>, onResizeCallback?: () => void) => {
   const timeoutHandleRef = useRef<ReturnType<typeof window.setTimeout>>(null);
   const [isResizing, setIsResizing] = useState(false);
   const dimensionsRef = useRef<Dimensions>(null);
 
-  const subscribe = useCallback((callback: () => void) => {
+  const subscribe = useCallback((callback: () => void): (() => void) => {
     const current = ref?.current;
 
     if (!current) {
-      return;
+      return () => undefined;
     }
 
     const observer = new ResizeObserver((mutations) => {

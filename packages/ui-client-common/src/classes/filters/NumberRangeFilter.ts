@@ -10,9 +10,9 @@ export interface NumberRangeFilterKwArgs extends FilterAbstractKwArgs {
   min: number;
 }
 
-export class NumberRangeFilter extends FilterAbstract<[number, number]> implements Filter<[number, number], number> {
-  public filterValue: [number, number] = [null, null];
-  public initialFilterValue: [number, number] = [null, null];
+export class NumberRangeFilter extends FilterAbstract<[null | number, null | number]> implements Filter<[null | number, null | number], number> {
+  public filterValue: [null | number, null | number] = [null, null];
+  public initialFilterValue: [null | number, null | number] = [null, null];
   public max: number;
   public min: number;
   public override supportsMissingValuesFilter = true;
@@ -54,24 +54,24 @@ export class NumberRangeFilter extends FilterAbstract<[number, number]> implemen
     const left = this.filterValue[0];
     const right = this.filterValue[1];
 
-    if (Number.isFinite(left) && +rowValue < this.filterValue[0]) {
+    if (left !== null && Number.isFinite(left) && +rowValue < left) {
       return false;
     }
     const isSingleValueRange = left === right;
-    if (Number.isFinite(right) && (isSingleValueRange ? +rowValue > right : +rowValue >= right)) {
+    if (right !== null && Number.isFinite(right) && (isSingleValueRange ? +rowValue > right : +rowValue >= right)) {
       return false;
     }
     return true;
   }
 
-  public toBackendFilter(): CommonDbNumberRangeFilter {
+  public toBackendFilter(): CommonDbNumberRangeFilter | undefined {
     if (this.isInitialFilterValue()) {
       return;
     }
-    let upper_bound_censor: CommonDbComparisonOperator;
+    let upper_bound_censor: CommonDbComparisonOperator | undefined;
     if (this.filterValue[0] === this.filterValue[1]) {
       upper_bound_censor = CommonDbComparisonOperator.Less_Than_Or_Equal_To;
-    } else if (Number.isFinite(this.filterValue[1])) {
+    } else if (this.filterValue[1] !== null && Number.isFinite(this.filterValue[1])) {
       upper_bound_censor = CommonDbComparisonOperator.Less_Than;
     }
 

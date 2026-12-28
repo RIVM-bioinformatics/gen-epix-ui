@@ -9,11 +9,11 @@ import type { CommonDbIdentityProvider } from '@gen-epix/api-commondb';
 export type OidcStore = OidcStoreActions & OidcStoreState;
 
 export interface OidcStoreActions {
-  setConfiguration: (configuration: CommonDbIdentityProvider) => void;
+  setConfiguration: (configuration: CommonDbIdentityProvider | undefined) => void;
 }
 
 export interface OidcStoreState {
-  configuration: CommonDbIdentityProvider;
+  configuration: CommonDbIdentityProvider | undefined;
 }
 
 export const createOidcStoreInitialState: () => OidcStoreState = () => ({
@@ -25,7 +25,7 @@ export const oidcStore = createStore<OidcStore>()(
     (set) => {
       return {
         ...createOidcStoreInitialState(),
-        setConfiguration: (configuration: CommonDbIdentityProvider) => {
+        setConfiguration: (configuration: CommonDbIdentityProvider | undefined) => {
           set({ configuration });
         },
       };

@@ -53,7 +53,7 @@ export type GenericFormProps<TFormFields extends FieldValues> = {
   readonly formId?: string;
   readonly formMethods: UseFormReturn<TFormFields>;
   readonly onSubmit?: SubmitEventHandler<HTMLFormElement>;
-  readonly renderField?: (definition: FormFieldDefinition<TFormFields>, element: ReactElement) => ReactElement;
+  readonly renderField?: (definition: FormFieldDefinition<TFormFields>, element: null | ReactElement) => ReactElement;
   readonly renderGroup?: (definition: FormGroupDefinition, children: ReactElement) => ReactElement;
   readonly schema?: ObjectSchema<TFormFields, TFormFields>;
   readonly wrapForm?: (children: ReactElement) => ReactElement;
@@ -231,7 +231,7 @@ export const GenericForm = <TFormFields extends FieldValues>({
       <>
         {orderedFormGroupDefinitions.map(group => {
           const groupFields = groupFieldsMap.get(group.groupKey);
-          if (!groupFields.length) {
+          if (!groupFields?.length) {
             return null;
           }
           const groupContent = (

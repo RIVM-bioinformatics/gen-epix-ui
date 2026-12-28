@@ -34,7 +34,11 @@ export const CopyToClipboardButton = ({ baseIcon, buttonProps, buttonText, butto
     let timeoutId: number;
     const perform = async () => {
       try {
-        await navigator.clipboard.writeText(clipboardValue ?? onGetClipboardValue());
+        const value = clipboardValue ?? onGetClipboardValue?.();
+        if (value === undefined) {
+          throw new Error('A clipboard value or value getter is required');
+        }
+        await navigator.clipboard.writeText(value);
         setCopyToClipBoardButtonColor('success');
         setCopyToClipBoardIcon(
           <DoneIcon />,

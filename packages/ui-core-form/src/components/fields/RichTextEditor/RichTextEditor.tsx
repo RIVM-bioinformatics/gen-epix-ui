@@ -101,7 +101,7 @@ export const RichTextEditor = <TFieldValues extends FieldValues, TName extends P
   const renderController = useCallback(({ field: { onBlur, onChange, ref, value } }: UseControllerReturn<TFieldValues, TName>) => {
     ref({
       focus: () => {
-        rteRef.current?.editor.commands.focus();
+        rteRef.current?.editor?.commands.focus();
       },
     });
 

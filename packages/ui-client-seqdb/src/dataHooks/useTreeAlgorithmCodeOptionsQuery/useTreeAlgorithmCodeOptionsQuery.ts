@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import type { SeqDbGenEpixSeqdbDomainTreeAlgorithm } from '@gen-epix/api-seqdb';
 import { SeqDbGenEpixSeqdbDomainTreeAlgorithm as SeqDbTreeAlgorithmValues } from '@gen-epix/api-seqdb';
 import type { UseOptions } from '@gen-epix/ui-client-common/models/data-hooks.models';
-import type { OptionBase } from '@gen-epix/ui-core-form/models/form.models';
 
 export const treeAlgorithmCodePresentationValues: Record<SeqDbGenEpixSeqdbDomainTreeAlgorithm, string> = {
   [SeqDbTreeAlgorithmValues.BAYESIAN_INFERENCE]: 'BAYESIAN_INFERENCE',
@@ -32,7 +31,7 @@ export const treeAlgorithmCodePresentationValues: Record<SeqDbGenEpixSeqdbDomain
 
 export const useTreeAlgorithmCodeOptionsQuery = (): UseOptions<SeqDbGenEpixSeqdbDomainTreeAlgorithm> => {
   return useMemo<UseOptions<SeqDbGenEpixSeqdbDomainTreeAlgorithm>>(() => {
-    const options: OptionBase<SeqDbGenEpixSeqdbDomainTreeAlgorithm>[] = Object.values(SeqDbTreeAlgorithmValues).map(value => ({
+    const options: { label: string; value: SeqDbGenEpixSeqdbDomainTreeAlgorithm }[] = Object.values(SeqDbTreeAlgorithmValues).map(value => ({
       label: treeAlgorithmCodePresentationValues[value],
       value,
     }));

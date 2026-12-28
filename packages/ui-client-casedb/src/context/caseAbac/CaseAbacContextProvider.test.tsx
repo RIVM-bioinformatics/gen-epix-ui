@@ -7,7 +7,7 @@ import type {
   CaseDbCaseRights,
   CaseDbDataCollection,
 } from '@gen-epix/api-casedb';
-import type { OptionBase } from '@gen-epix/ui-core-form/models/form.models';
+import type { AutoCompleteOption } from '@gen-epix/ui-core-form/models/form.models';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 
 import { renderComponent } from '../../test/lib';
@@ -22,7 +22,7 @@ const dataCollectionOne = { id: 'dc-1', name: 'Data collection 1' } satisfies Ca
 const dataCollectionTwo = { id: 'dc-2', name: 'Data collection 2' } satisfies CaseDbDataCollection;
 const dataCollectionThree = { id: 'dc-3', name: 'Data collection 3' } satisfies CaseDbDataCollection;
 
-const userDataCollectionOptions: OptionBase<string>[] = [
+const userDataCollectionOptions: AutoCompleteOption<string>[] = [
   { label: 'Data collection 1', value: 'dc-1' },
   { label: 'Data collection 2', value: 'dc-2' },
   { label: 'Data collection 3', value: 'dc-3' },

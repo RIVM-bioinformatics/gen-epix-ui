@@ -23,6 +23,7 @@ import type {
   ControllerRenderProps,
   FieldValues,
   Path,
+  PathValue,
   UseControllerReturn,
 } from 'react-hook-form';
 import {
@@ -84,7 +85,7 @@ export const Select = <TFieldValues extends FieldValues, TName extends Path<TFie
     return mapped;
   }, [options]);
 
-  const getIsOptionDisabled = useCallback((value: SelectOption['value']): boolean => mappedOptions.get(value)?.disabled, [mappedOptions]);
+  const getIsOptionDisabled = useCallback((value: SelectOption['value']): boolean => mappedOptions.get(value)?.disabled ?? false, [mappedOptions]);
 
   const renderValue = useCallback((value: Value | Value[]) => {
     const values = Array.isArray(value) ? value : [value];
@@ -224,7 +225,7 @@ export const Select = <TFieldValues extends FieldValues, TName extends Path<TFie
     >
       <Controller
         control={control}
-        defaultValue={null}
+        defaultValue={null as PathValue<TFieldValues, TName>}
         name={name}
         render={renderController}
       />

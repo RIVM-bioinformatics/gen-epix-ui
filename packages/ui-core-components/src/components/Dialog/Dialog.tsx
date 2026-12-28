@@ -41,7 +41,7 @@ export type DialogProps = {
   readonly actionButtons?: () => ReactElement;
   readonly actions?: DialogAction[];
   readonly component?: (props: { onDialogTitleChange?: (title: string) => void }) => ReactElement;
-  readonly dialogContentRef?: RefObject<HTMLDivElement>;
+  readonly dialogContentRef?: RefObject<HTMLDivElement | null>;
   readonly disableBackdropClick?: boolean;
   readonly fullScreen?: boolean;
   readonly fullWidth?: boolean;
@@ -57,7 +57,7 @@ export type DialogProps = {
 };
 
 const isDialogActionButton = (action: DialogAction): action is DialogActionButton => {
-  return isObject(action) && 'label' in action;
+  return isObject(action) && 'label' in action && typeof action.label === 'string';
 };
 
 export const Dialog = ({
@@ -99,12 +99,12 @@ export const Dialog = ({
   }, [dialogPopperClickGuard, disableBackdropClick, onClose]);
 
   const onGetClipboardValue = useCallback(() => {
-    return permalink;
+    return permalink ?? '';
   }, [permalink]);
 
   return (
     <MuiDialog
-      {...TestIdUtil.createAttributes(testId, { title })}
+      {...TestIdUtil.createAttributes(testId, title === undefined ? {} : { title })}
       fullScreen={fullScreen}
       fullWidth={fullWidth}
       maxWidth={maxWidth}
@@ -186,7 +186,7 @@ export const Dialog = ({
           {children}
         </DialogContent>
       )}
-      {actions?.length > 0 && (
+      {actions && actions.length > 0 && (
         <MuiDialogActions {...TestIdUtil.createAttributes(`${testId}-actions`)}>
           <Box
             sx={{
@@ -199,7 +199,7 @@ export const Dialog = ({
               if (isDialogActionButton(action)) {
                 return (
                   <Button
-                    key={action.label}
+                    key={action.label ?? 'dialog-action'}
                     {...action}
                   >
                     {action.label}

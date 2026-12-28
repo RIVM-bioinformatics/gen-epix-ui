@@ -102,8 +102,8 @@ export class FormUtil {
     return itemValues as unknown as TFormFields;
   }
 
-  public static createStringValuesFromFormValues<TFormFields extends FieldValues>(formFieldDefinitions: FormFieldDefinition<TFormFields>[], formValues: TFormFields): { [key: string]: string } {
-    const content: { [key: string]: string } = {};
+  public static createStringValuesFromFormValues<TFormFields extends FieldValues>(formFieldDefinitions: FormFieldDefinition<TFormFields>[], formValues: TFormFields): { [key: string]: null | string | undefined } {
+    const content: { [key: string]: null | string | undefined } = {};
     formFieldDefinitions.forEach(formFieldDefinition => {
       const value = formValues[formFieldDefinition.name];
       switch (formFieldDefinition.definition) {
@@ -174,7 +174,7 @@ export class FormUtil {
     }, object({}));
   }
 
-  public static getFieldErrorMessage<TFormFields extends FieldValues>(fieldErrors: Partial<FieldErrorsImpl<DeepRequired<TFormFields>>>, fieldName: string): string {
+  public static getFieldErrorMessage<TFormFields extends FieldValues>(fieldErrors: Partial<FieldErrorsImpl<DeepRequired<TFormFields>>> | undefined, fieldName: string): null | string {
     const fieldError = fieldErrors?.[fieldName];
     return fieldError?.message as string || null;
   }

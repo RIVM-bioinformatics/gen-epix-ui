@@ -24,12 +24,12 @@ export interface DateFilterKwArgs extends FilterAbstractKwArgs {
   minDate: Date;
 }
 
-export class DateFilter extends FilterAbstract<[Date, Date]> implements Filter<[Date, Date], string> {
+export class DateFilter extends FilterAbstract<[Date | null, Date | null]> implements Filter<[Date | null, Date | null], string> {
   public backendFilterType: 'DATE_RANGE' | 'PARTIAL_DATE_RANGE';
   public dateFormat: typeof DATE_FORMAT[keyof typeof DATE_FORMAT];
   public dateParser: (date: string) => Date;
-  public filterValue: [Date, Date] = [null, null];
-  public initialFilterValue: [Date, Date] = [null, null];
+  public filterValue: [Date | null, Date | null] = [null, null];
+  public initialFilterValue: [Date | null, Date | null] = [null, null];
   public maxDate: Date;
   public minDate: Date;
   public override supportsMissingValuesFilter = true;
@@ -49,7 +49,7 @@ export class DateFilter extends FilterAbstract<[Date, Date]> implements Filter<[
     this.backendFilterType = kwArgs.backendFilterType ?? 'DATE_RANGE';
   }
 
-  public fromURLSearchParameterValue(searchParameterValue: string): [Date, Date] {
+  public fromURLSearchParameterValue(searchParameterValue: string): [Date | null, Date | null] {
     try {
       const parsedValue = this.parseFilterValueFromURLSearchParameterValue(searchParameterValue);
       if (!Array.isArray(parsedValue)) {
@@ -66,7 +66,7 @@ export class DateFilter extends FilterAbstract<[Date, Date]> implements Filter<[
       if (sanitizedValue.length !== 2) {
         return [null, null];
       }
-      return sanitizedValue as [Date, Date];
+      return sanitizedValue as [Date | null, Date | null];
     } catch (error) {
       console.error(`Error parsing search parameter value for label ${this.label} and value ${searchParameterValue}`, error);
       return [null, null];
@@ -113,26 +113,29 @@ export class DateFilter extends FilterAbstract<[Date, Date]> implements Filter<[
     if (isDate(left)) {
       return isAfter(rowDateValue, left) || isEqual(rowDateValue, left);
     }
+    if (!isDate(right)) {
+      return true;
+    }
     return isBefore(rowDateValue, right) || isEqual(rowDateValue, right);
   }
 
-  public toBackendFilter(): CommonDbDateRangeFilter | CommonDbPartialDateRangeFilter {
+  public toBackendFilter(): CommonDbDateRangeFilter | CommonDbPartialDateRangeFilter | undefined {
     if (this.isInitialFilterValue()) {
       return;
     }
 
     const lowerBound = this.filterValue[0];
     const upperBound = this.filterValue[1];
-    const hasValidLowerBound = isDate(lowerBound) && isValid(lowerBound);
-    const hasValidUpperBound = isDate(upperBound) && isValid(upperBound);
+    const lowerBoundDate = isDate(lowerBound) && isValid(lowerBound) ? lowerBound : undefined;
+    const upperBoundDate = isDate(upperBound) && isValid(upperBound) ? upperBound : undefined;
 
     return {
       key: this.id,
-      lower_bound: hasValidLowerBound ? format(lowerBound, DATE_FORMAT.DATE) : undefined,
-      lower_bound_censor: hasValidLowerBound ? '>=' : undefined,
+      lower_bound: lowerBoundDate ? format(lowerBoundDate, DATE_FORMAT.DATE) : undefined,
+      lower_bound_censor: lowerBoundDate ? '>=' : undefined,
       type: this.backendFilterType,
-      upper_bound: hasValidUpperBound ? format(upperBound, DATE_FORMAT.DATE) : undefined,
-      upper_bound_censor: hasValidUpperBound ? '<=' : undefined,
+      upper_bound: upperBoundDate ? format(upperBoundDate, DATE_FORMAT.DATE) : undefined,
+      upper_bound_censor: upperBoundDate ? '<=' : undefined,
     };
   }
 }

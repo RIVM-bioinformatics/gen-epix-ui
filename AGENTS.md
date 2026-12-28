@@ -362,8 +362,10 @@ This repo keeps shared agent assets under `.agents`.
 - Put reusable hook/helper scripts in `.agents/scripts/`.
 - Keep `CLAUDE.md` as a thin wrapper that imports `@AGENTS.md`.
 - Keep `.claude/skills` as a symlink to `../.agents/skills`.
-- Do not create duplicated skill copies in `.github/skills`, `.codex/skills`, or
- `.claude/skills/<skill-name>`.
+- Keep `.github/skills` as a symlink to `../.agents/skills` for VS Code Copilot
+  project-skill discovery.
+- Do not create duplicated skill copies in `.codex/skills` or per-skill
+  directories under `.claude/skills`.
 - Do not keep generated `agents/openai.yaml` files.
 
 When creating or updating skills:
@@ -383,11 +385,14 @@ test -f .agents/skills/<skill-name>/SKILL.md
 test ! -e .agents/skills/<skill-name>/agents/openai.yaml
 find .agents/skills -maxdepth 2 -type f | sort
 find -L .claude/skills -maxdepth 2 -type f | sort
-rg -n --glob '!**/skill-generation/SKILL.md' "\.github/skills|\.codex/skills|agents/openai\.yaml|\.claude/skills/[^ ]" CLAUDE.md .claude .codex .github .agents/skills
+readlink .github/skills
+find -L .github/skills -maxdepth 2 -type f | sort
+rg -n --glob '!**/skill-generation/SKILL.md' "\.github/skills|\.codex/skills|agents/openai\.yaml|\.claude/skills/[^ ]" CLAUDE.md .claude .github .agents/skills
 ```
 
 The final `rg` command should not find stale source-of-truth references.
-Legitimate references to `.claude/skills` as a folder-level symlink are okay.
+Legitimate references to `.github/skills` and `.claude/skills` as folder-level
+symlinks are okay.
 
 ## Pull Request And Git Guidance
 

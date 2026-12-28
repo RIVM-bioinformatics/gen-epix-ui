@@ -1,5 +1,3 @@
-import type { OptionBase } from '@gen-epix/ui-core-form/models/form.models';
-
 export interface Loadable {
   error: unknown;
   isEnabled: boolean;
@@ -17,5 +15,5 @@ export interface UseNameFactory<TValue> extends Loadable {
 }
 
 export interface UseOptions<TValue> extends Loadable {
-  options: OptionBase<TValue>[];
+  options: { label?: string; value: TValue }[];
 }

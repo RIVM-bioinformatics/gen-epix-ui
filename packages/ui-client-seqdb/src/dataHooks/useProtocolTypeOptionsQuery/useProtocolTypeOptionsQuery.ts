@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import type { SeqDbProtocolType } from '@gen-epix/api-seqdb';
 import { SeqDbProtocolType as SeqDbProtocolTypeValues } from '@gen-epix/api-seqdb';
 import type { UseOptions } from '@gen-epix/ui-client-common/models/data-hooks.models';
-import type { OptionBase } from '@gen-epix/ui-core-form/models/form.models';
 
 export const protocolTypePresentationValues: Record<SeqDbProtocolType, string> = {
   [SeqDbProtocolTypeValues.ASSEMBLY]: 'ASSEMBLY',
@@ -18,7 +17,7 @@ export const protocolTypePresentationValues: Record<SeqDbProtocolType, string> =
 
 export const useProtocolTypeOptionsQuery = (): UseOptions<SeqDbProtocolType> => {
   return useMemo<UseOptions<SeqDbProtocolType>>(() => {
-    const options: OptionBase<SeqDbProtocolType>[] = Object.values(SeqDbProtocolTypeValues).map(value => ({
+    const options: { label: string; value: SeqDbProtocolType }[] = Object.values(SeqDbProtocolTypeValues).map(value => ({
       label: protocolTypePresentationValues[value],
       value,
     }));

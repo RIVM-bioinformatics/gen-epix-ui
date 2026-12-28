@@ -67,29 +67,29 @@ export type DateRangePickerProps<TFieldValues extends FieldValues, TName extends
   readonly maxDate?: Date;
   readonly minDate?: Date;
   readonly name: TName;
-  readonly onChange?: ((value: [Date, Date]) => void) | ((value: [Date | null, Date | null]) => void);
+  readonly onChange?: (value: [Date | null, Date | null]) => void;
   readonly required?: boolean;
   readonly warningMessage?: string;
 };
 
 type DateRangeValue = [Date | null, Date | null];
 
-const getFromPickerMaxDate = (maxDate: Date | undefined, toValue: Date | null): Date | null => {
+const getFromPickerMaxDate = (maxDate: Date | undefined, toValue: Date | null): Date | undefined => {
   return toValue && maxDate ? new Date(Math.min(maxDate.getTime(), toValue.getTime())) : toValue ?? maxDate;
 };
 
-const getToPickerMinDate = (minDate: Date | undefined, fromValue: Date | null): Date | null => {
+const getToPickerMinDate = (minDate: Date | undefined, fromValue: Date | null): Date | undefined => {
   return fromValue && minDate ? new Date(Math.max(minDate.getTime(), fromValue.getTime())) : fromValue ?? minDate;
 };
 
 const getRangeAfterFromBlur = (fromInputValue: Date | null, toValue: Date | null, minDate: Date | undefined, maxDate: Date | undefined): DateRangeValue => {
-  if (!isValid(fromInputValue)) {
+  if (!fromInputValue || !isValid(fromInputValue)) {
     return [null, toValue];
   }
-  if (fromInputValue < minDate) {
+  if (minDate && fromInputValue < minDate) {
     return [minDate, toValue];
   }
-  if (fromInputValue > maxDate) {
+  if (maxDate && fromInputValue > maxDate) {
     return [maxDate, maxDate];
   }
   if (toValue && fromInputValue > toValue) {
@@ -99,13 +99,13 @@ const getRangeAfterFromBlur = (fromInputValue: Date | null, toValue: Date | null
 };
 
 const getRangeAfterToBlur = (toInputValue: Date | null, fromValue: Date | null, minDate: Date | undefined, maxDate: Date | undefined): DateRangeValue => {
-  if (!isValid(toInputValue)) {
+  if (!toInputValue || !isValid(toInputValue)) {
     return [fromValue, null];
   }
-  if (toInputValue > maxDate) {
+  if (maxDate && toInputValue > maxDate) {
     return [fromValue, maxDate];
   }
-  if (toInputValue < minDate) {
+  if (minDate && toInputValue < minDate) {
     return [minDate, minDate];
   }
   if (fromValue && toInputValue < fromValue) {
@@ -241,13 +241,13 @@ export const DateRangePicker = <TFieldValues extends FieldValues, TName extends 
     };
 
     const onFromBlur = () => {
-      const fromInputValue = parseDateInputValue(fromInputRef.current.value, dateFormat);
+      const fromInputValue = parseDateInputValue(fromInputRef.current?.value ?? '', dateFormat);
       handleChange(onChange, getRangeAfterFromBlur(fromInputValue, toValue, minDate, maxDate));
       onBlur();
     };
 
     const onToBlur = () => {
-      const toInputValue = parseDateInputValue(toInputRef.current.value, dateFormat);
+      const toInputValue = parseDateInputValue(toInputRef.current?.value ?? '', dateFormat);
       handleChange(onChange, getRangeAfterToBlur(toInputValue, fromValue, minDate, maxDate));
       onBlur();
     };

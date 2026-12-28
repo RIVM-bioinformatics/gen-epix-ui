@@ -4,10 +4,11 @@ import { singleton } from 'tsyringe';
 @singleton()
 export class FeatureFlagsService {
   public get featureFlags(): CommonDbFeatureFlagsResponseBody['feature_flags'] {
-    if (this.__featureFlags === null) {
+    const featureFlags = this.__featureFlags;
+    if (featureFlags === null) {
       throw new Error('Feature flags have not been loaded yet');
     }
-    return this.__featureFlags;
+    return featureFlags;
   }
 
 
@@ -16,6 +17,6 @@ export class FeatureFlagsService {
   }
 
 
-  private __featureFlags: CommonDbFeatureFlagsResponseBody['feature_flags'] = null;
+  private __featureFlags: CommonDbFeatureFlagsResponseBody['feature_flags'] | null = null;
 
 }

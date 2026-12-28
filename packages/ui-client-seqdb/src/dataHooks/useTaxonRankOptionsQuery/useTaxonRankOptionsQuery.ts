@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import type { SeqDbTaxonRank } from '@gen-epix/api-seqdb';
 import { SeqDbTaxonRank as SeqDbTaxonRankValues } from '@gen-epix/api-seqdb';
 import type { UseOptions } from '@gen-epix/ui-client-common/models/data-hooks.models';
-import type { OptionBase } from '@gen-epix/ui-core-form/models/form.models';
 
 export const taxonRankPresentationValues: Record<SeqDbTaxonRank, string> = {
   [SeqDbTaxonRankValues.ACELLULAR_ROOT]: 'ACELLULAR_ROOT',
@@ -42,7 +41,7 @@ export const taxonRankPresentationValues: Record<SeqDbTaxonRank, string> = {
 
 export const useTaxonRankOptionsQuery = (): UseOptions<SeqDbTaxonRank> => {
   return useMemo<UseOptions<SeqDbTaxonRank>>(() => {
-    const options: OptionBase<SeqDbTaxonRank>[] = Object.values(SeqDbTaxonRankValues).map(value => ({
+    const options: { label: string; value: SeqDbTaxonRank }[] = Object.values(SeqDbTaxonRankValues).map(value => ({
       label: taxonRankPresentationValues[value],
       value,
     }));

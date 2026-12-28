@@ -20,18 +20,18 @@ export class AuthorizationService {
     return this.__apiPermissions;
   }
 
-  public set user(user: CommonDbUser) {
+  public set user(user: CommonDbUser | undefined) {
     this.pageEventBusService.emit('changeUser', user);
     this.__user = user;
   }
 
-  public get user(): CommonDbUser {
+  public get user(): CommonDbUser | undefined {
     return this.__user;
   }
 
   private __apiPermissions: CommonDbApiPermission[] = [];
 
-  private __user: CommonDbUser;
+  private __user: CommonDbUser | undefined;
 
   private readonly pageEventBusService: PageEventBusService;
 
@@ -55,14 +55,20 @@ export class AuthorizationService {
   }
 
   public doesUserHavePermissionForRoute(route: MyNonIndexRouteObject): boolean {
-    if (route.handle.requirePermissionForChildRoute) {
-      return route.children?.filter(r => !r.index)?.some((childRoute) => this.doesUserHavePermissionForRoute(childRoute as MyNonIndexRouteObject)) ?? false;
-    }
-    const indexRoute = route.children?.find((childRoute) => childRoute.index);
-    if (!route.handle.requiredPermissions?.length && !indexRoute) {
+    const routeHandle = route.handle;
+    if (!routeHandle) {
       return true;
     }
-    const hasPermissionForRoute = this.doesUserHavePermission(indexRoute ? indexRoute.handle.requiredPermissions : route.handle.requiredPermissions);
+    if (routeHandle.requirePermissionForChildRoute) {
+      return route.children
+        ?.filter((childRoute): childRoute is MyNonIndexRouteObject => !childRoute.index)
+        .some(childRoute => this.doesUserHavePermissionForRoute(childRoute)) ?? false;
+    }
+    const indexRoute = route.children?.find((childRoute) => childRoute.index);
+    if (!routeHandle.requiredPermissions?.length && !indexRoute) {
+      return true;
+    }
+    const hasPermissionForRoute = this.doesUserHavePermission(indexRoute?.handle?.requiredPermissions ?? routeHandle.requiredPermissions);
     if (hasPermissionForRoute) {
       return true;
     }

@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { CaseDbConceptSetType } from '@gen-epix/api-casedb';
 import type { UseOptions } from '@gen-epix/ui-client-common/models/data-hooks.models';
-import type { OptionBase } from '@gen-epix/ui-core-form/models/form.models';
 
 
 export const conceptSetTypePresentationValues: Partial<Record<CaseDbConceptSetType, string>> = {
@@ -16,7 +15,7 @@ export const conceptSetTypePresentationValues: Partial<Record<CaseDbConceptSetTy
 
 export const useConceptSetTypeOptionsQuery = (): UseOptions<string> => {
   return useMemo<UseOptions<string>>(() => {
-    const options: OptionBase<string>[] = Object.entries(conceptSetTypePresentationValues).map(([value, label]) => ({ label, value }));
+    const options: { label: string; value: string }[] = Object.entries(conceptSetTypePresentationValues).map(([value, label]) => ({ label, value }));
     return {
       error: null,
       isEnabled: true,

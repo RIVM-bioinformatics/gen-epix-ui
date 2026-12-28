@@ -16,7 +16,7 @@ import type {
 } from '@gen-epix/api-casedb';
 import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
 import { NotificationService } from '@gen-epix/ui-client-common/classes/services/NotificationService';
-import type { OptionBase } from '@gen-epix/ui-core-form/models/form.models';
+import type { AutoCompleteOption } from '@gen-epix/ui-core-form/models/form.models';
 
 import { UPLOAD_STEP } from '../../models/upload.models';
 import type {
@@ -324,7 +324,7 @@ describe('upload store mutations', () => {
   it('sets case type, columns, created-in data collection, options, and sequence mapping', () => {
     const { store } = createUploadStoreForTest();
     const cols = [{ id: 'col-1' } as CaseDbCol];
-    const options: OptionBase<string>[] = [{ label: 'Collection one', value: 'collection-1' }];
+    const options: AutoCompleteOption<string>[] = [{ label: 'Collection one', value: 'collection-1' }];
     const dataTransfer = store.getState().sequenceFilesDataTransfer;
 
     store.getState().setCaseTypeId('case-type-1');

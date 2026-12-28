@@ -30,8 +30,8 @@ import type {
 } from '../../models/tree.models';
 
 export type PhylogeneticTreeHighlightedNodeNamesSubjectValue = {
-  highlightedNodeNames: string[];
-  persistedHighlightedNodeNames: string[];
+  highlightedNodeNames?: string[];
+  persistedHighlightedNodeNames?: string[];
 };
 
 export type PhylogeneticTreePathClickEvent = {
@@ -41,6 +41,14 @@ export type PhylogeneticTreePathClickEvent = {
 
 const DEFAULT_DIM_FN = (color: string) => lighten(color, 0.8);
 const NO_ANCHOR_GUIDES: number[] = [];
+
+const getSubjectData = <TData,>(subject: { readonly data: TData | undefined }): TData => {
+  const data = subject.data;
+  if (data === undefined) {
+    throw new Error('Expected the subject to have a current value.');
+  }
+  return data;
+};
 
 export interface PhylogeneticTreeComponentTheme {
   anchorGuideColor?: string;
@@ -182,7 +190,7 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
       supportLineColorUnlinked: lighten('#000', 0.75),
       treeColor: '#000',
     } satisfies PhylogeneticTreeComponentTheme,
-    ...theme.components.GenEpixUiPhylogeneticTree,
+    ...(theme.components?.GenEpixUiPhylogeneticTree ?? {}),
   }), [theme]);
   const leafLabelFont = phylogeneticTreeTheme.labelFont ?? `bold 0.8rem ${theme.typography.fontFamily}`;
 
@@ -194,8 +202,8 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
   const [treeAssemblyState, setTreeAssemblyState] = useState<null | PhylogeneticTreeAssemblyState>(null);
   const treeAssembly = treeAssemblyState?.treeAssembly ?? null;
   const [leafLabelMeasurements, setLeafLabelMeasurements] = useState<LeafLabelMeasurements>();
-  const [devicePixelRatio, setDevicePixelRatio] = useState<number>(DevicePixelRatioService.getInstance().data);
-  const [isLinked, setIsLinked] = useState(hasLink);
+  const [devicePixelRatio, setDevicePixelRatio] = useState<number>(() => getSubjectData(DevicePixelRatioService.getInstance()));
+  const [isLinked, setIsLinked] = useState(hasLink ?? false);
   const canvasScrollSubject = useMemo(() => new Subject<{ x: number; y: number }>({ x: 0, y: 0 }), []);
   const zoomLevelSubject = useMemo(() => new Subject<number>(initialViewState?.zoomLevel !== undefined && !Number.isNaN(initialViewState.zoomLevel) ? initialViewState.zoomLevel : 1), [initialViewState]);
   const scrollPositionSubject = useMemo(() => new Subject<{ horizontal: number; vertical: number }>({
@@ -283,9 +291,9 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
 
     const emitViewState = () => {
       onViewStateChange({
-        horizontalScrollPosition: scrollPositionSubject.data.horizontal,
-        verticalScrollPosition: scrollPositionSubject.data.vertical,
-        zoomLevel: zoomLevelSubject.data,
+        horizontalScrollPosition: getSubjectData(scrollPositionSubject).horizontal,
+        verticalScrollPosition: getSubjectData(scrollPositionSubject).vertical,
+        zoomLevel: getSubjectData(zoomLevelSubject),
       });
     };
 
@@ -305,7 +313,7 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
   }, [onViewStateChange, scrollPositionSubject, zoomLevelSubject]);
 
   useEffect(() => {
-    let zoomLevel = zoomLevelSubject.data;
+    let zoomLevel = getSubjectData(zoomLevelSubject);
 
     const updateIsLinked = () => {
       if (isLinked && zoomLevel !== 1) {
@@ -327,8 +335,8 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
   useEffect(() => {
     const unsubscribe = canvasScrollSubject.subscribe((data) => {
       scrollPositionSubject.next({
-        horizontal: data.x !== undefined && !Number.isNaN(data.x) ? data.x : scrollPositionSubject.data.horizontal,
-        vertical: data.y !== undefined && !Number.isNaN(data.y) ? data.y : scrollPositionSubject.data.vertical,
+        horizontal: data.x !== undefined && !Number.isNaN(data.x) ? data.x : getSubjectData(scrollPositionSubject).horizontal,
+        vertical: data.y !== undefined && !Number.isNaN(data.y) ? data.y : getSubjectData(scrollPositionSubject).vertical,
       });
     });
 
@@ -378,7 +386,7 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
       treePadding,
     });
 
-    const positionYChanged = newPositionY !== canvasScrollSubject.data.y;
+    const positionYChanged = newPositionY !== getSubjectData(canvasScrollSubject).y;
 
     canvasScrollSubject.next({
       x: newPositionX,
@@ -392,9 +400,9 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
 
   useEffect(() => {
     updateScrollPosition({
-      internalZoomLevel: zoomLevelSubject.data,
-      positionX: canvasScrollSubject.data.x,
-      positionY: canvasScrollSubject.data.y,
+      internalZoomLevel: getSubjectData(zoomLevelSubject),
+      positionX: getSubjectData(canvasScrollSubject).x,
+      positionY: getSubjectData(canvasScrollSubject).y,
     });
   }, [canvasScrollSubject, updateScrollPosition, zoomLevelSubject]);
 
@@ -437,8 +445,8 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
       treeCanvasHeight,
       treeHeight: fullTreeHeight,
       treeSize: tree.size,
-      verticalScrollPosition: scrollPositionSubject.data.vertical,
-      zoomLevel: zoomLevelSubject.data,
+      verticalScrollPosition: getSubjectData(scrollPositionSubject).vertical,
+      zoomLevel: getSubjectData(zoomLevelSubject),
     });
 
     link(newScrollPosition);
@@ -450,10 +458,13 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
     unlink,
   }), [link, syncScrollToVisibleTree, unlink]);
 
-  const devicePixelRatioServiceCallback = useCallback((newDevicePixelRatio: number, previousDevicePixelRatio: number) => {
+  const devicePixelRatioServiceCallback = useCallback((newDevicePixelRatio: number | undefined, previousDevicePixelRatio: number | undefined) => {
+    if (newDevicePixelRatio === undefined || previousDevicePixelRatio === undefined) {
+      throw new Error('Device pixel ratio updates require current and previous values.');
+    }
     canvasScrollSubject.next({
-      x: (canvasScrollSubject.data.x / previousDevicePixelRatio) * newDevicePixelRatio,
-      y: (canvasScrollSubject.data.y / previousDevicePixelRatio) * newDevicePixelRatio,
+      x: (getSubjectData(canvasScrollSubject).x / previousDevicePixelRatio) * newDevicePixelRatio,
+      y: (getSubjectData(canvasScrollSubject).y / previousDevicePixelRatio) * newDevicePixelRatio,
     });
     setDevicePixelRatio(newDevicePixelRatio);
   }, [canvasScrollSubject]);
@@ -463,8 +474,14 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
   });
 
   const getTickerMarkScale = useCallback((zoomLevel: number) => {
+    if (!tree) {
+      throw new Error('A tree is required to calculate its ticker mark scale.');
+    }
+    if (!tree.maxBranchLength) {
+      throw new Error('Tree nodes must have a maximum branch length.');
+    }
     return treeService.getTickerMarkScale({
-      geneticTreeWidth: tree?.maxBranchLength,
+      geneticTreeWidth: tree.maxBranchLength,
       maxScaleWidthPx,
       minGeneticScaleUnit: treeService.getMinGeneticScaleUnit(tree),
       minScaleWidthPx,
@@ -474,7 +491,10 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
     });
   }, [maxScaleWidthPx, minScaleWidthPx, scaleIncrements, tree, treeService, treeWidthMinusPadding]);
 
-  const getPathPropertiesFromCanvas = useCallback((canvas: HTMLCanvasElement, event: MouseEvent): TreePathProperties => {
+  const getPathPropertiesFromCanvas = useCallback((canvas: HTMLCanvasElement, event: MouseEvent): TreePathProperties | undefined => {
+    if (!treeAssembly) {
+      return undefined;
+    }
     return treeService.getPathPropertiesFromCanvas({
       canvas,
       devicePixelRatio,
@@ -489,7 +509,7 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
     }
 
     let scrollData = scrollSubject.data;
-    let zoomLevel = zoomLevelSubject.data;
+    let zoomLevel = getSubjectData(zoomLevelSubject);
 
     const update = () => {
       if (!scrollData || scrollData.origin === scrollContainerRef.current) {
@@ -497,7 +517,7 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
       }
       if (isLinked && zoomLevel === 1) {
         canvasScrollSubject.next({
-          x: canvasScrollSubject.data.x * devicePixelRatio,
+          x: getSubjectData(canvasScrollSubject).x * devicePixelRatio,
           y: scrollData.position * devicePixelRatio,
         });
       }
@@ -553,17 +573,21 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
   }, [ancestorDotRadius, collapsedLeaveNodesSubject, isLinked, itemHeight, leafDotRadius, sortedLeafNames, minimumDistancePercentageToShowLabel, pixelToGeneticDistanceRatio, shouldShowLeafLabels, leafLabelMeasurementsAreCurrent, tree, treeCanvasWidth, treePadding, treeService]);
 
   useEffect(() => {
-    if (!treeCanvas || !treeAssembly || !tree || (shouldShowLeafLabels && !leafLabelMeasurementsAreCurrent)) {
+    const currentTreeAssembly = treeAssembly;
+    if (!treeCanvas || !currentTreeAssembly || !tree?.maxBranchLength || !pixelToGeneticDistanceRatio
+      || (shouldShowLeafLabels && !leafLabelMeasurementsAreCurrent)) {
       return;
     }
 
     let animationFrameId: number;
-    let zoomLevel: number = zoomLevelSubject.data;
+    const geneticTreeWidth = tree.maxBranchLength;
+    const currentPixelToGeneticDistanceRatio = pixelToGeneticDistanceRatio;
+    let zoomLevel: number = getSubjectData(zoomLevelSubject);
     let tickerMarkScale = getTickerMarkScale(zoomLevel);
     let highlightedNodeNames: string[] = [...highlightedNodeNamesSubject?.data?.highlightedNodeNames ?? [], ...highlightedNodeNamesSubject?.data?.persistedHighlightedNodeNames ?? []];
     let scrollPosition = scrollSubject?.data?.position ?? 0;
-    let horizontalScrollPosition = scrollPositionSubject.data.horizontal;
-    let verticalScrollPosition = scrollPositionSubject.data.vertical;
+    let horizontalScrollPosition = getSubjectData(scrollPositionSubject).horizontal;
+    let verticalScrollPosition = getSubjectData(scrollPositionSubject).vertical;
     let range = visibleRangeSubject?.data;
 
     const render = () => {
@@ -572,11 +596,11 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
         treeService.drawTreeCanvas({
           anchorGuideColor: phylogeneticTreeTheme.anchorGuideColor,
           anchorGuides,
-          backgroundColor: phylogeneticTreeTheme.backgroundColor,
+          backgroundColor: phylogeneticTreeTheme.backgroundColor ?? theme.palette.background.paper,
           canvas: treeCanvas,
           devicePixelRatio,
           dimFn,
-          geneticTreeWidth: tree.maxBranchLength,
+          geneticTreeWidth,
           getLeafLabel,
           headerHeight,
           highlightedNodeNames,
@@ -585,23 +609,23 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
           itemHeight,
           labelFont: leafLabelFont,
           leafLabelRightPadding,
-          nodeNameColors,
-          pixelToGeneticDistanceRatio,
-          range,
-          regularFillColorSupportLine: phylogeneticTreeTheme.regularFillColorSupportLine,
-          scaleColor: phylogeneticTreeTheme.scaleColor,
-          scaleFont: phylogeneticTreeTheme.scaleFont,
+          nodeNameColors: nodeNameColors ?? null,
+          pixelToGeneticDistanceRatio: currentPixelToGeneticDistanceRatio,
+          range: range ?? { endIndex: sortedLeafNames.length, startIndex: 0 },
+          regularFillColorSupportLine: phylogeneticTreeTheme.regularFillColorSupportLine ?? theme.palette.divider,
+          scaleColor: phylogeneticTreeTheme.scaleColor ?? 'rgba(0, 0, 0, 0.87)',
+          scaleFont: phylogeneticTreeTheme.scaleFont ?? `bold 0.8rem ${theme.typography.fontFamily}`,
           scrollPosition,
           shouldShowDistances,
           shouldShowLeafLabels,
           shouldShowSupportLinesWhenUnlinked,
-          supportLineColorLinked: phylogeneticTreeTheme.supportLineColorLinked,
-          supportLineColorUnlinked: phylogeneticTreeTheme.supportLineColorUnlinked,
+          supportLineColorLinked: phylogeneticTreeTheme.supportLineColorLinked ?? '#000',
+          supportLineColorUnlinked: phylogeneticTreeTheme.supportLineColorUnlinked ?? lighten('#000', 0.75),
           tickerMarkScale,
-          treeAssembly,
+          treeAssembly: currentTreeAssembly,
           treeCanvasHeight,
           treeCanvasWidth,
-          treeColor: phylogeneticTreeTheme.treeColor,
+          treeColor: phylogeneticTreeTheme.treeColor ?? '#000',
           treePadding,
           verticalScrollPosition,
           zoomLevel,
@@ -669,6 +693,7 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
     shouldShowDistances,
     shouldShowLeafLabels,
     shouldShowSupportLinesWhenUnlinked,
+    sortedLeafNames.length,
     getLeafLabel,
     tree,
     treeAssembly,
@@ -687,7 +712,7 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
       return;
     }
 
-    let zoomLevel = zoomLevelSubject.data;
+    let zoomLevel = getSubjectData(zoomLevelSubject);
 
     let pos = {
       currentX: 0,
@@ -715,8 +740,8 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
       }
 
       pos = {
-        currentX: canvasScrollSubject.data.x,
-        currentY: canvasScrollSubject.data.y,
+        currentX: getSubjectData(canvasScrollSubject).x,
+        currentY: getSubjectData(canvasScrollSubject).y,
         x: event.clientX,
         y: event.clientY,
       };
@@ -786,11 +811,11 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
       }
 
       if (event.shiftKey) {
-        updateScrollPosition({ internalZoomLevel: zoomLevel, positionX: canvasScrollSubject.data.x + (event.deltaX || event.deltaY), positionY: canvasScrollSubject.data.y });
+        updateScrollPosition({ internalZoomLevel: zoomLevel, positionX: getSubjectData(canvasScrollSubject).x + (event.deltaX || event.deltaY), positionY: getSubjectData(canvasScrollSubject).y });
         return;
       }
       if (event.metaKey || event.ctrlKey || (hasLink && isLinked)) {
-        updateScrollPosition({ internalZoomLevel: zoomLevel, positionX: canvasScrollSubject.data.x, positionY: canvasScrollSubject.data.y + (event.deltaX || event.deltaY) });
+        updateScrollPosition({ internalZoomLevel: zoomLevel, positionX: getSubjectData(canvasScrollSubject).x, positionY: getSubjectData(canvasScrollSubject).y + (event.deltaX || event.deltaY) });
         return;
       }
 
@@ -803,14 +828,14 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
         dimensionSize: treeHeight,
         eventOffset: treeBodyOffsetY,
         newZoomLevel,
-        scrollPosition: canvasScrollSubject.data.y,
+        scrollPosition: getSubjectData(canvasScrollSubject).y,
       });
       const newScrollPositionX = treeService.getNewScrollPositionForZoomLevel({
         currentZoomLevel: zoomLevel,
         dimensionSize: treeCanvasWidth,
         eventOffset: event.offsetX,
         newZoomLevel,
-        scrollPosition: canvasScrollSubject.data.x,
+        scrollPosition: getSubjectData(canvasScrollSubject).x,
       });
       zoomLevelSubject.next(newZoomLevel);
       if (newZoomLevel !== 1) {
@@ -866,7 +891,7 @@ export const PhylogeneticTree = (inProps: PhylogeneticTreeProps) => {
     treeService,
   ]);
 
-  const shouldRenderCanvas = !!tree && treeCanvasWidth > 0 && tree.size > 0;
+  const shouldRenderCanvas = !!tree && treeCanvasWidth > 0 && (tree.size ?? 0) > 0;
 
   return (
     <Box

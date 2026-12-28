@@ -20,6 +20,7 @@ import type {
   ControllerRenderProps,
   FieldValues,
   Path,
+  PathValue,
   UseControllerReturn,
 } from 'react-hook-form';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
@@ -86,7 +87,7 @@ export const ToggleButtonGroup = <TFieldValues extends FieldValues, TName extend
           return (
             <ToggleButton
               key={`${typeof option.value}:${option.value}`}
-              {...TestIdUtil.createAttributes('ToggleButton-option', { code: option.value.toString(), description: option.label })}
+              {...TestIdUtil.createAttributes('ToggleButton-option', { code: option.value.toString(), description: option.label ?? '' })}
               disabled={disabled}
               ref={index === 0 ? inputRef : undefined}
               value={option.value}
@@ -107,7 +108,7 @@ export const ToggleButtonGroup = <TFieldValues extends FieldValues, TName extend
     >
       <Controller
         control={control}
-        defaultValue={null}
+        defaultValue={null as PathValue<TFieldValues, TName>}
         name={name}
         render={renderController}
       />

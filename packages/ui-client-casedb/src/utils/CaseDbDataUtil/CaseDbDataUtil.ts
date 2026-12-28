@@ -10,7 +10,7 @@ import type {
 } from '@gen-epix/api-casedb';
 import { CaseDbColType } from '@gen-epix/api-casedb';
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
-import type { OptionBase } from '@gen-epix/ui-core-form/models/form.models';
+import type { AutoCompleteOption } from '@gen-epix/ui-core-form/models/form.models';
 
 export class CaseDbDataUtil {
   public static conceptComparator(a: CaseDbConcept, b: CaseDbConcept): number {
@@ -30,7 +30,7 @@ export class CaseDbDataUtil {
     return `${caseSet.name} (${format(caseSet.case_set_date, DATE_FORMAT.DATE)})`;
   }
 
-  public static getColTypeOptionsForRefDimId(kwArgs: { colsValidationRules: CaseDbRefColValidationRulesResponseBody['valid_col_types_by_dim_type']; colTypeOptions: OptionBase<string>[]; refDimId: string; refDimMap: Map<string, CaseDbRefDim> }): OptionBase<string>[] {
+  public static getColTypeOptionsForRefDimId(kwArgs: { colsValidationRules: CaseDbRefColValidationRulesResponseBody['valid_col_types_by_dim_type']; colTypeOptions: AutoCompleteOption<string>[]; refDimId: string; refDimMap: Map<string, CaseDbRefDim> }): AutoCompleteOption<string>[] {
     const refDim = kwArgs.refDimMap.get(kwArgs.refDimId);
     if (!refDim) {
       return [];
@@ -45,7 +45,7 @@ export class CaseDbDataUtil {
     });
   }
 
-  public static getDimOptionsForCaseTypeId(kwArgs: { caseTypeId: string; dimMap: Map<string, CaseDbDim>; dimOptions: OptionBase<string>[] }): OptionBase<string>[] {
+  public static getDimOptionsForCaseTypeId(kwArgs: { caseTypeId: string; dimMap: Map<string, CaseDbDim>; dimOptions: AutoCompleteOption<string>[] }): AutoCompleteOption<string>[] {
     if (!kwArgs.caseTypeId) {
       return [];
     }
@@ -56,7 +56,7 @@ export class CaseDbDataUtil {
     });
   }
 
-  public static getGeneticSequenceColOptionsForCaseTypeId(kwArgs: { caseTypeId: string; colMap: Map<string, CaseDbCol>; colOptions: OptionBase<string>[]; refColMap: Map<string, CaseDbRefCol> }): OptionBase<string>[] {
+  public static getGeneticSequenceColOptionsForCaseTypeId(kwArgs: { caseTypeId: string; colMap: Map<string, CaseDbCol>; colOptions: AutoCompleteOption<string>[]; refColMap: Map<string, CaseDbRefCol> }): AutoCompleteOption<string>[] {
     if (!kwArgs.caseTypeId) {
       return [];
     }
@@ -71,7 +71,7 @@ export class CaseDbDataUtil {
   }
 
 
-  public static getRefColOptionsForDimId(kwArgs: { colsValidationRules: CaseDbRefColValidationRulesResponseBody['valid_col_types_by_dim_type']; dimId: string; dimMap: Map<string, CaseDbDim>; refColMap: Map<string, CaseDbRefCol>; refColOptions: OptionBase<string>[]; refDimMap: Map<string, CaseDbRefDim> }): OptionBase<string>[] {
+  public static getRefColOptionsForDimId(kwArgs: { colsValidationRules: CaseDbRefColValidationRulesResponseBody['valid_col_types_by_dim_type']; dimId: string; dimMap: Map<string, CaseDbDim>; refColMap: Map<string, CaseDbRefCol>; refColOptions: AutoCompleteOption<string>[]; refDimMap: Map<string, CaseDbRefDim> }): AutoCompleteOption<string>[] {
     const dim = kwArgs.dimMap.get(kwArgs.dimId);
     if (!dim) {
       return [];

@@ -53,7 +53,7 @@ export type DatePickerProps<TFieldValues extends FieldValues, TName extends Path
   readonly label: string;
   readonly loading?: boolean;
   readonly name: TName;
-  readonly onChange?: ((value: Date) => void) | ((value: Date | null) => void);
+  readonly onChange?: (value: Date | null) => void;
   readonly required?: boolean;
   readonly warningMessage?: string;
 };

@@ -11,7 +11,7 @@ import type { ConfigBase } from '../../../models/config.models';
 
 type EpiEvent = {
   changePage: Page;
-  changeUser: CommonDbUser;
+  changeUser: CommonDbUser | undefined;
   click: {
     context?: string;
     label: string;
@@ -23,12 +23,12 @@ type EpiEvent = {
 
 type Page = {
   location: Location;
-  pageName: string;
+  pageName: string | undefined;
 };
 
 @singleton()
 export class PageEventBusService extends EventBusAbstract<EpiEvent> {
-  private lastPageEventPayload: string = null;
+  private lastPageEventPayload: null | string | undefined = null;
   private readonly windowService: WindowService;
 
   public constructor(
@@ -107,7 +107,7 @@ export class PageEventBusService extends EventBusAbstract<EpiEvent> {
     });
   }
 
-  private traverseDom(element: HTMLElement, predicate: (element: HTMLElement) => boolean): HTMLElement {
+  private traverseDom(element: HTMLElement, predicate: (element: HTMLElement) => boolean): HTMLElement | null {
     if (predicate(element)) {
       return element;
     }

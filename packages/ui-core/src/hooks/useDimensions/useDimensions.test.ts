@@ -16,6 +16,14 @@ import { useDimensions } from './useDimensions';
 
 const resizeObservers: MockResizeObserver[] = [];
 
+const getLastResizeObserver = (): MockResizeObserver => {
+  const observer = resizeObservers.at(-1);
+  if (!observer) {
+    throw new Error('Expected a ResizeObserver to have been created');
+  }
+  return observer;
+};
+
 class MockResizeObserver implements ResizeObserver {
   public readonly callback: ResizeObserverCallback;
   public readonly disconnect = vi.fn<() => void>();
@@ -77,7 +85,7 @@ describe('useDimensions', () => {
     });
 
     expect(result.current.isResizing).toBe(true);
-    const activeObserver = resizeObservers.at(-1);
+    const activeObserver = getLastResizeObserver();
 
     act(() => {
       activeObserver.callback([createResizeEntry(100, 200)], activeObserver);
@@ -108,7 +116,7 @@ describe('useDimensions', () => {
       observer.callback([createResizeEntry(10, 20)], observer);
     });
 
-    const activeObserver = resizeObservers.at(-1);
+    const activeObserver = getLastResizeObserver();
     unmount();
 
     expect(activeObserver.disconnect).toHaveBeenCalledOnce();

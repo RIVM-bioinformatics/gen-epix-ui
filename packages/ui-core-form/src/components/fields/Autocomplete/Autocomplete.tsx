@@ -33,6 +33,7 @@ import type {
   ControllerRenderProps,
   FieldValues,
   Path,
+  PathValue,
   UseControllerReturn,
 } from 'react-hook-form';
 import {
@@ -130,8 +131,8 @@ export const Autocomplete = <TFieldValues extends FieldValues, TName extends Pat
 
   const getOptionLabel = useCallback((value: AutoCompleteOption['value']) => loading ? t`Loading...` : mappedOptions.get(value)?.label ?? '', [loading, mappedOptions, t]);
   const getIsOptionEqualToValue = useCallback((optionValue: AutoCompleteOption['value'], value: AutoCompleteOption['value']) => optionValue === value, []);
-  const getIsOptionDisabled = useCallback((value: AutoCompleteOption['value']): boolean => mappedOptions.get(value)?.disabled, [mappedOptions]);
-  const groupBy = useCallback((value: AutoCompleteOption['value']): string => mappedOptions.get(value)?.groupByValue, [mappedOptions]);
+  const getIsOptionDisabled = useCallback((value: AutoCompleteOption['value']): boolean => mappedOptions.get(value)?.disabled ?? false, [mappedOptions]);
+  const groupBy = useCallback((value: AutoCompleteOption['value']): string => mappedOptions.get(value)?.groupByValue ?? '', [mappedOptions]);
   const getOptionKey = useCallback((value: AutoCompleteOption['value']): string => String(mappedOptions.get(value)?.value), [mappedOptions]);
 
   const renderOption = useCallback((props: HTMLAttributes<HTMLLIElement>, option: TFieldValues[TName], state: AutocompleteRenderOptionState): ReactNode => {
@@ -286,10 +287,10 @@ export const Autocomplete = <TFieldValues extends FieldValues, TName extends Pat
       },
     });
     return (
-      <MuiAutocomplete<TFieldValues[TName], TMultiple>
+      <MuiAutocomplete<TFieldValues[TName], TMultiple, boolean>
         autoComplete
         autoHighlight
-        disableClearable={required as undefined}
+        disableClearable={required}
         disableCloseOnSelect={multiple}
         disabled={disabled || loading}
         filterOptions={filterOptions}
@@ -322,7 +323,7 @@ export const Autocomplete = <TFieldValues extends FieldValues, TName extends Pat
       >
         <Controller
           control={control}
-          defaultValue={null}
+          defaultValue={null as PathValue<TFieldValues, TName>}
           name={name}
           render={renderController}
         />

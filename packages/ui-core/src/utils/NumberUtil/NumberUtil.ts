@@ -1,5 +1,5 @@
 export class NumberUtil {
-  public static parse(value: number | string): number {
+  public static parse(value: null | number | string | undefined): number {
     if (typeof value === 'number') {
       return value;
     }
@@ -45,7 +45,7 @@ export class NumberUtil {
   }
 
 
-  public static toStringWithPrecision(value: number, base: number): string {
+  public static toStringWithPrecision(value: null | number | undefined, base: number): string {
     if (typeof value !== 'number' || !Number.isFinite(value)) {
       return '';
     }

@@ -1,7 +1,7 @@
 import type { Subject } from '../../Subject';
 
 export abstract class SubscribableAbstract<TSubjectData> {
-  public get data(): TSubjectData {
+  public get data(): TSubjectData | undefined {
     return this.subject.data;
   }
   protected readonly subject: Subject<TSubjectData>;

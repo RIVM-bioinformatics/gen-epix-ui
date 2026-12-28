@@ -22,6 +22,7 @@ import type {
   ControllerRenderProps,
   FieldValues,
   Path,
+  PathValue,
   UseControllerReturn,
 } from 'react-hook-form';
 import {
@@ -47,7 +48,7 @@ export type NumberRangeInputProps<TFieldValues extends FieldValues, TName extend
   readonly max: number;
   readonly min: number;
   readonly name: TName;
-  readonly onChange?: (value: number | number[]) => void;
+  readonly onChange?: (value: Array<null | number> | number) => void;
   readonly required?: boolean;
   readonly warningMessage?: string;
 };
@@ -74,10 +75,10 @@ export const NumberRangeInput = <TFieldValues extends FieldValues, TName extends
   const inputRef = useRef<HTMLInputElement>(null);
   const id = useId();
 
-  const outerValue = useWatch({ control, name }) as number[];
+  const outerValue = useWatch({ control, name }) as Array<null | number>;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const handleChange = useCallback((newValue: number[], onChange: (...event: any[]) => void) => {
+  const handleChange = useCallback((newValue: Array<null | number>, onChange: (...event: any[]) => void) => {
     if (isEqual(outerValue, newValue)) {
       return;
     }
@@ -250,7 +251,7 @@ export const NumberRangeInput = <TFieldValues extends FieldValues, TName extends
                         'aria-label': t`Value`,
                       },
                     }}
-                    value={value as [number, number]}
+                    value={value}
                     valueLabelDisplay={'off'}
                   />
                 )}
@@ -298,7 +299,7 @@ export const NumberRangeInput = <TFieldValues extends FieldValues, TName extends
   return (
     <Controller
       control={control}
-      defaultValue={null}
+      defaultValue={null as PathValue<TFieldValues, TName>}
       name={name}
       render={renderController}
     />

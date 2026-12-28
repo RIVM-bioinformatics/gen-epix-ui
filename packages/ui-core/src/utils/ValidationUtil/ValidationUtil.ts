@@ -106,7 +106,7 @@ const VALIDATOR = {
 const EMPTY_STRING = /^\s+$/;
 
 export class ValidationUtil {
-  public static validate(patternKey: keyof typeof VALIDATOR, value: number | string, isRequired = false): boolean {
+  public static validate(patternKey: keyof typeof VALIDATOR, value: null | number | string | undefined, isRequired = false): boolean {
     if (value === undefined || value === null || value === '') {
       return !isRequired;
     }

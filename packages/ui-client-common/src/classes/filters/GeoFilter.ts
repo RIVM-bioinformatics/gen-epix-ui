@@ -26,7 +26,9 @@ export class GeoFilter extends FilterAbstract<string[]> implements Filter<string
     });
     this.options = kwArgs.options;
     kwArgs.options.forEach(option => {
-      this.optionsMap.set(option.value as string, option.label);
+      if (typeof option.value === 'string') {
+        this.optionsMap.set(option.value, option.label ?? '');
+      }
     });
   }
 
@@ -46,7 +48,7 @@ export class GeoFilter extends FilterAbstract<string[]> implements Filter<string
     return (this.filterValue).includes(rowValue);
   }
 
-  public toBackendFilter(): CommonDbStringSetFilter {
+  public toBackendFilter(): CommonDbStringSetFilter | undefined {
     if (this.isInitialFilterValue()) {
       return;
     }

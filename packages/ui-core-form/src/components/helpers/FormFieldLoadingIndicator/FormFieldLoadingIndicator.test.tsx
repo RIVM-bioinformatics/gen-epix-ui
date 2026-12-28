@@ -8,15 +8,21 @@ import { renderComponent } from '../../../test/lib';
 
 import { FormFieldLoadingIndicator } from './FormFieldLoadingIndicator';
 
+const getRequiredProgressIndicator = (progress: HTMLElement | null): HTMLElement => {
+  if (!progress) {
+    throw new Error('Expected the progress indicator to be rendered.');
+  }
+  return progress;
+};
+
 describe('FormFieldLoadingIndicator', () => {
   it('renders the default absolute progress indicator', async () => {
     const screen = await renderComponent(
       <FormFieldLoadingIndicator />,
     );
-    const progress = screen.container.querySelector<HTMLElement>('[role="progressbar"]');
+    const progress = getRequiredProgressIndicator(screen.container.querySelector<HTMLElement>('[role="progressbar"]'));
 
     await expect.element(screen.getByRole('progressbar')).toBeVisible();
-    expect(progress).not.toBeNull();
     expect(window.getComputedStyle(progress).position).toBe('absolute');
     expect(window.getComputedStyle(progress).top).toBe('47px');
     expect(window.getComputedStyle(progress).height).toBe('1px');
@@ -27,10 +33,9 @@ describe('FormFieldLoadingIndicator', () => {
     const screen = await renderComponent(
       <FormFieldLoadingIndicator inline />,
     );
-    const progress = screen.container.querySelector<HTMLElement>('[role="progressbar"]');
+    const progress = getRequiredProgressIndicator(screen.container.querySelector<HTMLElement>('[role="progressbar"]'));
 
     await expect.element(screen.getByRole('progressbar')).toBeVisible();
-    expect(progress).not.toBeNull();
     expect(window.getComputedStyle(progress).position).toBe('relative');
     expect(window.getComputedStyle(progress).top).toBe('8px');
   });

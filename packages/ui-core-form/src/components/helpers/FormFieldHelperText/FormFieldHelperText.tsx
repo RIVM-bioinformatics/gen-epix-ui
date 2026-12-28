@@ -14,7 +14,7 @@ import type { ReactElement } from 'react';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 
 export type FormFieldHelperTextProps = {
-  readonly errorMessage?: string;
+  readonly errorMessage?: null | string;
   readonly infoMessage?: string;
   readonly noIndent?: boolean;
   readonly warningMessage?: string;
@@ -33,7 +33,7 @@ export const FormFieldHelperText = ({
   infoMessage,
   noIndent,
   warningMessage,
-}: FormFieldHelperTextProps): ReactElement => {
+}: FormFieldHelperTextProps): null | ReactElement => {
   const testIdAttributes = TestIdUtil.createAttributes('FormFieldHelperText');
   const theme = useTheme();
 

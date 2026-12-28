@@ -29,8 +29,8 @@ import { TableUtil } from '@gen-epix/ui-client-common/utils/TableUtil';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 import { useArray } from '@gen-epix/ui-core/hooks/useArray';
 import type {
+  AutoCompleteOption,
   FormFieldDefinition,
-  OptionBase,
 } from '@gen-epix/ui-core-form/models/form.models';
 import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.models';
 import { SchemaUtil } from '@gen-epix/ui-core-form/utils/SchemaUtil';
@@ -55,7 +55,7 @@ type FormFields = OmitWithMetaData<CaseDbRefCol, 'concept_set' | 'genetic_distan
 
 const CONCEPT_COL_TYPES = new Set<CaseDbColType>([CaseDbColType.INTERVAL, CaseDbColType.NOMINAL, CaseDbColType.ORDINAL]);
 
-const getReplacementValueIfOptionIsInvalid = (options: OptionBase<string>[], value: string): null | string | undefined => {
+const getReplacementValueIfOptionIsInvalid = (options: AutoCompleteOption<string>[], value: string): null | string | undefined => {
   if (options.some(option => option.value === value)) {
     return undefined;
   }
@@ -74,7 +74,7 @@ export const RefColsAdminPage = () => {
   const unitOptionsQuery = useUnitOptionsQuery();
   const geneticDistanceProtocolOptionsQuery = useGeneticDistanceProtocolOptionsQuery();
   const colsValidationRulesQuery = useRefColsValidationRulesQuery();
-  const colTypeOptionsByDimIdCacheRef = useRef(new Map<string, OptionBase<string>[]>());
+  const colTypeOptionsByDimIdCacheRef = useRef(new Map<string, AutoCompleteOption<string>[]>());
 
   const loadables = useArray([unitOptionsQuery, conceptSetMapQuery, refDimMapQuery, refDimOptionsQuery, colTypeOptionsQuery, conceptSetOptionsQuery, regionSetOptionsQuery, geneticDistanceProtocolOptionsQuery, colsValidationRulesQuery]);
 
@@ -184,7 +184,7 @@ export const RefColsAdminPage = () => {
     });
   }, [colTypesThatRequireUnit, conceptSetMapQuery.map, t]);
 
-  const getColTypeOptionsForDimId = useCallback((id: string): OptionBase<string>[] => {
+  const getColTypeOptionsForDimId = useCallback((id: string): AutoCompleteOption<string>[] => {
     if (colTypeOptionsByDimIdCacheRef.current.has(id)) {
       return colTypeOptionsByDimIdCacheRef.current.get(id);
     }

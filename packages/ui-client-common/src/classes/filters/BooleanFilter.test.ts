@@ -84,14 +84,14 @@ describe('BooleanFilter', () => {
 
   it.each(NO_FILTER_VALUE_MATCH_CASES)('matches any row when the filter value is %s', (filterValue, rowValue) => {
     const filter = createFilter();
-    filter.filterValue = filterValue;
+    filter.setFilterValue(filterValue);
 
     expect(filter.matchRowValue(rowValue)).toBe(true);
   });
 
   it.each(ACTIVE_FILTER_MATCH_CASES)('matches row value %s against filter value %s', (filterValue, rowValue, expectedResult) => {
     const filter = createFilter();
-    filter.filterValue = filterValue;
+    filter.setFilterValue(filterValue);
 
     expect(filter.matchRowValue(rowValue)).toBe(expectedResult);
   });

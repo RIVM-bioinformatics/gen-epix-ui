@@ -57,7 +57,7 @@ export const MultiFileUploader = ({
 
   const [dataTransfer, setDataTransfer] = useState<DataTransfer>(initialDataTransfer);
   const [labelText, setLabelText] = useState<string>(hoverLabel);
-  const [errorText, setErrorText] = useState<string>(null);
+  const [errorText, setErrorText] = useState<null | string>(null);
   const [isDragOver, setIsDragOver] = useState<boolean>(false);
   const initialDataTransferEffectRef = useRef(true);
 
@@ -118,7 +118,7 @@ export const MultiFileUploader = ({
     });
   }, []);
 
-  const addFileList = useCallback((fileList: FileList) => {
+  const addFileList = useCallback((fileList: FileList | null) => {
     setErrorText(null);
     setDataTransfer((oldDataTransfer) => {
       if (!fileList || fileList.length === 0) {

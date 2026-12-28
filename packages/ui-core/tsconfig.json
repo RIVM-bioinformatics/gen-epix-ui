@@ -19,7 +19,7 @@
     "noEmit": true,
     "jsx": "react-jsx",
     /* Linting */
-    "strictNullChecks": false,
+    "strictNullChecks": true,
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,

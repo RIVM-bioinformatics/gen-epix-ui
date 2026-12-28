@@ -5,12 +5,13 @@ import type {
   Path,
   UseFormGetValues,
 } from 'react-hook-form';
-import type {
-  ObjectSchema,
-  ValidationError,
-} from 'yup';
+import type { ValidationError } from 'yup';
 
-const useIsFormFieldRequiredFromSchema = <TFormFields extends FieldValues, TName extends Path<TFormFields>>(schema: ObjectSchema<TFormFields, TFormFields>, getFormValues: UseFormGetValues<TFormFields>): (fieldName: TName) => boolean => {
+type FormValidationSchema = {
+  validateSyncAt: (fieldName: string, values: FieldValues, options: { abortEarly: true; strict: false }) => unknown;
+};
+
+const useIsFormFieldRequiredFromSchema = <TFormFields extends FieldValues, TName extends Path<TFormFields>>(schema: FormValidationSchema | null | undefined, getFormValues: UseFormGetValues<TFormFields>): (fieldName: TName) => boolean => {
   return useCallback((fieldName: TName) => {
     if (!schema) {
       return false;

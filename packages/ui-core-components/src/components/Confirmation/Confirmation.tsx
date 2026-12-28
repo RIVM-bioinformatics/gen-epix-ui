@@ -18,8 +18,8 @@ export interface ConfirmationProps<TOpenProps = never> extends WithDialogRenderP
   readonly body?: string;
   readonly cancelLabel?: string;
   readonly confirmLabel: string;
-  readonly onCancel?: (openProps: TOpenProps) => void;
-  readonly onConfirm: (openProps: TOpenProps) => void;
+  readonly onCancel?: (openProps: TOpenProps | undefined) => void;
+  readonly onConfirm: (openProps: TOpenProps | undefined) => void;
 }
 
 export type ConfirmationRefMethods<TOpenProps = never> = WithDialogRefMethods<ConfirmationProps, TOpenProps>;
@@ -33,18 +33,18 @@ export const Confirmation = withDialog<ConfirmationProps, unknown>(<TOpenProps,>
   onClose,
   onConfirm,
   openProps,
-}: ConfirmationProps<TOpenProps>): ReactElement => {
+}: ConfirmationProps<TOpenProps>): null | ReactElement => {
   const { t } = useTranslation();
   const onCancelButtonClick = useCallback((): void => {
     if (onCancel) {
       onCancel(openProps);
     }
-    onClose();
+    onClose?.();
   }, [onCancel, onClose, openProps]);
 
   const onConfirmButtonClick = useCallback((): void => {
     onConfirm(openProps);
-    onClose();
+    onClose?.();
   }, [onConfirm, openProps, onClose]);
 
   useEffect(() => {
@@ -66,7 +66,7 @@ export const Confirmation = withDialog<ConfirmationProps, unknown>(<TOpenProps,>
       onClick: onConfirmButtonClick,
       variant: 'contained',
     });
-    onActionsChange(actions);
+    onActionsChange?.(actions);
   }, [cancelLabel, onCancelButtonClick, confirmLabel, onConfirmButtonClick, onActionsChange, onCancel, t]);
 
   if (!body) {

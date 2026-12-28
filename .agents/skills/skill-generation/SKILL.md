@@ -21,8 +21,10 @@ tool-specific metadata, or product-specific UI files.
 - Put shared repository context in `AGENTS.md`.
 - Keep `CLAUDE.md` as a thin import wrapper around `AGENTS.md`.
 - Keep `.claude/skills` as a symlink to `../.agents/skills`.
-- Do not add `agents/openai.yaml`, `.codex/skills`, `.github/skills`, or
-  duplicated `.claude/skills/<skill-name>` directories.
+- Keep `.github/skills` as a symlink to `../.agents/skills` so VS Code Copilot
+  discovers project skills.
+- Do not add `agents/openai.yaml`, `.codex/skills`, or duplicated per-skill
+  directories under `.claude/skills` or `.github/skills`.
 
 ## Create Or Update A Skill
 
@@ -71,6 +73,22 @@ ln -s ../.agents/skills .claude/skills
 Use this only after verifying `.claude/skills` contains no real user-authored
 files.
 
+## VS Code Copilot Compatibility
+
+Copilot discovers project skills from `.github/skills`. Keep this as a
+folder-level symlink to the shared `.agents/skills` source; do not duplicate
+skill directories.
+
+Verify discovery wiring:
+
+```bash
+readlink .github/skills
+find -L .github/skills -maxdepth 2 -type f | sort
+```
+
+Expected: `.github/skills` points to `../.agents/skills`, and the listing
+includes the same `SKILL.md` files as `.agents/skills`.
+
 ## Hook Compatibility
 
 Keep hook logic in `.agents/scripts/` and use agent-specific config files only as
@@ -104,11 +122,14 @@ test -f .agents/skills/<skill-name>/SKILL.md
 test ! -e .agents/skills/<skill-name>/agents/openai.yaml
 find .agents/skills -maxdepth 2 -type f | sort
 find -L .claude/skills -maxdepth 2 -type f | sort
-rg -n --glob '!**/skill-generation/SKILL.md' "\.github/skills|\.codex/skills|agents/openai\.yaml|\.claude/skills/[^ ]" AGENTS.md CLAUDE.md .claude .codex .github .agents/skills
+readlink .github/skills
+find -L .github/skills -maxdepth 2 -type f | sort
+rg -n --glob '!**/skill-generation/SKILL.md' "\.github/skills|\.codex/skills|agents/openai\.yaml|\.claude/skills/[^ ]" AGENTS.md CLAUDE.md .claude .github .agents/skills
 ```
 
 The `rg` command should not find stale source-of-truth references. Legitimate
-matches to `.claude/skills` as a folder-level symlink are acceptable.
+matches to `.github/skills` and `.claude/skills` as folder-level symlinks are
+acceptable.
 
 ## Commit Shape
 

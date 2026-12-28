@@ -1,7 +1,7 @@
 import { v4 } from 'uuid';
 
 export class StringUtil {
-  public static advancedSortComperator(a: string, b: string): number {
+  public static advancedSortComperator(a: null | string | undefined, b: null | string | undefined): number {
     if (a === b) {
       return 0;
     }
@@ -13,8 +13,8 @@ export class StringUtil {
     }
 
     const regex = /\d+|\D+/g;
-    const aParts = a.match(regex);
-    const bParts = b.match(regex);
+    const aParts = a.match(regex) ?? [];
+    const bParts = b.match(regex) ?? [];
 
     for (let i = 0; i < Math.min(aParts.length, bParts.length); i++) {
       const aValue = aParts[i];
@@ -40,7 +40,7 @@ export class StringUtil {
 
   }
 
-  public static clean(value: string): string {
+  public static clean(value: null | string | undefined): null | string | undefined {
     if (!value) {
       return value;
     }
@@ -51,6 +51,9 @@ export class StringUtil {
     let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
     for (let index = 0; index < str.length; index++) {
       const codePoint = str.codePointAt(index);
+      if (codePoint === undefined) {
+        continue;
+      }
       const codeUnit = codePoint > 0xFFFF
         ? 0xD800 + ((codePoint - 0x10000) >> 10)
         : codePoint;
@@ -85,7 +88,7 @@ export class StringUtil {
     return a.localeCompare(b);
   }
 
-  public static toString(value: number | string): string {
+  public static toString(value: null | number | string | undefined): string {
     if (typeof value === 'number') {
       return value.toString();
     }

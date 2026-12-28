@@ -81,6 +81,28 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const getRequiredSubjectData = <TData,>(subject: { readonly data: TData | undefined }): TData => {
+  const { data } = subject;
+  if (data === undefined) {
+    throw new Error('Expected the subject to have a current value.');
+  }
+  return data;
+};
+
+const getRequiredDecimal = (value: TreeNode['maxBranchLength']): NonNullable<TreeNode['maxBranchLength']> => {
+  if (!value) {
+    throw new Error('Expected the tree node to have a maximum branch length.');
+  }
+  return value;
+};
+
+const getRequiredTreeNodeName = (node: TreeNode): string => {
+  if (!node.name) {
+    throw new Error('Expected the tree node to have a name.');
+  }
+  return node.name;
+};
+
 let ariaLabelCounter = 0;
 
 type RenderTreeOptions = {
@@ -280,12 +302,13 @@ const getLeafLabelSpace = (canvas: HTMLCanvasElement, labels: string[]) => {
 
 const createTreeLayout = (params: { itemHeight: number; sortedLeafNames: string[]; tree: TreeNode; width: number }): TreeLayout => {
   const { itemHeight, sortedLeafNames, tree, width } = params;
-  const pixelToGeneticDistanceRatio = (width - (2 * TREE_PADDING)) / tree.maxBranchLength.toNumber();
+  const pixelToGeneticDistanceRatio = (width - (2 * TREE_PADDING)) / getRequiredDecimal(tree.maxBranchLength).toNumber();
   const positions = new Map<string, TreeLayoutNode>();
   const supportLines = new Map<string, { fromX: number; fromY: number; toX: number; toY: number }>();
   let leafIndex = 0;
 
   const traverse = (node: TreeNode, distance = 0): { caseIds: string[]; x: number; y: number } => {
+    const nodeName = getRequiredTreeNodeName(node);
     const branchLength = node.branchLength?.toNumber() ?? 0;
 
     if (!node.children?.length) {
@@ -294,8 +317,8 @@ const createTreeLayout = (params: { itemHeight: number; sortedLeafNames: string[
       const startX = dotX - (branchLength * pixelToGeneticDistanceRatio);
       const y = (leafIndex * itemHeight) + (itemHeight / 2);
 
-      positions.set(node.name, {
-        caseIds: [node.name],
+      positions.set(nodeName, {
+        caseIds: [nodeName],
         dotX,
         labelX: (startX + dotX) / 2,
         labelY: y + 12,
@@ -303,17 +326,17 @@ const createTreeLayout = (params: { itemHeight: number; sortedLeafNames: string[
         y,
       });
 
-      supportLines.set(node.name, {
+      supportLines.set(nodeName, {
         fromX: dotX,
         fromY: y,
         toX: width,
-        toY: (sortedLeafNames.indexOf(node.name) * itemHeight) + (itemHeight / 2),
+        toY: (sortedLeafNames.indexOf(nodeName) * itemHeight) + (itemHeight / 2),
       });
 
       leafIndex++;
 
       return {
-        caseIds: [node.name],
+        caseIds: [nodeName],
         x: startX,
         y,
       };
@@ -329,7 +352,7 @@ const createTreeLayout = (params: { itemHeight: number; sortedLeafNames: string[
     const y = (firstChild.y + lastChild.y) / 2;
     const caseIds = childRenderResults.map(result => result.caseIds).flat();
 
-    positions.set(node.name, {
+    positions.set(nodeName, {
       caseIds,
       dotX,
       labelX: (startX + dotX) / 2,
@@ -553,8 +576,9 @@ describe('PhylogeneticTree', () => {
     }
 
     const anchorDistance = 0.75;
-    const pixelToGeneticDistanceRatio = (canvas.clientWidth - (2 * TREE_PADDING)) / tree.maxBranchLength.toNumber();
-    const anchorX = TREE_PADDING + (tree.maxBranchLength.toNumber() - anchorDistance) * pixelToGeneticDistanceRatio;
+    const maxBranchLength = getRequiredDecimal(tree.maxBranchLength).toNumber();
+    const pixelToGeneticDistanceRatio = (canvas.clientWidth - (2 * TREE_PADDING)) / maxBranchLength;
+    const anchorX = TREE_PADDING + (maxBranchLength - anchorDistance) * pixelToGeneticDistanceRatio;
     const fillTextSpy = vi.spyOn(context, 'fillText');
 
     await renderResult.rerender(createTreeElement({
@@ -920,7 +944,7 @@ describe('PhylogeneticTree', () => {
       expect(getLast(onLinkStateChange.mock.calls)?.[0]).toBe(true);
     });
 
-    expect(externalScrollSubject.data.position).toBe(getLast(viewStates)?.verticalScrollPosition);
+    expect(getRequiredSubjectData(externalScrollSubject).position).toBe(getLast(viewStates)?.verticalScrollPosition);
 
     await renderResult.unmount();
   });
@@ -953,8 +977,8 @@ describe('PhylogeneticTree', () => {
     dispatchCanvasMouseEvent(canvas, 'mousemove', leafA.dotX, toCanvasY(leafA.y));
 
     await waitForAssertion(() => {
-      expect(highlightedNodeNamesSubject.data.highlightedNodeNames).toHaveLength(1);
-      expect(['LeafA', 'LeafB', 'LeafC']).toContain(highlightedNodeNamesSubject.data.highlightedNodeNames[0]);
+      expect(getRequiredSubjectData(highlightedNodeNamesSubject).highlightedNodeNames).toHaveLength(1);
+      expect(['LeafA', 'LeafB', 'LeafC']).toContain(getRequiredSubjectData(highlightedNodeNamesSubject).highlightedNodeNames?.[0]);
       expect(canvas.style.cursor).toBe('pointer');
     });
 
@@ -962,7 +986,7 @@ describe('PhylogeneticTree', () => {
     dispatchCanvasMouseEvent(canvas, 'mousemove', leafA.dotX, 5);
 
     await waitForAssertion(() => {
-      expect(highlightedNodeNamesSubject.data.highlightedNodeNames).toEqual([]);
+      expect(getRequiredSubjectData(highlightedNodeNamesSubject).highlightedNodeNames).toEqual([]);
       expect(canvas.style.cursor).toBe('default');
     });
 
@@ -985,7 +1009,7 @@ describe('PhylogeneticTree', () => {
     dispatchCanvasMouseOut(canvas);
 
     await waitForAssertion(() => {
-      expect(highlightedNodeNamesSubject.data.highlightedNodeNames).toEqual([]);
+      expect(getRequiredSubjectData(highlightedNodeNamesSubject).highlightedNodeNames).toEqual([]);
     });
   });
 
@@ -1264,7 +1288,7 @@ describe('PhylogeneticTree', () => {
   });
 
   test('redraws the canvas when the device pixel ratio changes', async () => {
-    const originalDevicePixelRatio = DevicePixelRatioService.getInstance().data;
+    const originalDevicePixelRatio = getRequiredSubjectData(DevicePixelRatioService.getInstance());
     const ref = createComponentRef();
     const viewStates: PhylogeneticTreeViewState[] = [];
     const tree = parseTree(LARGE_TREE_NEWICK);
@@ -1344,7 +1368,7 @@ describe('PhylogeneticTree', () => {
 
     await nextFrame(2);
 
-    expect(highlightedNodeNamesSubject.data.highlightedNodeNames).toEqual(['LeafA']);
+    expect(getRequiredSubjectData(highlightedNodeNamesSubject).highlightedNodeNames).toEqual(['LeafA']);
 
     await renderResult.unmount();
   });
@@ -1431,7 +1455,7 @@ describe('PhylogeneticTree', () => {
 
     ref.current?.syncScrollToVisibleTree();
 
-    expect(externalScrollSubject.data.position).toBe(0);
+    expect(getRequiredSubjectData(externalScrollSubject).position).toBe(0);
 
     await renderResult.unmount();
   });
@@ -1483,7 +1507,7 @@ describe('PhylogeneticTree', () => {
   });
 
   test('handles a partial highlight subject, re-hovers the same node, clears on empty hover and mouse out', async () => {
-    const highlightedNodeNamesSubject = new Subject<PhylogeneticTreeHighlightedNodeNamesSubjectValue>({} as PhylogeneticTreeHighlightedNodeNamesSubjectValue);
+    const highlightedNodeNamesSubject = new Subject<PhylogeneticTreeHighlightedNodeNamesSubjectValue>({});
     const { canvas, layout, renderResult } = await renderTree({
       highlightedNodeNamesSubject,
       newick: '((LeafA:1,LeafB:1):1,LeafC:2);',
@@ -1500,7 +1524,7 @@ describe('PhylogeneticTree', () => {
     dispatchCanvasMouseEvent(canvas, 'mousemove', leafA.dotX, toCanvasY(leafA.y));
 
     await waitForAssertion(() => {
-      expect(highlightedNodeNamesSubject.data.highlightedNodeNames).toHaveLength(1);
+      expect(getRequiredSubjectData(highlightedNodeNamesSubject).highlightedNodeNames).toHaveLength(1);
       expect(canvas.style.cursor).toBe('pointer');
     });
 
@@ -1508,33 +1532,33 @@ describe('PhylogeneticTree', () => {
 
     await nextFrame(2);
 
-    expect(highlightedNodeNamesSubject.data.highlightedNodeNames).toHaveLength(1);
+    expect(getRequiredSubjectData(highlightedNodeNamesSubject).highlightedNodeNames).toHaveLength(1);
     expect(canvas.style.cursor).toBe('pointer');
 
     dispatchCanvasMouseEvent(canvas, 'mousemove', 2, toCanvasY(leafA.y));
 
     await waitForAssertion(() => {
-      expect(highlightedNodeNamesSubject.data.highlightedNodeNames).toEqual([]);
+      expect(getRequiredSubjectData(highlightedNodeNamesSubject).highlightedNodeNames).toEqual([]);
       expect(canvas.style.cursor).toBe('default');
     });
 
-    highlightedNodeNamesSubject.next({ highlightedNodeNames: ['LeafC'] } as PhylogeneticTreeHighlightedNodeNamesSubjectValue);
+    highlightedNodeNamesSubject.next({ highlightedNodeNames: ['LeafC'] });
 
     await waitForAssertion(() => {
-      expect(highlightedNodeNamesSubject.data.highlightedNodeNames).toEqual(['LeafC']);
+      expect(getRequiredSubjectData(highlightedNodeNamesSubject).highlightedNodeNames).toEqual(['LeafC']);
     });
 
     dispatchCanvasMouseOut(canvas);
 
     await waitForAssertion(() => {
-      expect(highlightedNodeNamesSubject.data.highlightedNodeNames).toEqual([]);
+      expect(getRequiredSubjectData(highlightedNodeNamesSubject).highlightedNodeNames).toEqual([]);
     });
 
-    highlightedNodeNamesSubject.next({ persistedHighlightedNodeNames: [] } as PhylogeneticTreeHighlightedNodeNamesSubjectValue);
+    highlightedNodeNamesSubject.next({ persistedHighlightedNodeNames: [] });
 
     await nextFrame(2);
 
-    expect(highlightedNodeNamesSubject.data.highlightedNodeNames).toBeUndefined();
+    expect(getRequiredSubjectData(highlightedNodeNamesSubject).highlightedNodeNames).toBeUndefined();
 
     await renderResult.unmount();
   });

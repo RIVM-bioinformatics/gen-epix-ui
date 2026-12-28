@@ -25,6 +25,7 @@ import type {
   ControllerRenderProps,
   FieldValues,
   Path,
+  PathValue,
   UseControllerReturn,
 } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -148,7 +149,7 @@ export const CheckboxGroup = <TFieldValues extends FieldValues, TName extends Pa
               return (
                 <FormControlLabel
                   key={option.value.toString()}
-                  {...TestIdUtil.createAttributes('CheckboxGroup-option', { label: option.label, value: option.value.toString() })}
+                  {...TestIdUtil.createAttributes('CheckboxGroup-option', { label: option.label ?? '', value: option.value.toString() })}
                   checked={(value as CheckBoxGroupValue)?.includes(option.value)}
                   control={(
                     <MuiCheckbox
@@ -187,7 +188,7 @@ export const CheckboxGroup = <TFieldValues extends FieldValues, TName extends Pa
   return (
     <Controller
       control={control}
-      defaultValue={null}
+      defaultValue={null as PathValue<TFieldValues, TName>}
       name={name}
       render={renderController}
     />

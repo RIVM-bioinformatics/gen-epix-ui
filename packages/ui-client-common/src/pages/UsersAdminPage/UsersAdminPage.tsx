@@ -29,8 +29,8 @@ import PersonOffIcon from '@mui/icons-material/PersonOff';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 import { useArray } from '@gen-epix/ui-core/hooks/useArray';
 import type {
+  AutoCompleteOption,
   FormFieldDefinition,
-  OptionBase,
 } from '@gen-epix/ui-core-form/models/form.models';
 import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.models';
 import { SchemaUtil } from '@gen-epix/ui-core-form/utils/SchemaUtil';
@@ -66,8 +66,8 @@ export const UsersAdminPage = ({
   const anonymizeUserConfirmationRef = useRef<ConfirmationRefMethods>(null);
   const organizationOptionsQuery = useOrganizationOptionsQuery();
   const inviteUserConstraintsQuery = useInviteUserConstraintsQuery();
-  const [tableRoleOptions, setTableRoleOptions] = useState<OptionBase<string>[]>([]);
-  const [formRoleOptions, setFormRoleOptions] = useState<OptionBase<string>[]>([]);
+  const [tableRoleOptions, setTableRoleOptions] = useState<AutoCompleteOption<string>[]>([]);
+  const [formRoleOptions, setFormRoleOptions] = useState<AutoCompleteOption<string>[]>([]);
   const selectedUserRef = useRef<CommonDbUser | null>(null);
 
   const loadables = useArray([
@@ -89,7 +89,7 @@ export const UsersAdminPage = ({
       value: role,
     }));
     setTableRoleOptions(_tableRoleOptions);
-    let _formRoleOptions: OptionBase<string>[];
+    let _formRoleOptions: AutoCompleteOption<string>[];
     if (container.resolve(AuthorizationService).doesUserHavePermission([
       { command_name: CommonDbCommandName.RetrieveInviteUserConstraintsCommand, permission_type: CommonDbPermissionType.EXECUTE },
     ])) {

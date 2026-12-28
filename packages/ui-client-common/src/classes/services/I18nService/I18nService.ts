@@ -26,11 +26,10 @@ type I18nEvent = {
 @singleton()
 export class I18nService extends EventBusAbstract<I18nEvent> {
 
-  private getCurrentLanguageCode: () => Promise<string> | string;
   private isInitialized = false;
-  private languageConfigs: LanguageConfig[];
+  private languageConfigs: LanguageConfig[] | undefined;
   private languageLoaded: Record<string, boolean> = {};
-  private setNewLanguageCode: (code: string) => Promise<void> | void;
+  private setNewLanguageCode: ((code: string) => Promise<void> | void) | undefined;
   private readonly windowService: WindowService;
 
   public constructor(@inject(WindowService) windowService: WindowService) {
@@ -45,14 +44,13 @@ export class I18nService extends EventBusAbstract<I18nEvent> {
     setNewLanguageCode: (code: string) => Promise<void> | void;
   }): Promise<void> {
     this.setNewLanguageCode = kwArgs.setNewLanguageCode;
-    this.getCurrentLanguageCode = kwArgs.getCurrentLanguageCode;
     this.languageConfigs = kwArgs.languageConfigs;
     if (this.isInitialized) {
       console.warn('I18nService is already initialized');
       return;
     }
-    const currentLanguageCode = await this.getCurrentLanguageCode();
-    const defaultLanguageConfig = this.languageConfigs.find(x => x.code === currentLanguageCode);
+    const currentLanguageCode = await kwArgs.getCurrentLanguageCode();
+    const defaultLanguageConfig = kwArgs.languageConfigs.find(x => x.code === currentLanguageCode);
     if (!defaultLanguageConfig) {
       throw new Error(`No i18n config found for code: ${currentLanguageCode}`);
     }
@@ -85,7 +83,11 @@ export class I18nService extends EventBusAbstract<I18nEvent> {
   }
 
   public async switchLanguageConfig(code: string): Promise<void> {
-    await this.setNewLanguageCode(code);
+    const setNewLanguageCode = this.setNewLanguageCode;
+    if (!setNewLanguageCode) {
+      throw new Error('I18nService has not been initialized');
+    }
+    await setNewLanguageCode(code);
     this.updateLangAttribute(code);
   }
 
@@ -93,7 +95,7 @@ export class I18nService extends EventBusAbstract<I18nEvent> {
     if (this.languageLoaded[code]) {
       return;
     }
-    const config = this.languageConfigs.find(x => x.code === code);
+    const config = this.languageConfigs?.find(x => x.code === code);
     if (!config) {
       throw new Error(`No i18n config found for code: ${code}`);
     }

@@ -3,18 +3,18 @@ import {
   expect,
   it,
 } from 'vitest';
-import type { AutoCompleteOption } from '@gen-epix/ui-core-form/models/form.models';
+import type { OptionBase } from '@gen-epix/ui-core-form/models/form.models';
 
 import { FILTER_MODE } from '../abstracts/FilterAbstract';
 
 import { MultiSelectFilter } from './MultiSelectFilter';
 
-const createOptions = (): AutoCompleteOption[] => [
+const createOptions = (): OptionBase<number | string>[] => [
   { label: 'Alpha', value: 'alpha' },
   { label: 'Beta', value: 'beta' },
 ];
 
-const createFilter = (options: AutoCompleteOption[] = createOptions(), maxNumOptionsExpanded?: number): MultiSelectFilter => new MultiSelectFilter({
+const createFilter = (options: OptionBase<number | string>[] = createOptions(), maxNumOptionsExpanded?: number): MultiSelectFilter => new MultiSelectFilter({
   filterMode: FILTER_MODE.FRONTEND,
   filterPriority: 'priority',
   id: 'multi-select-filter',

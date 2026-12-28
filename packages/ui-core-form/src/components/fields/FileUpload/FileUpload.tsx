@@ -16,6 +16,7 @@ import {
 import type {
   FieldValues,
   Path,
+  PathValue,
   UseControllerReturn,
 } from 'react-hook-form';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
@@ -103,7 +104,7 @@ export const FileUpload = <TFieldValues extends FieldValues, TName extends Path<
       </FormLabel>
       <Controller
         control={control}
-        defaultValue={null}
+        defaultValue={null as PathValue<TFieldValues, TName>}
         name={name}
         render={renderController}
       />

@@ -26,13 +26,13 @@ interface FilterURLSearchParameterState {
 }
 
 export abstract class FilterAbstract<TFilterValue> {
-  public filterDimensionId: string;
+  public filterDimensionId: null | string;
   public filterMode: FILTER_MODE;
   public filterPriority: string;
-  public filterValue: TFilterValue;
+  public abstract filterValue: TFilterValue;
   public id: string;
   public includeMissingValues: boolean = false;
-  public initialFilterValue: TFilterValue;
+  public abstract initialFilterValue: TFilterValue;
   public label: string;
   public showInSidebar: boolean = true;
   public supportsMissingValuesFilter: boolean = false;
@@ -68,7 +68,7 @@ export abstract class FilterAbstract<TFilterValue> {
       && value.includeMissingValues === true;
   }
 
-  public fromURLSearchParameterValue(searchParameterValue: string): TFilterValue {
+  public fromURLSearchParameterValue(searchParameterValue: string): null | TFilterValue {
     try {
       return this.parseFilterValueFromURLSearchParameterValue(searchParameterValue) as TFilterValue;
     } catch (error) {

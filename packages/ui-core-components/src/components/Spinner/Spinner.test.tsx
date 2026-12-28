@@ -27,7 +27,11 @@ it('renders the default loading status and progress indicator', async () => {
   expect(getComputedStyle(status).position).toBe('absolute');
   expect(progress).toHaveClass('MuiCircularProgress-colorPrimary');
   expect(progress.style.width).toBe('40px');
-  expect(getComputedStyle(label.parentElement).position).toBe('absolute');
+  const labelParent = label.parentElement;
+  if (!labelParent) {
+    throw new Error('Expected the loading label to have a parent element');
+  }
+  expect(getComputedStyle(labelParent).position).toBe('absolute');
   expect(label.textContent).toBe('Loading');
 });
 
@@ -81,8 +85,11 @@ it('uses default labels when the label and long-running message are empty', asyn
     screen.getByText('This is taking longer than expected. We are still trying.'),
   ).toBeVisible();
   expect(status.textContent).toBe('This is taking longer than expected. We are still trying.');
-  expect(getComputedStyle(getRequiredElement<HTMLParagraphElement>(status, 'p').parentElement)
-    .position)
+  const labelParent = getRequiredElement<HTMLParagraphElement>(status, 'p').parentElement;
+  if (!labelParent) {
+    throw new Error('Expected the loading label to have a parent element');
+  }
+  expect(getComputedStyle(labelParent).position)
     .toBe('absolute');
 });
 

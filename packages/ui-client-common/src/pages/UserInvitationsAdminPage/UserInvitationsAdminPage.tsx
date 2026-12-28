@@ -22,8 +22,8 @@ import { CommonDbCommandName } from '@gen-epix/api-commondb';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 import { useArray } from '@gen-epix/ui-core/hooks/useArray';
 import type {
+  AutoCompleteOption,
   FormFieldDefinition,
-  OptionBase,
 } from '@gen-epix/ui-core-form/models/form.models';
 import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.models';
 import { SchemaUtil } from '@gen-epix/ui-core-form/utils/SchemaUtil';
@@ -56,7 +56,7 @@ export const UserInvitationsAdminPage = () => {
   const userOptionsQuery = useUserOptionsQuery();
   const organizationAdminPolicyMapQuery = useOrganizationAdminPolicyMapQuery();
 
-  const organizationOptions = useMemo<OptionBase<string>[]>(() => {
+  const organizationOptions = useMemo<AutoCompleteOption<string>[]>(() => {
     if (!organizationOptionsQuery?.options?.length || !inviteUserConstraintsQuery?.data) {
       return [];
     }
@@ -64,7 +64,7 @@ export const UserInvitationsAdminPage = () => {
 
   }, [organizationOptionsQuery.options, inviteUserConstraintsQuery.data]);
 
-  const roleOptions = useMemo<OptionBase<string>[]>(() => {
+  const roleOptions = useMemo<AutoCompleteOption<string>[]>(() => {
     if (!inviteUserConstraintsQuery?.data) {
       return [];
     }

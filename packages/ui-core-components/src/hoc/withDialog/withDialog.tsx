@@ -29,7 +29,7 @@ export interface WithDialogRefMethods<TProps extends WithDialogRenderProps<TOpen
 }
 
 export type WithDialogRenderProps<TOpenProps = never> = {
-  dialogContentRef?: RefObject<HTMLDivElement>;
+  dialogContentRef?: RefObject<HTMLDivElement | null>;
   maxWidth?: MuiDialogProps['maxWidth'];
   onActionsChange?: (config: DialogAction[]) => void;
   onClose?: () => void;
@@ -43,27 +43,27 @@ export type WithDialogRenderProps<TOpenProps = never> = {
 };
 
 export interface WithDialogState<TOpenProps> {
-  actions: DialogAction[];
+  actions: DialogAction[] | null;
   disableBackdropClick: boolean;
   isOpen: boolean;
   noCloseButton: boolean;
-  openProps: TOpenProps;
-  permalink: string;
-  title: string;
+  openProps: TOpenProps | undefined;
+  permalink: string | undefined;
+  title: string | undefined;
 }
 
 export const withDialog = <TProps extends WithDialogRenderProps<TOpenProps>, TOpenProps = never>(Content: ComponentType<TProps>, withDialogOptions: WithDialogOptions = {}): ComponentClass<TProps, WithDialogState<TOpenProps>> => {
   // eslint-disable-next-line @eslint-react/no-class-component
   return class WithDialog extends Component<TProps, WithDialogState<TOpenProps>> implements WithDialogRefMethods<TProps, TOpenProps> {
-    private readonly dialogContentRef: RefObject<HTMLDivElement>;
+    private readonly dialogContentRef: RefObject<HTMLDivElement | null>;
 
     public constructor(props: TProps) {
       super(props);
       this.state = {
         actions: null,
-        disableBackdropClick: withDialogOptions?.disableBackdropClick,
+        disableBackdropClick: withDialogOptions?.disableBackdropClick ?? false,
         isOpen: false,
-        noCloseButton: withDialogOptions?.noCloseButton,
+        noCloseButton: withDialogOptions?.noCloseButton ?? false,
         openProps: undefined,
         permalink: props.permalink,
         title: props.title || withDialogOptions?.defaultTitle,
@@ -82,7 +82,7 @@ export const withDialog = <TProps extends WithDialogRenderProps<TOpenProps>, TOp
     }
 
     // eslint-disable-next-line @eslint-react/no-unused-class-component-members
-    public open(openProps: TOpenProps): void {
+    public open(openProps?: TOpenProps): void {
       this.setState({ isOpen: true, openProps });
     }
 
@@ -94,7 +94,7 @@ export const withDialog = <TProps extends WithDialogRenderProps<TOpenProps>, TOp
 
       return (
         <Dialog
-          actions={this.state.actions}
+          actions={this.state.actions ?? undefined}
           dialogContentRef={this.dialogContentRef}
           disableBackdropClick={this.state.disableBackdropClick}
           fullScreen={withDialogOptions.fullScreen}
@@ -105,7 +105,7 @@ export const withDialog = <TProps extends WithDialogRenderProps<TOpenProps>, TOp
           noTitle={withDialogOptions?.noTitle}
           onClose={this.onClose}
           permalink={this.state.permalink}
-          testId={withDialogOptions?.testId}
+          testId={withDialogOptions?.testId ?? 'Dialog'}
           title={this.state.title}
           titleVariant={withDialogOptions?.titleVariant}
         >

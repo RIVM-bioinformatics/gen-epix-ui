@@ -34,6 +34,7 @@ export enum FORM_FIELD_DEFINITION_TYPE {
 export interface AutoCompleteOption<TValue = void> extends OptionBase<TValue extends void ? (number | string) : TValue> {
   groupBySortOrderValue?: number;
   groupByValue?: string;
+  value: TValue extends void ? (number | string) : TValue;
 }
 
 export type AutocompleteSelectAllContextData = {
@@ -49,7 +50,7 @@ export type BaseFormFieldDefinition = {
   order?: number;
 };
 
-export type CheckboxOption = OptionBase<number | string>;
+export type CheckboxOption = { value: number | string } & OptionBase<number | string>;
 
 export type FormFieldDefinition<TFormFields extends FieldValues> =
   FormFieldDefinitionAutocompleteForName<TFormFields> |
@@ -105,10 +106,10 @@ export interface OptionBase<TValue> {
   secondaryLabel?: string;
   value?: TValue;
 }
-export type RadioButtonOption<TValue = void> = OptionBase<TValue extends void ? (boolean | number | string) : TValue>;
-export type SelectOption<TValue = void> = OptionBase<TValue extends void ? (boolean | number | string) : TValue>;
-export type ToggleButtonOption<TValue = void> = OptionBase<TValue extends void ? (boolean | number | string) : TValue>;
-export type TransferListOption = OptionBase<string>;
+export type RadioButtonOption<TValue = void> = { value: TValue extends void ? (boolean | number | string) : TValue } & OptionBase<TValue extends void ? (boolean | number | string) : TValue>;
+export type SelectOption<TValue = void> = { value: TValue extends void ? (boolean | number | string) : TValue } & OptionBase<TValue extends void ? (boolean | number | string) : TValue>;
+export type ToggleButtonOption<TValue = void> = { value: TValue extends void ? (boolean | number | string) : TValue } & OptionBase<TValue extends void ? (boolean | number | string) : TValue>;
+export type TransferListOption = { value: string } & OptionBase<string>;
 
 // Distributes over each field name so `onChange`'s value type resolves to the concrete
 // `TFormFields[TName]` per field instead of collapsing to `unknown` for the whole `Path<TFormFields>` union.

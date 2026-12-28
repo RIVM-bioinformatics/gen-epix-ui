@@ -24,7 +24,7 @@ export class TextFilter extends FilterAbstract<string> implements Filter<string,
     return String(rowValue).toLocaleLowerCase().includes(String(this.filterValue).toLocaleLowerCase());
   }
 
-  public toBackendFilter(): CommonDbRegexFilter {
+  public toBackendFilter(): CommonDbRegexFilter | undefined {
     if (this.isInitialFilterValue()) {
       return;
     }

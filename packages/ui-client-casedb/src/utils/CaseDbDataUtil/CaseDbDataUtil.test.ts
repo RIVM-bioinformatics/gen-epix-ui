@@ -15,7 +15,7 @@ import type {
   CaseDbRefCol,
   CaseDbRefDim,
 } from '@gen-epix/api-casedb';
-import type { OptionBase } from '@gen-epix/ui-core-form/models/form.models';
+import type { AutoCompleteOption } from '@gen-epix/ui-core-form/models/form.models';
 
 import { CaseDbDataUtil } from './CaseDbDataUtil';
 
@@ -56,7 +56,7 @@ const createCol = (id: string, dimId: string, refColId: string, caseTypeId = 'ca
   ref_col_id: refColId,
 });
 
-const createOption = (value: string): OptionBase<string> => ({
+const createOption = (value: string): AutoCompleteOption<string> => ({
   label: value,
   value,
 });

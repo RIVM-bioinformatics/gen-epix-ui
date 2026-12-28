@@ -64,7 +64,7 @@ export type NestedMenuItemProps = {
   // eslint-disable-next-line @typescript-eslint/naming-convention
   readonly MenuProps?: Partial<Omit<MenuProps, 'children'>>;
   readonly parentMenuOpen: boolean;
-  readonly ref?: Ref<HTMLLIElement>;
+  readonly ref?: Ref<HTMLLIElement | null>;
   readonly rightIcon?: ReactNode;
   readonly tabIndex?: number;
 } & Omit<MenuItemProps, 'button'>;
@@ -92,7 +92,13 @@ export const NestedMenuItem = ({ ref, ...props }: NestedMenuItemProps) => {
     ...MenuItemProps
   } = props;
 
-  useImperativeHandle(ref, () => menuItemRef.current);
+  useImperativeHandle(ref, () => {
+    const menuItem = menuItemRef.current;
+    if (!menuItem) {
+      throw new Error('Expected the nested menu item to be mounted');
+    }
+    return menuItem;
+  });
 
   const setMenuItemNode = useCallback((node: HTMLLIElement | null): void => {
     menuItemRef.current = node;

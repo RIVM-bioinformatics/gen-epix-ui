@@ -4,7 +4,7 @@ import type {
   CommonDbNumberSetFilter,
   CommonDbStringSetFilter,
 } from '@gen-epix/api-commondb';
-import type { AutoCompleteOption } from '@gen-epix/ui-core-form/models/form.models';
+import type { OptionBase } from '@gen-epix/ui-core-form/models/form.models';
 
 import type { FilterAbstractKwArgs } from '../abstracts/FilterAbstract';
 import { FilterAbstract } from '../abstracts/FilterAbstract';
@@ -12,7 +12,7 @@ import type { Filter } from '../../models/filter.models';
 
 export interface MultiSelectFilterKwArgs extends FilterAbstractKwArgs {
   maxNumOptionsExpanded?: number;
-  options: AutoCompleteOption[];
+  options: OptionBase<MultiSelectOptionValue>[];
 }
 
 type MultiSelectOptionValue = number | string;
@@ -21,7 +21,7 @@ export class MultiSelectFilter extends FilterAbstract<MultiSelectOptionValue[]> 
   public filterValue: MultiSelectOptionValue[] = [];
   public initialFilterValue: MultiSelectOptionValue[] = [];
   public maxNumOptionsExpanded = 5;
-  public options: AutoCompleteOption[];
+  public options: OptionBase<MultiSelectOptionValue>[];
   public override supportsMissingValuesFilter = true;
   private readonly optionsMap: Map<MultiSelectOptionValue, string> = new Map<MultiSelectOptionValue, string>();
 
@@ -63,7 +63,7 @@ export class MultiSelectFilter extends FilterAbstract<MultiSelectOptionValue[]> 
     return (this.filterValue).includes(rowValue);
   }
 
-  public toBackendFilter(): CommonDbNumberSetFilter | CommonDbStringSetFilter {
+  public toBackendFilter(): CommonDbNumberSetFilter | CommonDbStringSetFilter | undefined {
     if (this.isInitialFilterValue()) {
       return;
     }

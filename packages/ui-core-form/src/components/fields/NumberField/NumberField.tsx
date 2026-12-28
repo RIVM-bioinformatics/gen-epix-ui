@@ -39,7 +39,7 @@ export type NumberFieldProps<TFieldValues extends FieldValues, TName extends Pat
   readonly max?: number;
   readonly min?: number;
   readonly name: TName;
-  readonly onChange?: (value: number) => void;
+  readonly onChange?: (value: null | number) => void;
   readonly onSliderChange?: (value: number) => void;
   readonly placeholder?: string;
   readonly required?: boolean;
@@ -73,14 +73,16 @@ export const NumberField = <TFieldValues extends FieldValues, TName extends Path
   const hasWarning = !!warningMessage && !hasError;
   const inputRef = useRef<HTMLInputElement>(null);
   const initialValue = getValues(name) ?? null;
-  const [internalValue, setInternalValue] = useState<number>(initialValue);
-  const [externalValue, setExternalValue] = useState<number>(initialValue);
+  const [internalValue, setInternalValue] = useState<null | number>(initialValue);
+  const [externalValue, setExternalValue] = useState<null | number>(initialValue);
   const formControlRef = useRef<HTMLDivElement>(null);
   const [hasInputValue, setHasInputValue] = useState(initialValue !== null);
 
-  const updateInputValue = useCallback((value: number) => {
+  const updateInputValue = useCallback((value: null | number) => {
     const inputValue = (value ?? '').toString().replace('.', ',');
-    inputRef.current.value = inputValue;
+    if (inputRef.current) {
+      inputRef.current.value = inputValue;
+    }
     setHasInputValue(!!inputValue);
   }, []);
 
@@ -109,7 +111,7 @@ export const NumberField = <TFieldValues extends FieldValues, TName extends Path
     if (!showSlider) {
       return false;
     }
-    if (!Number.isFinite(min) || !Number.isFinite(max) || !Number.isFinite(step) || min >= max) {
+    if (min === undefined || max === undefined || step === undefined || !Number.isFinite(min) || !Number.isFinite(max) || !Number.isFinite(step) || min >= max) {
       return false;
     }
     if ((max - min) / step > MAX_NUMBER_OF_SLIDER_STEPS) {
@@ -118,10 +120,10 @@ export const NumberField = <TFieldValues extends FieldValues, TName extends Path
     return true;
   }, [showSlider, min, max, step]);
 
-  const emitValue = useCallback(async (parsedValue: number) => {
-    let newValue: number;
+  const emitValue = useCallback(async (parsedValue: null | number) => {
+    let newValue: null | number;
 
-    if (Number.isNaN(parsedValue)) {
+    if (parsedValue !== null && Number.isNaN(parsedValue)) {
       newValue = null;
     } else {
       newValue = parsedValue;
@@ -148,7 +150,11 @@ export const NumberField = <TFieldValues extends FieldValues, TName extends Path
 
 
   const onMuiTextFieldBlur = useCallback(async () => {
-    const parsedValue = NumberUtil.parse(inputRef.current.value);
+    const input = inputRef.current;
+    if (!input) {
+      return;
+    }
+    const parsedValue = NumberUtil.parse(input.value);
 
     await emitValue(parsedValue);
     await registration.onBlur({
@@ -161,7 +167,11 @@ export const NumberField = <TFieldValues extends FieldValues, TName extends Path
   }, [emitValue, name, registration]);
 
   const onMuiSliderBlur = useCallback(async () => {
-    const parsedValue = NumberUtil.parse(inputRef.current.value);
+    const input = inputRef.current;
+    if (!input) {
+      return;
+    }
+    const parsedValue = NumberUtil.parse(input.value);
 
     await emitValue(parsedValue);
     await registration.onBlur({
@@ -180,12 +190,12 @@ export const NumberField = <TFieldValues extends FieldValues, TName extends Path
     onSliderChangeProp?.(value);
   }, [onSliderChangeProp, updateInputValue]);
 
-  let sliderValue = NumberUtil.parse(internalValue);
-  if (Number.isNaN(sliderValue)) {
+  let sliderValue: null | number = NumberUtil.parse(internalValue);
+  if (sliderValue === null || Number.isNaN(sliderValue)) {
     sliderValue = null;
-  } else if (sliderValue < min) {
+  } else if (min !== undefined && sliderValue < min) {
     sliderValue = min;
-  } else if (sliderValue > max) {
+  } else if (max !== undefined && sliderValue > max) {
     sliderValue = max;
   }
 
@@ -275,7 +285,7 @@ export const NumberField = <TFieldValues extends FieldValues, TName extends Path
               },
             }}
             step={step}
-            value={sliderValue}
+            value={sliderValue ?? min ?? 0}
             valueLabelDisplay={'auto'}
           />
         </Box>

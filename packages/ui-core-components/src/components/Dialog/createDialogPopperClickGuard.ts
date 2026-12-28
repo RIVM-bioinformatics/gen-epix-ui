@@ -6,7 +6,11 @@ export const hasOpenDialogPopper = (dialogContent: HTMLElement | null | undefine
   const document = dialogContent.ownerDocument;
   const expandedElements = dialogContent.querySelectorAll<HTMLElement>('[aria-expanded="true"][aria-controls]');
   const hasExpandedPopper = Array.from(expandedElements).some((expandedElement) => {
-    const controlledElementIds = expandedElement.getAttribute('aria-controls').trim().split(/\s+/);
+    const controls = expandedElement.getAttribute('aria-controls');
+    if (!controls) {
+      return false;
+    }
+    const controlledElementIds = controls.trim().split(/\s+/);
     return controlledElementIds.some((controlledElementId) => {
       const controlledElement = document.getElementById(controlledElementId);
       return Boolean(controlledElement?.closest('.MuiPopper-root'));

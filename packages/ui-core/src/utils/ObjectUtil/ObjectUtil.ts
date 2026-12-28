@@ -1,8 +1,15 @@
 import isEqual from 'lodash/isEqual';
 
 export class ObjectUtil {
-  public static deepNullifyEmptyStrings<T>(inputObject: T): T {
-    return ObjectUtil.nullifyEmptyStrings(structuredClone(inputObject));
+  public static deepNullifyEmptyStrings(inputObject: string): null | string;
+  public static deepNullifyEmptyStrings<T>(inputObject: T): T;
+  public static deepNullifyEmptyStrings<T>(inputObject: T): null | T {
+    const clonedObject = structuredClone(inputObject);
+    if (typeof clonedObject === 'string') {
+      return clonedObject === '' ? null : clonedObject;
+    }
+    ObjectUtil.nullifyEmptyStrings(clonedObject);
+    return clonedObject;
   }
 
   public static getObjectDiff(obj1: Record<string, unknown>, obj2: Record<string, unknown>) {
@@ -30,7 +37,7 @@ export class ObjectUtil {
     return final;
   }
 
-  private static nullifyEmptyStrings<T>(value: T, seenObjects = new WeakSet<object>()): T {
+  private static nullifyEmptyStrings(value: unknown, seenObjects = new WeakSet<object>()): unknown {
     if (typeof value === 'string') {
       return value === '' ? null : value;
     }
@@ -48,7 +55,7 @@ export class ObjectUtil {
       array.forEach((item, index) => {
         array[index] = ObjectUtil.nullifyEmptyStrings(item, seenObjects);
       });
-      return array as T;
+      return array;
     }
 
     const prototype = Reflect.getPrototypeOf(value);

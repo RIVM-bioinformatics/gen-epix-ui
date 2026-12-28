@@ -23,6 +23,7 @@ import type {
   ControllerRenderProps,
   FieldValues,
   Path,
+  PathValue,
   UseControllerReturn,
 } from 'react-hook-form';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
@@ -89,7 +90,7 @@ export const RadioGroup = <TFieldValues extends FieldValues, TName extends Path<
           return (
             <FormControlLabel
               key={option.value.toString()}
-              {...TestIdUtil.createAttributes('RadioGroup-option', { code: option.value.toString(), description: option.label })}
+              {...TestIdUtil.createAttributes('RadioGroup-option', { code: option.value.toString(), description: option.label ?? '' })}
               control={(
                 <Radio
                   slotProps={{
@@ -124,7 +125,7 @@ export const RadioGroup = <TFieldValues extends FieldValues, TName extends Path<
       </FormLabel>
       <Controller
         control={control}
-        defaultValue={null}
+        defaultValue={null as PathValue<TFieldValues, TName>}
         name={name}
         render={renderController}
       />

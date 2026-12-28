@@ -1,7 +1,7 @@
 type Subscription<TData> = (data: TData, previousData?: TData) => void;
 
 export class Subject<TData> {
-  public data: TData;
+  public data: TData | undefined;
   private subscriptions: { callback: Subscription<TData> }[] = [];
 
   public constructor(initialData?: TData) {

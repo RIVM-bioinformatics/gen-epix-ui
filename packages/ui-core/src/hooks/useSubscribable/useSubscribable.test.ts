@@ -20,6 +20,13 @@ class TestSubscribable extends SubscribableAbstract<number> {
   }
 }
 
+const selectNumber = (value: number | undefined): number => {
+  if (value === undefined) {
+    throw new Error('Expected a number');
+  }
+  return value * 10;
+};
+
 describe('useSubscribable', () => {
   it('returns the current value and updates when the subject changes', () => {
     const subscribable = new TestSubscribable(new Subject(1));
@@ -37,7 +44,7 @@ describe('useSubscribable', () => {
   it('selects updated values before storing them', () => {
     const subscribable = new TestSubscribable(new Subject(2));
     const { result } = renderHook(() => useSubscribable(subscribable, {
-      select: (value) => value * 10,
+      select: selectNumber,
     }));
 
     expect(result.current).toBe(20);
@@ -67,7 +74,7 @@ describe('useSubscribable', () => {
     const callback = vi.fn();
     const { result } = renderHook(() => useSubscribable(subscribable, {
       callback,
-      select: (value) => value * 10,
+      select: selectNumber,
     }));
 
     act(() => {

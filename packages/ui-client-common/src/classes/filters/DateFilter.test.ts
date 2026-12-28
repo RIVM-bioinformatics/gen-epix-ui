@@ -27,7 +27,7 @@ const createFilter = (overrides: Partial<DateFilterKwArgs> = {}): DateFilter => 
 
 const createDate = (value: string): Date => new Date(`${value}T12:00:00.000Z`);
 
-const INVALID_DATE_PARSER_CASES: Array<[string, [Date, Date]]> = [
+const INVALID_DATE_PARSER_CASES: Array<[string, [Date | null, Date | null]]> = [
   ['[]', [null, null]],
   ['["2024-01-01"]', [null, null]],
   ['["2024-01-01","2024-01-02","2024-01-03"]', [null, null]],
@@ -154,7 +154,7 @@ describe('DateFilter', () => {
     const filter = createFilter();
 
     expect(filter.matchRowValue('not-a-date')).toBe(true);
-    filter.filterValue = null;
+    filter.setFilterValue(null);
     expect(filter.matchRowValue('')).toBe(true);
   });
 

@@ -333,7 +333,7 @@ describe('GenericForm', () => {
     ];
     const groups: FormGroupDefinition[] = [{ groupKey: 'main', label: 'Custom group' }];
     onFormSubmit.mockClear();
-    const renderField = vi.fn((_definition: FormFieldDefinition<GroupForm>, element: ReactElement) => (
+    const renderField = vi.fn((_definition: FormFieldDefinition<GroupForm>, element: null | ReactElement) => (
       <div>
         {element}
       </div>

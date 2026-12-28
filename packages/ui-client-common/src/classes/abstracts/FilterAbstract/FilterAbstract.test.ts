@@ -13,7 +13,10 @@ import {
 } from './FilterAbstract';
 import type { FilterAbstractKwArgs } from './FilterAbstract';
 
-class TestFilter extends FilterAbstract<unknown> {}
+class TestFilter extends FilterAbstract<unknown> {
+  public filterValue: unknown = undefined;
+  public initialFilterValue: unknown = undefined;
+}
 
 const createFilter = (overrides: Partial<FilterAbstractKwArgs> = {}): TestFilter => new TestFilter({
   filterMode: FILTER_MODE.BACKEND,
@@ -281,7 +284,7 @@ describe('FilterAbstract', () => {
     filter.setIncludeMissingValues(true);
     vi.spyOn(JSON, 'stringify')
       .mockReturnValueOnce('"selected"')
-      .mockReturnValueOnce(undefined);
+      .mockImplementationOnce(() => JSON.stringify(((): undefined => undefined)));
 
     expect(() => filter.toURLSearchParameterValue()).toThrowError(
       new TypeError('Filter value cannot be serialized as JSON.'),

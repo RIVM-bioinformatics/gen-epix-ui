@@ -12,7 +12,15 @@ import type { ConfigBase } from '../../../models/config.models';
 
 @singleton()
 export class NotificationService extends SubscribableAbstract<Notification[]> {
+  public override get data(): Notification[] {
+    const notifications = this.subject.data;
+    if (!notifications) {
+      throw new Error('Notification list has not been initialized');
+    }
+    return notifications;
+  }
   private readonly config: Pick<ConfigBase, 'notifications'>;
+
   private readonly notificationTimeouts: Record<string, ReturnType<typeof setTimeout>>;
 
   public constructor(@inject(CONFIG_TOKEN) config: ConfigBase) {
@@ -21,9 +29,8 @@ export class NotificationService extends SubscribableAbstract<Notification[]> {
     this.notificationTimeouts = {};
   }
 
-
   public clearNotification(key: string): void {
-    this.subject.next(this.subject.data.filter(x => x.key !== key));
+    this.subject.next(this.data.filter(x => x.key !== key));
     if (this.notificationTimeouts[key]) {
       clearTimeout(this.notificationTimeouts[key]);
       delete this.notificationTimeouts[key];
@@ -39,7 +46,7 @@ export class NotificationService extends SubscribableAbstract<Notification[]> {
   }
 
   public fulfillNotification(key: string, message: Notification['message'], severity: Notification['severity']): void {
-    this.subject.next(this.subject.data.map(x => {
+    this.subject.next(this.data.map(x => {
       if (x.key === key) {
         return {
           ...x,
@@ -53,14 +60,14 @@ export class NotificationService extends SubscribableAbstract<Notification[]> {
   }
 
   public hideAllNotifications(): void {
-    this.subject.next(this.subject.data.map(x => ({
+    this.subject.next(this.data.map(x => ({
       ...x,
       visible: false,
     })));
   }
 
   public hideNotification(key: string): void {
-    this.subject.next(this.subject.data.map(x => {
+    this.subject.next(this.data.map(x => {
       if (x.key === key) {
         return {
           ...x,
@@ -85,13 +92,13 @@ export class NotificationService extends SubscribableAbstract<Notification[]> {
         timestamp: Date.now(),
         visible: true,
       },
-      ...this.subject.data,
+      ...this.data,
     ]);
 
     if (Number.isFinite(autoHideAfterMs)) {
       this.notificationTimeouts[key] = setTimeout(() => {
         delete this.notificationTimeouts[key];
-        this.subject.next(this.subject.data.map(x => {
+        this.subject.next(this.data.map(x => {
           if (x.key === key) {
             return {
               ...x,

@@ -18,12 +18,12 @@ import { AxiosUtil } from '../../../utils/AxiosUtil';
 export const createdAtMetaDataKey = Symbol('createdAt');
 
 @singleton()
-export class AuthenticationService extends SubscribableAbstract<CommonDbIdentityProvider> {
+export class AuthenticationService extends SubscribableAbstract<CommonDbIdentityProvider | undefined> {
   public static readonly autoLoginSkew = 500;
 
-  public authContextProps: AuthContextProps;
+  public authContextProps: AuthContextProps | undefined;
 
-  public temporaryToken: string;
+  public temporaryToken: string | undefined;
   private readonly authorizationService: AuthorizationService;
   private readonly windowService: WindowService;
 
@@ -31,7 +31,7 @@ export class AuthenticationService extends SubscribableAbstract<CommonDbIdentity
     @inject(AuthorizationService) authorizationService: AuthorizationService,
     @inject(WindowService) windowService: WindowService,
   ) {
-    super(new Subject(oidcStore.getState().configuration));
+    super(new Subject<CommonDbIdentityProvider | undefined>(oidcStore.getState().configuration));
     this.authorizationService = authorizationService;
     this.windowService = windowService;
   }
@@ -49,7 +49,7 @@ export class AuthenticationService extends SubscribableAbstract<CommonDbIdentity
     return this.data ? Reflect.getMetadata(createdAtMetaDataKey, this.data) as number : undefined;
   }
 
-  public next(oidcConfiguration: CommonDbIdentityProvider) {
+  public next(oidcConfiguration: CommonDbIdentityProvider | undefined) {
     if (oidcConfiguration) {
       Reflect.defineMetadata(createdAtMetaDataKey, Date.now(), oidcConfiguration);
       oidcStore.getState().setConfiguration(oidcConfiguration);
