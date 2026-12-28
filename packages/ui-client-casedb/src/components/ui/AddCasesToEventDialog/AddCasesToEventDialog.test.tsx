@@ -22,7 +22,7 @@ import {
 } from 'vitest';
 import { NotificationService } from '@gen-epix/ui-client-common/classes/services/NotificationService';
 import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
-import { TableStoreContextProvider } from '@gen-epix/ui-client-common/stores/tableStore';
+import { TableStoreContextProvider } from '@gen-epix/ui-core-table/stores/tableStore';
 import { mockApiRequest } from '@gen-epix/ui-client-common/test/lib';
 
 import { renderComponent } from '../../../test/lib';

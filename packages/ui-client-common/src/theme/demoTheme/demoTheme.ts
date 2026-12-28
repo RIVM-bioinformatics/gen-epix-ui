@@ -196,15 +196,15 @@ export const createDemoThemeOptions = (paletteMode: PaletteMode): ThemeOptions =
         color: '#fff',
         sectionBorder: '1px solid#fff',
       },
-      GenEpixUiClientCommonTable: {
-        headerDivider: '#999999',
-        rowDivider: '#eeeeee',
-      },
       GenEpixUiCoreComponentsSpinner: {
         defaultProps: {
           size: 40,
           takingLongerTimeoutMs: 5000,
         },
+      },
+      GenEpixUiCoreTable: {
+        headerDivider: '#999999',
+        rowDivider: '#eeeeee',
       },
       MuiAlertTitle: {
         styleOverrides: {

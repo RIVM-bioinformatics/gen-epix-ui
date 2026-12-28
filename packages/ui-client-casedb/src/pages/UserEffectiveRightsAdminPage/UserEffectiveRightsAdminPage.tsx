@@ -17,12 +17,12 @@ import { CaseDbOrganizationApi } from '@gen-epix/api-casedb';
 import type {
   TableColumn,
   TableRowParams,
-} from '@gen-epix/ui-client-common/models/table.models';
+} from '@gen-epix/ui-core-table/models/table.models';
 import { COMMON_QUERY_KEY } from '@gen-epix/ui-client-common/constants/query.constants';
 import {
   createTableStore,
   TableStoreContextProvider,
-} from '@gen-epix/ui-client-common/stores/tableStore';
+} from '@gen-epix/ui-core-table/stores/tableStore';
 import { PageContainer } from '@gen-epix/ui-client-common/components/ui/PageContainer';
 import { ResponseHandler } from '@gen-epix/ui-client-common/components/ui/ResponseHandler';
 import { RouterService } from '@gen-epix/ui-client-common/classes/services/RouterService';
@@ -31,9 +31,9 @@ import {
   TableCaption,
   TableMenu,
   TableSidebarMenu,
-} from '@gen-epix/ui-client-common/components/ui/Table';
-import { TableUtil } from '@gen-epix/ui-client-common/utils/TableUtil';
-import { useInitializeTableStore } from '@gen-epix/ui-client-common/hooks/useInitializeTableStore';
+} from '@gen-epix/ui-core-table/components/ui/Table';
+import { TableUtil } from '@gen-epix/ui-core-table/utils/TableUtil';
+import { useInitializeTableStore } from '@gen-epix/ui-core-table/hooks/useInitializeTableStore';
 import { useItemQuery } from '@gen-epix/ui-client-common/hooks/useItemQuery';
 import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
 import { UserUtil } from '@gen-epix/ui-client-common/utils/UserUtil';

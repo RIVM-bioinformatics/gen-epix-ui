@@ -1,0 +1,160 @@
+{
+  "name": "@gen-epix/ui-core-table",
+  "version": "1.0.0",
+  "homepage": "https://github.com/RIVM-bioinformatics/gen-epix",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RIVM-bioinformatics/gen-epix-ui.git"
+  },
+  "license": "EUPL-1.2",
+  "author": "RIVM-bioinformatics <ids-bioinformatics@rivm.nl>",
+  "type": "module",
+  "scripts": {
+    "add-missing-translations": "translation-util ./",
+    "build": "vite build",
+    "build-publish": "pnpm build && pnpm publish --access=public",
+    "check-types": "tsc --noemit",
+    "lint": "eslint ./src --report-unused-disable-directives --max-warnings 0",
+    "lint-fix": "eslint ./src --report-unused-disable-directives --max-warnings 0 --fix",
+    "test": "vitest --coverage",
+    "test-missing-translations": "translation-util ./ --dry-run --fail-on-missing --fail-on-stale",
+    "test-run": "vitest run --passWithNoTests --coverage",
+    "update-exports": "node scripts/update-exports.js",
+    "validate": "pnpm run test-missing-translations && pnpm run check-types && pnpm run lint && pnpm run test-run"
+  },
+  "dependencies": {
+    "clsx": "2.1.1",
+    "csv": "6.6.4",
+    "date-fns": "4.4.0",
+    "immer": "11.2.14",
+    "lodash": "4.18.1",
+    "use-debounce": "10.1.1",
+    "write-excel-file": "4.1.16",
+    "zustand": "5.1.0"
+  },
+  "peerDependencies": {
+    "@gen-epix/ui-core": "workspace:^",
+    "@gen-epix/ui-core-components": "workspace:^",
+    "@gen-epix/ui-core-filters": "workspace:^",
+    "@gen-epix/ui-core-form": "workspace:^",
+    "@mui/icons-material": "*",
+    "@mui/material": "*",
+    "@mui/utils": "*",
+    "i18next": "*",
+    "react": "*",
+    "react-hook-form": "*",
+    "react-i18next": "*",
+    "react-router-dom": "*",
+    "react-virtuoso": "*"
+  },
+  "devDependencies": {
+    "@gen-epix/common-config": "workspace:^",
+    "@gen-epix/eslint-config": "0.10.0",
+    "@gen-epix/translation-util": "0.7.0",
+    "@gen-epix/ui-core": "workspace:^",
+    "@gen-epix/ui-core-components": "workspace:^",
+    "@gen-epix/ui-core-filters": "workspace:^",
+    "@gen-epix/ui-core-form": "workspace:^",
+    "@mui/icons-material": "9.6.0",
+    "@mui/material": "9.6.0",
+    "@mui/utils": "9.6.0",
+    "@mui/x-date-pickers": "9.19.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/lodash": "4.17.28",
+    "@types/react": "19.3.3",
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitest/browser-playwright": "5.1.2",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.17.0",
+    "i18next": "27.2.12",
+    "playwright": "1.66.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "7.93.0",
+    "react-i18next": "18.0.3",
+    "react-router-dom": "7.18.7",
+    "react-virtuoso": "4.18.26",
+    "reflect-metadata": "0.2.2",
+    "typescript": "6.0.3",
+    "vite": "8.4.3",
+    "vite-plugin-dts": "5.1.2",
+    "vite-plugin-static-copy": "4.1.1",
+    "vitest": "5.1.2",
+    "vitest-browser-react": "2.3.0",
+    "yup": "1.7.1"
+  },
+  "exports": {
+    "./types": {
+      "types": "./src/@types/ui-core-table.d.ts",
+      "import": "./src/@types/ui-core-table.d.ts"
+    },
+    "./classes/TableEventBus": {
+      "types": "./src/classes/TableEventBus/index.ts",
+      "import": "./src/classes/TableEventBus/index.ts"
+    },
+    "./components/ui/Table": {
+      "types": "./src/components/ui/Table/index.ts",
+      "import": "./src/components/ui/Table/index.ts"
+    },
+    "./context/tableConfig": {
+      "types": "./src/context/tableConfig/index.ts",
+      "import": "./src/context/tableConfig/index.ts"
+    },
+    "./hooks/useInitializeTableStore": {
+      "types": "./src/hooks/useInitializeTableStore/index.ts",
+      "import": "./src/hooks/useInitializeTableStore/index.ts"
+    },
+    "./models/table.models": {
+      "types": "./src/models/table.models.ts",
+      "import": "./src/models/table.models.ts"
+    },
+    "./stores/tableStore": {
+      "types": "./src/stores/tableStore/index.ts",
+      "import": "./src/stores/tableStore/index.ts"
+    },
+    "./utils/TableUtil": {
+      "types": "./src/utils/TableUtil/index.ts",
+      "import": "./src/utils/TableUtil/index.ts"
+    },
+    "./test/lib": {
+      "types": "./src/test/lib/index.ts",
+      "import": "./src/test/lib/index.ts"
+    }
+  },
+  "publishConfig": {
+    "exports": {
+      "./types": {
+        "types": "./dist/@types/ui-core-table.d.ts",
+        "import": "./dist/@types/ui-core-table.d.ts"
+      },
+      "./classes/TableEventBus": {
+        "types": "./dist/classes/TableEventBus/index.d.ts",
+        "import": "./dist/classes/TableEventBus/index.js"
+      },
+      "./components/ui/Table": {
+        "types": "./dist/components/ui/Table/index.d.ts",
+        "import": "./dist/components/ui/Table/index.js"
+      },
+      "./context/tableConfig": {
+        "types": "./dist/context/tableConfig/index.d.ts",
+        "import": "./dist/context/tableConfig/index.js"
+      },
+      "./hooks/useInitializeTableStore": {
+        "types": "./dist/hooks/useInitializeTableStore/index.d.ts",
+        "import": "./dist/hooks/useInitializeTableStore/index.js"
+      },
+      "./models/table.models": {
+        "types": "./dist/models/table.models.d.ts",
+        "import": "./dist/models/table.models.js"
+      },
+      "./stores/tableStore": {
+        "types": "./dist/stores/tableStore/index.d.ts",
+        "import": "./dist/stores/tableStore/index.js"
+      },
+      "./utils/TableUtil": {
+        "types": "./dist/utils/TableUtil/index.d.ts",
+        "import": "./dist/utils/TableUtil/index.js"
+      }
+    }
+  }
+}

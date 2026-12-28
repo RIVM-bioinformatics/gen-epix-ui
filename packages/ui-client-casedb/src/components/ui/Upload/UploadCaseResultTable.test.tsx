@@ -15,11 +15,11 @@ import type {
 import { CaseDbDataIssueType } from '@gen-epix/api-casedb';
 import { mockApiRequest } from '@gen-epix/ui-client-common/test/lib';
 import { AuthorizationService } from '@gen-epix/ui-client-common/classes/services/AuthorizationService';
-import type { TableStore } from '@gen-epix/ui-client-common/stores/tableStore';
+import type { TableStore } from '@gen-epix/ui-core-table/stores/tableStore';
 import {
   createTableStore,
   TableStoreContextProvider,
-} from '@gen-epix/ui-client-common/stores/tableStore';
+} from '@gen-epix/ui-core-table/stores/tableStore';
 import type { CommonDbUser } from '@gen-epix/api-commondb';
 
 import {

@@ -5,7 +5,7 @@ import {
   it,
 } from 'vitest';
 import i18next from 'i18next';
-import { FILTER_MODE } from '@gen-epix/ui-client-common/classes/abstracts/FilterAbstract';
+import { FILTER_MODE } from '@gen-epix/ui-core-filters/classes/abstracts/FilterAbstract';
 
 import { SelectionFilter } from './SelectionFilter';
 

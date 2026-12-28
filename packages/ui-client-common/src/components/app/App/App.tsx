@@ -8,6 +8,7 @@ import {
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from 'react-error-boundary';
 import { useOsxScrollbarAlwaysVisible } from '@gen-epix/ui-core-components/hooks/useOsxScrollbarAlwaysVisible';
+import { TableConfigContextProvider } from '@gen-epix/ui-core-table/context/tableConfig';
 
 import { API_BASE_TOKEN } from '../../../constants/api.constants';
 import { BackendVersionService } from '../../../classes/services/BackendVersionService';
@@ -19,6 +20,7 @@ import { LogService } from '../../../classes/services/LogService';
 import { ApplicationBootstrapWithoutAuthorization } from '../ApplicationBootstrapWithoutAuthorization';
 import { AppRouterProvider } from '../AppRouterProvider/AppRouterProvider';
 import { useConfig } from '../../../hooks/useConfig';
+import { TableConfigUtil } from '../../../utils/TableConfigUtil';
 
 export type AppProps = {
   readonly container: DependencyContainer;
@@ -58,11 +60,13 @@ export const App = () => {
       <CacheProvider value={emotionCache}>
         <ThemeProvider theme={config.theme}>
           <CssBaseline />
-          <ErrorBoundary FallbackComponent={ErrorPage}>
-            <ApplicationBootstrapWithoutAuthorization>
-              <AppRouterProvider />
-            </ApplicationBootstrapWithoutAuthorization>
-          </ErrorBoundary>
+          <TableConfigContextProvider config={TableConfigUtil.createTableConfig(config)}>
+            <ErrorBoundary FallbackComponent={ErrorPage}>
+              <ApplicationBootstrapWithoutAuthorization>
+                <AppRouterProvider />
+              </ApplicationBootstrapWithoutAuthorization>
+            </ErrorBoundary>
+          </TableConfigContextProvider>
         </ThemeProvider>
       </CacheProvider>
     </QueryClientProvider>

@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { container } from 'tsyringe';
 import { render } from 'vitest-browser-react';
+import { TableConfigContextProvider } from '@gen-epix/ui-core-table/context/tableConfig';
 import type { RenderOptions } from 'vitest-browser-react';
 
 import { EmotionCacheService } from '../../classes/services/EmotionCacheService';
@@ -16,6 +17,7 @@ import { I18nService } from '../../classes/services/I18nService';
 import { QueryClientService } from '../../classes/services/QueryClientService';
 import type { ConfigBase } from '../../models/config.models';
 import { DependencyContainerUtil } from '../../utils/DependencyContainerUtil';
+import { TableConfigUtil } from '../../utils/TableConfigUtil';
 
 export const renderClientComponent = async <TConfig extends ConfigBase,>(
   ui: ReactNode,
@@ -40,11 +42,13 @@ export const renderClientComponent = async <TConfig extends ConfigBase,>(
           <CacheProvider value={emotionCache}>
             <ThemeProvider theme={config.theme}>
               <CssBaseline />
-              {Wrapper ? (
-                <Wrapper>
-                  {children}
-                </Wrapper>
-              ) : children}
+              <TableConfigContextProvider config={TableConfigUtil.createTableConfig(config)}>
+                {Wrapper ? (
+                  <Wrapper>
+                    {children}
+                  </Wrapper>
+                ) : children}
+              </TableConfigContextProvider>
             </ThemeProvider>
           </CacheProvider>
         </QueryClientProvider>

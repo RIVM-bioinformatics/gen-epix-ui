@@ -29,13 +29,13 @@ import {
   CaseDbUploadAction,
 } from '@gen-epix/api-casedb';
 import type { ConfirmationRefMethods } from '@gen-epix/ui-core-components/components/Confirmation';
-import type { TableRowAndColumnParams } from '@gen-epix/ui-client-common/models/table.models';
+import type { TableRowAndColumnParams } from '@gen-epix/ui-core-table/models/table.models';
 import { BackdropSpinner } from '@gen-epix/ui-core-components/components/BackdropSpinner';
 import { Confirmation } from '@gen-epix/ui-core-components/components/Confirmation';
 import {
   createTableStore,
   TableStoreContextProvider,
-} from '@gen-epix/ui-client-common/stores/tableStore';
+} from '@gen-epix/ui-core-table/stores/tableStore';
 import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
 import { ResponseHandler } from '@gen-epix/ui-client-common/components/ui/ResponseHandler';
 import { useQueryMemo } from '@gen-epix/ui-client-common/hooks/useQueryMemo';

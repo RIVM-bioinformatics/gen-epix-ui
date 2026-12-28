@@ -30,36 +30,36 @@ import type { PropsWithTestIdAttributes } from '@gen-epix/ui-core/models/test-id
 import type { FormFieldDefinition } from '@gen-epix/ui-core-form/models/form.models';
 import type { DialogAction } from '@gen-epix/ui-core-components/components/Dialog';
 import { StringUtil } from '@gen-epix/ui-core/utils/StringUtil';
-
-import { AuthorizationService } from '../../classes/services/AuthorizationService';
-import { RouterService } from '../../classes/services/RouterService';
-import { PageContainer } from '../../components/ui/PageContainer';
-import { ResponseHandler } from '../../components/ui/ResponseHandler';
 import {
   Table,
   TableCaption,
   TableHeader,
   TableSidebarMenu,
-} from '../../components/ui/Table';
+} from '@gen-epix/ui-core-table/components/ui/Table';
+import { useInitializeTableStore } from '@gen-epix/ui-core-table/hooks/useInitializeTableStore';
+import type {
+  TableColumn,
+  TableRowParams,
+  TableSortDirection,
+} from '@gen-epix/ui-core-table/models/table.models';
+import {
+  createTableStore,
+  TableStoreContextProvider,
+} from '@gen-epix/ui-core-table/stores/tableStore';
+import { TableUtil } from '@gen-epix/ui-core-table/utils/TableUtil';
+
+import { AuthorizationService } from '../../classes/services/AuthorizationService';
+import { RouterService } from '../../classes/services/RouterService';
+import { PageContainer } from '../../components/ui/PageContainer';
+import { ResponseHandler } from '../../components/ui/ResponseHandler';
 import type { MutationContextCreate } from '../../hooks/useCreateMutation';
 import { useCreateMutation } from '../../hooks/useCreateMutation';
 import type { MutationContextDelete } from '../../hooks/useDeleteMutation';
 import { useDeleteMutation } from '../../hooks/useDeleteMutation';
 import type { MutationContextEdit } from '../../hooks/useEditMutation';
 import { useEditMutation } from '../../hooks/useEditMutation';
-import { useInitializeTableStore } from '../../hooks/useInitializeTableStore';
 import type { GenericData } from '../../models/data.models';
 import type { Loadable } from '../../models/data-hooks.models';
-import type {
-  TableColumn,
-  TableRowParams,
-  TableSortDirection,
-} from '../../models/table.models';
-import {
-  createTableStore,
-  TableStoreContextProvider,
-} from '../../stores/tableStore';
-import { TableUtil } from '../../utils/TableUtil';
 import { useQueryMemo } from '../../hooks/useQueryMemo';
 import { LoadableUtil } from '../../utils/LoadableUtil';
 import { QueryClientService } from '../../classes/services/QueryClientService';

@@ -4,6 +4,8 @@ import { KeyboardShortcutService } from '@gen-epix/ui-core/classes/services/Keyb
 import { addTestTranslations } from '@gen-epix/ui-core-components/test/lib';
 import type { TestLocales } from '@gen-epix/ui-core-components/test/lib';
 import { formTestLocales } from '@gen-epix/ui-core-form/test/lib';
+import { filterTestLocales } from '@gen-epix/ui-core-filters/test/lib';
+import { tableTestLocales } from '@gen-epix/ui-core-table/test/lib';
 import { container } from 'tsyringe';
 import {
   beforeAll,
@@ -40,7 +42,7 @@ export const setupClientBrowser = (
       languageConfigs: [{ bundles: [], code: 'en' }, { bundles: [], code: 'nl' }],
       setNewLanguageCode: () => undefined,
     });
-    addTestTranslations(formTestLocales, { en, nl }, ...locales);
+    addTestTranslations(formTestLocales, filterTestLocales, tableTestLocales, { en, nl }, ...locales);
   });
   beforeEach(async () => {
     // Components resolve services from the root container, not a React context.

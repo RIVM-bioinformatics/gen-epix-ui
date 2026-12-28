@@ -10,7 +10,7 @@ import type {
   GetTableCellValueProps,
   TableColumn,
   TableColumnText,
-} from '@gen-epix/ui-client-common/models/table.models';
+} from '@gen-epix/ui-core-table/models/table.models';
 
 import { DataService } from '../../classes/services/DataService';
 import { CaseUtil } from '../CaseUtil';

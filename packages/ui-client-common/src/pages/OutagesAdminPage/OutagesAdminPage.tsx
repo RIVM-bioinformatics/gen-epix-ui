@@ -18,10 +18,10 @@ import type { FormFieldDefinition } from '@gen-epix/ui-core-form/models/form.mod
 import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.models';
 import { SchemaUtil } from '@gen-epix/ui-core-form/utils/SchemaUtil';
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
+import type { TableColumn } from '@gen-epix/ui-core-table/models/table.models';
+import { TableUtil } from '@gen-epix/ui-core-table/utils/TableUtil';
 
 import { API_SYSTEM_TOKEN } from '../../constants/api.constants';
-import type { TableColumn } from '../../models/table.models';
-import { TableUtil } from '../../utils/TableUtil';
 import { CrudPage } from '../CrudPage';
 import type { OmitWithMetaData } from '../../models/data.models';
 import { COMMON_QUERY_KEY } from '../../constants/query.constants';

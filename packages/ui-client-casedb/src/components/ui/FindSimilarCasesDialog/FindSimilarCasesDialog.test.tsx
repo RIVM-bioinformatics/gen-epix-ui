@@ -12,7 +12,7 @@ import type {
 } from '@gen-epix/api-casedb';
 import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
 import { NotificationService } from '@gen-epix/ui-client-common/classes/services/NotificationService';
-import { TableStoreContextProvider } from '@gen-epix/ui-client-common/stores/tableStore';
+import { TableStoreContextProvider } from '@gen-epix/ui-core-table/stores/tableStore';
 import { mockApiRequest } from '@gen-epix/ui-client-common/test/lib';
 import { getInstanceByDom } from 'echarts/core';
 import type { EChartsType } from 'echarts/core';

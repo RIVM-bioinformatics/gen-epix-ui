@@ -10,18 +10,18 @@ import type {
   CaseDbUser,
   CaseDbUserAccessCasePolicy,
 } from '@gen-epix/api-casedb';
-import type { TableColumn } from '@gen-epix/ui-client-common/models/table.models';
+import type { TableColumn } from '@gen-epix/ui-core-table/models/table.models';
 import {
   createTableStore,
   TableStoreContextProvider,
-} from '@gen-epix/ui-client-common/stores/tableStore';
+} from '@gen-epix/ui-core-table/stores/tableStore';
 import { ResponseHandler } from '@gen-epix/ui-client-common/components/ui/ResponseHandler';
 import {
   Table,
   TableHeader,
-} from '@gen-epix/ui-client-common/components/ui/Table';
-import { TableUtil } from '@gen-epix/ui-client-common/utils/TableUtil';
-import { useInitializeTableStore } from '@gen-epix/ui-client-common/hooks/useInitializeTableStore';
+} from '@gen-epix/ui-core-table/components/ui/Table';
+import { TableUtil } from '@gen-epix/ui-core-table/utils/TableUtil';
+import { useInitializeTableStore } from '@gen-epix/ui-core-table/hooks/useInitializeTableStore';
 import { useArray } from '@gen-epix/ui-core/hooks/useArray';
 import {
   useDataCollectionOptionsQuery,

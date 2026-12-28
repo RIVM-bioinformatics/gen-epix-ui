@@ -14,9 +14,9 @@ import type {
   CaseDbOrganization,
 } from '@gen-epix/api-casedb';
 import { Subject } from '@gen-epix/ui-core/classes/Subject';
-import type { TableColumnDimension } from '@gen-epix/ui-client-common/models/table.models';
+import type { TableColumnDimension } from '@gen-epix/ui-core-table/models/table.models';
 import { mockApiRequest } from '@gen-epix/ui-client-common/test/lib';
-import { TableStoreContextProvider } from '@gen-epix/ui-client-common/stores/tableStore';
+import { TableStoreContextProvider } from '@gen-epix/ui-core-table/stores/tableStore';
 import { DependencyContainerUtil } from '@gen-epix/ui-client-common/utils/DependencyContainerUtil';
 import { FeatureFlagsService } from '@gen-epix/ui-client-common/classes/services/FeatureFlagsService';
 import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';

@@ -50,6 +50,14 @@
       "types": "./src/components/NestedMenu/index.ts",
       "import": "./src/components/NestedMenu/index.ts"
     },
+    "./components/Sidebar": {
+      "types": "./src/components/Sidebar/index.ts",
+      "import": "./src/components/Sidebar/index.ts"
+    },
+    "./components/SortableList": {
+      "types": "./src/components/SortableList/index.ts",
+      "import": "./src/components/SortableList/index.ts"
+    },
     "./components/Spinner": {
       "types": "./src/components/Spinner/index.ts",
       "import": "./src/components/Spinner/index.ts"
@@ -106,6 +114,9 @@
     "uuid": "14.0.3"
   },
   "devDependencies": {
+    "@dnd-kit/core": "6.3.1",
+    "@dnd-kit/sortable": "10.0.0",
+    "@dnd-kit/utilities": "3.2.2",
     "@gen-epix/common-config": "workspace:^",
     "@gen-epix/eslint-config": "0.10.0",
     "@gen-epix/translation-util": "0.7.0",
@@ -133,6 +144,9 @@
     "vitest-browser-react": "2.3.0"
   },
   "peerDependencies": {
+    "@dnd-kit/core": "*",
+    "@dnd-kit/sortable": "*",
+    "@dnd-kit/utilities": "*",
     "@gen-epix/ui-core": "workspace:^",
     "@mui/icons-material": "*",
     "@mui/material": "*",
@@ -184,6 +198,14 @@
       "./components/NestedMenu": {
         "types": "./dist/components/NestedMenu/index.d.ts",
         "import": "./dist/components/NestedMenu/index.js"
+      },
+      "./components/Sidebar": {
+        "types": "./dist/components/Sidebar/index.d.ts",
+        "import": "./dist/components/Sidebar/index.js"
+      },
+      "./components/SortableList": {
+        "types": "./dist/components/SortableList/index.d.ts",
+        "import": "./dist/components/SortableList/index.js"
       },
       "./components/Spinner": {
         "types": "./dist/components/Spinner/index.d.ts",

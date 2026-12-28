@@ -1,9 +1,9 @@
 import { t } from 'i18next';
 import type { CommonDbFiltersInner } from '@gen-epix/api-commondb';
-import type { Filter } from '@gen-epix/ui-client-common/models/filter.models';
-import { FilterAbstract } from '@gen-epix/ui-client-common/classes/abstracts/FilterAbstract';
+import type { Filter } from '@gen-epix/ui-core-filters/models/filter.models';
+import { FilterAbstract } from '@gen-epix/ui-core-filters/classes/abstracts/FilterAbstract';
 
-export class TreeFilter extends FilterAbstract<string> implements Filter<string, string> {
+export class TreeFilter extends FilterAbstract<string, CommonDbFiltersInner> implements Filter<string, string, CommonDbFiltersInner> {
   public filterValue: string = null;
   public initialFilterValue: string = null;
   public showInSidebar = false;

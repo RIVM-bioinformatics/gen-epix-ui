@@ -1,0 +1,158 @@
+{
+  "name": "@gen-epix/ui-core-filters",
+  "version": "1.0.0",
+  "homepage": "https://github.com/RIVM-bioinformatics/gen-epix",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RIVM-bioinformatics/gen-epix-ui.git"
+  },
+  "license": "EUPL-1.2",
+  "author": "RIVM-bioinformatics <ids-bioinformatics@rivm.nl>",
+  "type": "module",
+  "scripts": {
+    "add-missing-translations": "translation-util ./",
+    "build": "vite build",
+    "build-publish": "pnpm build && pnpm publish --access=public",
+    "check-types": "tsc --noemit",
+    "lint": "eslint ./src --report-unused-disable-directives --max-warnings 0",
+    "lint-fix": "eslint ./src --report-unused-disable-directives --max-warnings 0 --fix",
+    "test": "vitest --coverage",
+    "test-missing-translations": "translation-util ./ --dry-run --fail-on-missing --fail-on-stale",
+    "test-run": "vitest run --passWithNoTests --coverage",
+    "update-exports": "node scripts/update-exports.js",
+    "validate": "pnpm run test-missing-translations && pnpm run check-types && pnpm run lint && pnpm run test-run"
+  },
+  "dependencies": {
+    "date-fns": "4.4.0",
+    "lodash": "4.18.1"
+  },
+  "peerDependencies": {
+    "@gen-epix/ui-core": "workspace:^",
+    "@gen-epix/ui-core-form": "workspace:^",
+    "@mui/material": "*",
+    "i18next": "*",
+    "react": "*",
+    "react-hook-form": "*"
+  },
+  "devDependencies": {
+    "@gen-epix/common-config": "workspace:^",
+    "@gen-epix/eslint-config": "0.10.0",
+    "@gen-epix/translation-util": "0.7.0",
+    "@gen-epix/ui-core": "workspace:^",
+    "@gen-epix/ui-core-components": "workspace:^",
+    "@gen-epix/ui-core-form": "workspace:^",
+    "@mui/material": "9.6.0",
+    "@mui/x-date-pickers": "9.19.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/lodash": "4.17.28",
+    "@types/react": "19.3.3",
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitest/browser-playwright": "5.1.2",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.17.0",
+    "i18next": "27.2.12",
+    "playwright": "1.66.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "7.93.0",
+    "react-i18next": "18.0.3",
+    "reflect-metadata": "0.2.2",
+    "typescript": "6.0.3",
+    "vite": "8.4.3",
+    "vite-plugin-dts": "5.1.2",
+    "vite-plugin-static-copy": "4.1.1",
+    "vitest": "5.1.2",
+    "vitest-browser-react": "2.3.0",
+    "yup": "1.7.1"
+  },
+  "exports": {
+    "./types": {
+      "types": "./src/@types/ui-core-filters.d.ts",
+      "import": "./src/@types/ui-core-filters.d.ts"
+    },
+    "./classes/abstracts/FilterAbstract": {
+      "types": "./src/classes/abstracts/FilterAbstract/index.ts",
+      "import": "./src/classes/abstracts/FilterAbstract/index.ts"
+    },
+    "./classes/filters": {
+      "types": "./src/classes/filters/index.ts",
+      "import": "./src/classes/filters/index.ts"
+    },
+    "./components/filters/BooleanFilterField": {
+      "types": "./src/components/filters/BooleanFilterField/index.ts",
+      "import": "./src/components/filters/BooleanFilterField/index.ts"
+    },
+    "./components/filters/DateFilterField": {
+      "types": "./src/components/filters/DateFilterField/index.ts",
+      "import": "./src/components/filters/DateFilterField/index.ts"
+    },
+    "./components/filters/GeoFilterField": {
+      "types": "./src/components/filters/GeoFilterField/index.ts",
+      "import": "./src/components/filters/GeoFilterField/index.ts"
+    },
+    "./components/filters/MultiSelectFilterField": {
+      "types": "./src/components/filters/MultiSelectFilterField/index.ts",
+      "import": "./src/components/filters/MultiSelectFilterField/index.ts"
+    },
+    "./components/filters/NumberRangeFilterField": {
+      "types": "./src/components/filters/NumberRangeFilterField/index.ts",
+      "import": "./src/components/filters/NumberRangeFilterField/index.ts"
+    },
+    "./components/filters/TextFilterField": {
+      "types": "./src/components/filters/TextFilterField/index.ts",
+      "import": "./src/components/filters/TextFilterField/index.ts"
+    },
+    "./models/filter.models": {
+      "types": "./src/models/filter.models.ts",
+      "import": "./src/models/filter.models.ts"
+    },
+    "./test/lib": {
+      "types": "./src/test/lib/index.ts",
+      "import": "./src/test/lib/index.ts"
+    }
+  },
+  "publishConfig": {
+    "exports": {
+      "./types": {
+        "types": "./dist/@types/ui-core-filters.d.ts",
+        "import": "./dist/@types/ui-core-filters.d.ts"
+      },
+      "./classes/abstracts/FilterAbstract": {
+        "types": "./dist/classes/abstracts/FilterAbstract/index.d.ts",
+        "import": "./dist/classes/abstracts/FilterAbstract/index.js"
+      },
+      "./classes/filters": {
+        "types": "./dist/classes/filters/index.d.ts",
+        "import": "./dist/classes/filters/index.js"
+      },
+      "./components/filters/BooleanFilterField": {
+        "types": "./dist/components/filters/BooleanFilterField/index.d.ts",
+        "import": "./dist/components/filters/BooleanFilterField/index.js"
+      },
+      "./components/filters/DateFilterField": {
+        "types": "./dist/components/filters/DateFilterField/index.d.ts",
+        "import": "./dist/components/filters/DateFilterField/index.js"
+      },
+      "./components/filters/GeoFilterField": {
+        "types": "./dist/components/filters/GeoFilterField/index.d.ts",
+        "import": "./dist/components/filters/GeoFilterField/index.js"
+      },
+      "./components/filters/MultiSelectFilterField": {
+        "types": "./dist/components/filters/MultiSelectFilterField/index.d.ts",
+        "import": "./dist/components/filters/MultiSelectFilterField/index.js"
+      },
+      "./components/filters/NumberRangeFilterField": {
+        "types": "./dist/components/filters/NumberRangeFilterField/index.d.ts",
+        "import": "./dist/components/filters/NumberRangeFilterField/index.js"
+      },
+      "./components/filters/TextFilterField": {
+        "types": "./dist/components/filters/TextFilterField/index.d.ts",
+        "import": "./dist/components/filters/TextFilterField/index.js"
+      },
+      "./models/filter.models": {
+        "types": "./dist/models/filter.models.d.ts",
+        "import": "./dist/models/filter.models.js"
+      }
+    }
+  }
+}

@@ -16,7 +16,7 @@ import type {
   GetTableCellRowComparatorProps,
   GetTableCellValueProps,
   TableColumnText,
-} from '@gen-epix/ui-client-common/models/table.models';
+} from '@gen-epix/ui-core-table/models/table.models';
 
 import { DataService } from '../../classes/services/DataService';
 import type { CaseTypeRowValue } from '../../models/case-db.models';

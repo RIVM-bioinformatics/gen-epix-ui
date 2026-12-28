@@ -14,18 +14,6 @@
       "types": "./src/@types/ui-client-common.d.ts",
       "import": "./src/@types/ui-client-common.d.ts"
     },
-    "./classes/TableEventBus": {
-      "types": "./src/classes/TableEventBus/index.ts",
-      "import": "./src/classes/TableEventBus/index.ts"
-    },
-    "./classes/abstracts/FilterAbstract": {
-      "types": "./src/classes/abstracts/FilterAbstract/index.ts",
-      "import": "./src/classes/abstracts/FilterAbstract/index.ts"
-    },
-    "./classes/filters": {
-      "types": "./src/classes/filters/index.ts",
-      "import": "./src/classes/filters/index.ts"
-    },
     "./classes/services/AuthenticationService": {
       "types": "./src/classes/services/AuthenticationService/index.ts",
       "import": "./src/classes/services/AuthenticationService/index.ts"
@@ -41,6 +29,10 @@
     "./classes/services/BreadcrumbService": {
       "types": "./src/classes/services/BreadcrumbService/index.ts",
       "import": "./src/classes/services/BreadcrumbService/index.ts"
+    },
+    "./classes/services/CommonDbFilterFactory": {
+      "types": "./src/classes/services/CommonDbFilterFactory/index.ts",
+      "import": "./src/classes/services/CommonDbFilterFactory/index.ts"
     },
     "./classes/services/EmotionCacheService": {
       "types": "./src/classes/services/EmotionCacheService/index.ts",
@@ -114,30 +106,6 @@
       "types": "./src/components/epi/EpiContactDetailsDialog/index.ts",
       "import": "./src/components/epi/EpiContactDetailsDialog/index.ts"
     },
-    "./components/filters/BooleanFilterField": {
-      "types": "./src/components/filters/BooleanFilterField/index.ts",
-      "import": "./src/components/filters/BooleanFilterField/index.ts"
-    },
-    "./components/filters/DateFilterField": {
-      "types": "./src/components/filters/DateFilterField/index.ts",
-      "import": "./src/components/filters/DateFilterField/index.ts"
-    },
-    "./components/filters/GeoFilterField": {
-      "types": "./src/components/filters/GeoFilterField/index.ts",
-      "import": "./src/components/filters/GeoFilterField/index.ts"
-    },
-    "./components/filters/MultiSelectFilterField": {
-      "types": "./src/components/filters/MultiSelectFilterField/index.ts",
-      "import": "./src/components/filters/MultiSelectFilterField/index.ts"
-    },
-    "./components/filters/NumberRangeFilterField": {
-      "types": "./src/components/filters/NumberRangeFilterField/index.ts",
-      "import": "./src/components/filters/NumberRangeFilterField/index.ts"
-    },
-    "./components/filters/TextFilterField": {
-      "types": "./src/components/filters/TextFilterField/index.ts",
-      "import": "./src/components/filters/TextFilterField/index.ts"
-    },
     "./components/ui/ApplicationBar": {
       "types": "./src/components/ui/ApplicationBar/index.ts",
       "import": "./src/components/ui/ApplicationBar/index.ts"
@@ -193,14 +161,6 @@
     "./components/ui/ResponseHandler": {
       "types": "./src/components/ui/ResponseHandler/index.ts",
       "import": "./src/components/ui/ResponseHandler/index.ts"
-    },
-    "./components/ui/Sidebar": {
-      "types": "./src/components/ui/Sidebar/index.ts",
-      "import": "./src/components/ui/Sidebar/index.ts"
-    },
-    "./components/ui/Table": {
-      "types": "./src/components/ui/Table/index.ts",
-      "import": "./src/components/ui/Table/index.ts"
     },
     "./components/ui/UserFeedbackDialog": {
       "types": "./src/components/ui/UserFeedbackDialog/index.ts",
@@ -282,10 +242,6 @@
       "types": "./src/hooks/useEditMutation/index.ts",
       "import": "./src/hooks/useEditMutation/index.ts"
     },
-    "./hooks/useInitializeTableStore": {
-      "types": "./src/hooks/useInitializeTableStore/index.ts",
-      "import": "./src/hooks/useInitializeTableStore/index.ts"
-    },
     "./hooks/useItemQuery": {
       "types": "./src/hooks/useItemQuery/index.ts",
       "import": "./src/hooks/useItemQuery/index.ts"
@@ -326,10 +282,6 @@
       "types": "./src/models/data.models.ts",
       "import": "./src/models/data.models.ts"
     },
-    "./models/filter.models": {
-      "types": "./src/models/filter.models.ts",
-      "import": "./src/models/filter.models.ts"
-    },
     "./models/notification.models": {
       "types": "./src/models/notification.models.ts",
       "import": "./src/models/notification.models.ts"
@@ -341,10 +293,6 @@
     "./models/react-router.models": {
       "types": "./src/models/react-router.models.ts",
       "import": "./src/models/react-router.models.ts"
-    },
-    "./models/table.models": {
-      "types": "./src/models/table.models.ts",
-      "import": "./src/models/table.models.ts"
     },
     "./pages/AcceptInvitationPage": {
       "types": "./src/pages/AcceptInvitationPage/index.ts",
@@ -426,10 +374,6 @@
       "types": "./src/stores/outagesStore/index.ts",
       "import": "./src/stores/outagesStore/index.ts"
     },
-    "./stores/tableStore": {
-      "types": "./src/stores/tableStore/index.ts",
-      "import": "./src/stores/tableStore/index.ts"
-    },
     "./theme/demoTheme": {
       "types": "./src/theme/demoTheme/index.ts",
       "import": "./src/theme/demoTheme/index.ts"
@@ -466,9 +410,9 @@
       "types": "./src/utils/StandardConfigUtil/index.ts",
       "import": "./src/utils/StandardConfigUtil/index.ts"
     },
-    "./utils/TableUtil": {
-      "types": "./src/utils/TableUtil/index.ts",
-      "import": "./src/utils/TableUtil/index.ts"
+    "./utils/TableConfigUtil": {
+      "types": "./src/utils/TableConfigUtil/index.ts",
+      "import": "./src/utils/TableConfigUtil/index.ts"
     },
     "./utils/TimeUtil": {
       "types": "./src/utils/TimeUtil/index.ts",
@@ -536,7 +480,9 @@
     "@gen-epix/translation-util": "0.7.0",
     "@gen-epix/ui-core": "workspace:^",
     "@gen-epix/ui-core-components": "workspace:^",
+    "@gen-epix/ui-core-filters": "workspace:^",
     "@gen-epix/ui-core-form": "workspace:^",
+    "@gen-epix/ui-core-table": "workspace:^",
     "@microsoft/api-extractor": "7.61.0",
     "@mswjs/interceptors": "0.45.15",
     "@mui/icons-material": "9.6.0",
@@ -586,7 +532,9 @@
     "@gen-epix/api-commondb": "workspace:^",
     "@gen-epix/ui-core": "workspace:^",
     "@gen-epix/ui-core-components": "workspace:^",
+    "@gen-epix/ui-core-filters": "workspace:^",
     "@gen-epix/ui-core-form": "workspace:^",
+    "@gen-epix/ui-core-table": "workspace:^",
     "@mui/icons-material": "*",
     "@mui/material": "*",
     "@mui/styled-engine": "*",
@@ -613,18 +561,6 @@
         "types": "./dist/@types/ui-client-common.d.ts",
         "import": "./dist/@types/ui-client-common.d.ts"
       },
-      "./classes/TableEventBus": {
-        "types": "./dist/classes/TableEventBus/index.d.ts",
-        "import": "./dist/classes/TableEventBus/index.js"
-      },
-      "./classes/abstracts/FilterAbstract": {
-        "types": "./dist/classes/abstracts/FilterAbstract/index.d.ts",
-        "import": "./dist/classes/abstracts/FilterAbstract/index.js"
-      },
-      "./classes/filters": {
-        "types": "./dist/classes/filters/index.d.ts",
-        "import": "./dist/classes/filters/index.js"
-      },
       "./classes/services/AuthenticationService": {
         "types": "./dist/classes/services/AuthenticationService/index.d.ts",
         "import": "./dist/classes/services/AuthenticationService/index.js"
@@ -640,6 +576,10 @@
       "./classes/services/BreadcrumbService": {
         "types": "./dist/classes/services/BreadcrumbService/index.d.ts",
         "import": "./dist/classes/services/BreadcrumbService/index.js"
+      },
+      "./classes/services/CommonDbFilterFactory": {
+        "types": "./dist/classes/services/CommonDbFilterFactory/index.d.ts",
+        "import": "./dist/classes/services/CommonDbFilterFactory/index.js"
       },
       "./classes/services/EmotionCacheService": {
         "types": "./dist/classes/services/EmotionCacheService/index.d.ts",
@@ -713,30 +653,6 @@
         "types": "./dist/components/epi/EpiContactDetailsDialog/index.d.ts",
         "import": "./dist/components/epi/EpiContactDetailsDialog/index.js"
       },
-      "./components/filters/BooleanFilterField": {
-        "types": "./dist/components/filters/BooleanFilterField/index.d.ts",
-        "import": "./dist/components/filters/BooleanFilterField/index.js"
-      },
-      "./components/filters/DateFilterField": {
-        "types": "./dist/components/filters/DateFilterField/index.d.ts",
-        "import": "./dist/components/filters/DateFilterField/index.js"
-      },
-      "./components/filters/GeoFilterField": {
-        "types": "./dist/components/filters/GeoFilterField/index.d.ts",
-        "import": "./dist/components/filters/GeoFilterField/index.js"
-      },
-      "./components/filters/MultiSelectFilterField": {
-        "types": "./dist/components/filters/MultiSelectFilterField/index.d.ts",
-        "import": "./dist/components/filters/MultiSelectFilterField/index.js"
-      },
-      "./components/filters/NumberRangeFilterField": {
-        "types": "./dist/components/filters/NumberRangeFilterField/index.d.ts",
-        "import": "./dist/components/filters/NumberRangeFilterField/index.js"
-      },
-      "./components/filters/TextFilterField": {
-        "types": "./dist/components/filters/TextFilterField/index.d.ts",
-        "import": "./dist/components/filters/TextFilterField/index.js"
-      },
       "./components/ui/ApplicationBar": {
         "types": "./dist/components/ui/ApplicationBar/index.d.ts",
         "import": "./dist/components/ui/ApplicationBar/index.js"
@@ -792,14 +708,6 @@
       "./components/ui/ResponseHandler": {
         "types": "./dist/components/ui/ResponseHandler/index.d.ts",
         "import": "./dist/components/ui/ResponseHandler/index.js"
-      },
-      "./components/ui/Sidebar": {
-        "types": "./dist/components/ui/Sidebar/index.d.ts",
-        "import": "./dist/components/ui/Sidebar/index.js"
-      },
-      "./components/ui/Table": {
-        "types": "./dist/components/ui/Table/index.d.ts",
-        "import": "./dist/components/ui/Table/index.js"
       },
       "./components/ui/UserFeedbackDialog": {
         "types": "./dist/components/ui/UserFeedbackDialog/index.d.ts",
@@ -881,10 +789,6 @@
         "types": "./dist/hooks/useEditMutation/index.d.ts",
         "import": "./dist/hooks/useEditMutation/index.js"
       },
-      "./hooks/useInitializeTableStore": {
-        "types": "./dist/hooks/useInitializeTableStore/index.d.ts",
-        "import": "./dist/hooks/useInitializeTableStore/index.js"
-      },
       "./hooks/useItemQuery": {
         "types": "./dist/hooks/useItemQuery/index.d.ts",
         "import": "./dist/hooks/useItemQuery/index.js"
@@ -925,10 +829,6 @@
         "types": "./dist/models/data.models.d.ts",
         "import": "./dist/models/data.models.js"
       },
-      "./models/filter.models": {
-        "types": "./dist/models/filter.models.d.ts",
-        "import": "./dist/models/filter.models.js"
-      },
       "./models/notification.models": {
         "types": "./dist/models/notification.models.d.ts",
         "import": "./dist/models/notification.models.js"
@@ -940,10 +840,6 @@
       "./models/react-router.models": {
         "types": "./dist/models/react-router.models.d.ts",
         "import": "./dist/models/react-router.models.js"
-      },
-      "./models/table.models": {
-        "types": "./dist/models/table.models.d.ts",
-        "import": "./dist/models/table.models.js"
       },
       "./pages/AcceptInvitationPage": {
         "types": "./dist/pages/AcceptInvitationPage/index.d.ts",
@@ -1025,10 +921,6 @@
         "types": "./dist/stores/outagesStore/index.d.ts",
         "import": "./dist/stores/outagesStore/index.js"
       },
-      "./stores/tableStore": {
-        "types": "./dist/stores/tableStore/index.d.ts",
-        "import": "./dist/stores/tableStore/index.js"
-      },
       "./theme/demoTheme": {
         "types": "./dist/theme/demoTheme/index.d.ts",
         "import": "./dist/theme/demoTheme/index.js"
@@ -1065,9 +957,9 @@
         "types": "./dist/utils/StandardConfigUtil/index.d.ts",
         "import": "./dist/utils/StandardConfigUtil/index.js"
       },
-      "./utils/TableUtil": {
-        "types": "./dist/utils/TableUtil/index.d.ts",
-        "import": "./dist/utils/TableUtil/index.js"
+      "./utils/TableConfigUtil": {
+        "types": "./dist/utils/TableConfigUtil/index.d.ts",
+        "import": "./dist/utils/TableConfigUtil/index.js"
       },
       "./utils/TimeUtil": {
         "types": "./dist/utils/TimeUtil/index.d.ts",
