@@ -28,6 +28,7 @@ import { DimsAdminPage } from '../pages/DimsAdminPage';
 import { DiseasesAdminPage } from '../pages/DiseasesAdminPage';
 import { EtiologicalAgentsAdminPage } from '../pages/EtiologicalAgentsAdminPage';
 import { EtiologiesAdminPage } from '../pages/EtiologiesAdminPage';
+import { GeneticDistanceProtocolsAdminPage } from '../pages/GeneticDistanceProtocolsAdminPage';
 import { OrganizationAccessCasePoliciesAdminPage } from '../pages/OrganizationAccessCasePoliciesAdminPage';
 import { OrganizationShareCasePoliciesAdminPage } from '../pages/OrganizationShareCasePoliciesAdminPage';
 import { RefColsAdminPage } from '../pages/RefColsAdminPage';
@@ -569,6 +570,20 @@ export const createAdminRoutes = (): MyNonIndexRouteObject<RoutePermission>[] =>
       title: t`Region Relations`,
     },
     path: '/management/region-relations',
+  },
+  {
+    Component: GeneticDistanceProtocolsAdminPage,
+    errorElement: <RouterErrorPage />,
+    handle: {
+      category: ADMIN_PAGE_CATEGORY.REFERENCE_DATA,
+      requiredPermissions: [
+        { command_name: CaseDbCommandName.GeneticDistanceProtocolCrudCommand, permission_type: CaseDbPermissionType.READ },
+      ],
+      requiresUserProfile: true,
+      subTitle: t`Manage genetic distance protocols`,
+      title: t`Genetic distance protocols`,
+    },
+    path: '/management/genetic-distance-protocols',
   },
 
   // HELPERS

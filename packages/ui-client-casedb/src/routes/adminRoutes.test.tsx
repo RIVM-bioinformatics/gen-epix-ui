@@ -34,6 +34,7 @@ import { DimsAdminPage } from '../pages/DimsAdminPage';
 import { DiseasesAdminPage } from '../pages/DiseasesAdminPage';
 import { EtiologicalAgentsAdminPage } from '../pages/EtiologicalAgentsAdminPage';
 import { EtiologiesAdminPage } from '../pages/EtiologiesAdminPage';
+import { GeneticDistanceProtocolsAdminPage } from '../pages/GeneticDistanceProtocolsAdminPage';
 import { OrganizationAccessCasePoliciesAdminPage } from '../pages/OrganizationAccessCasePoliciesAdminPage';
 import { OrganizationShareCasePoliciesAdminPage } from '../pages/OrganizationShareCasePoliciesAdminPage';
 import { RefColsAdminPage } from '../pages/RefColsAdminPage';
@@ -106,6 +107,7 @@ describe('createAdminRoutes', () => {
       '/management/case-type-set-categories',
       '/management/region-sets',
       '/management/region-relations',
+      '/management/genetic-distance-protocols',
       '/management/reference-columns',
       '/management/dimensions',
       '/management/columns',
@@ -170,6 +172,7 @@ describe('createAdminRoutes', () => {
     ['/management/case-type-set-categories', CaseTypeSetCategoriesAdminPage],
     ['/management/concept-relations', ConceptRelationsAdminPage],
     ['/management/region-relations', RegionRelationsAdminPage],
+    ['/management/genetic-distance-protocols', GeneticDistanceProtocolsAdminPage],
   ])('maps %s to its page in the reference data category', (path, expectedComponent) => {
     const route = findRoute(createAdminRoutes(), path);
 
