@@ -301,7 +301,7 @@ export const createUiLibraryViteConfig = (options: UiLibraryViteConfigOptions) =
           },
         },
         {
-          plugins: [react()],
+          ...(!useReactPlugin && { plugins: [react()] }),
           test: {
             browser: {
               enabled: true,
