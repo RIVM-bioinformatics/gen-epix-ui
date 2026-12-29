@@ -1,5 +1,28 @@
 # Changelog
 
+## [5.0.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-casedb-v4.15.0...ui-client-casedb-v5.0.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* TypeScript consumers may need to handle null or undefined values in callbacks, subscriptions, filters, and tree lookups, and provide required option values.
+
+### Features
+
+* add management card for Genetic Distance Protocols ([08a4c58](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/08a4c58cc809cd961bfbee9ac3ab4e9bc61a49cc))
+* add management card for Genetic Distance Protocols with CRUD functionality ([64f2663](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/64f2663ee1db5a38832ff22e86bdb0479f92b08b))
+* create smarter and consistent tickmark scales for the y-axis in the epi curve and histogram ([abc3316](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/abc331604bd230857e601a033e5e2616be13aeb8))
+* expose strict nullability in public UI APIs ([132c9e7](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/132c9e79824c835b64f0d44960b0a0a9987ae8b1))
+* tree cut off ([#232](https://github.com/RIVM-bioinformatics/gen-epix-ui/issues/232)) ([ff65f1b](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/ff65f1bc9e555ebdccc47c17ccee15c9d19c58e1))
+
+
+### Bug Fixes
+
+* correctly structured the query constants after pr review ([e240e47](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/e240e475ebafef2eb33b169bb7557ac7f4313fad))
+* exclude singletons from clusters when applying tree cut-off ([82abc39](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/82abc3941469ecbc5e969d4cc387ccc52088ca30))
+* small ui fixes ([8ccf73d](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/8ccf73d32fba2785a84cd34c9b62d1462e092d45))
+* tree configurations from backend should not be persisted in the frontend ([2ba5082](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/2ba50821fac0ea17d5202bca3f5fdd69a357011d))
+
 ## [4.15.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-client-casedb-v4.14.1...ui-client-casedb-v4.15.0) (2026-12-14)
 
 
