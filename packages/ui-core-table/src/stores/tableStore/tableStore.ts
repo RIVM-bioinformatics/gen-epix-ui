@@ -19,9 +19,11 @@ import {
 } from '@gen-epix/ui-core-filters/classes/abstracts/FilterAbstract';
 import type {
   FilterDimension,
+  FilterFactory,
   Filters,
   FilterValues,
 } from '@gen-epix/ui-core-filters/models/filter.models';
+import { DefaultFilterFactory } from '@gen-epix/ui-core-filters/classes/filters';
 
 import type { TableEvent } from '../../classes/TableEventBus';
 import { TableEventBus } from '../../classes/TableEventBus';
@@ -34,8 +36,36 @@ import type {
 import { TableUtil } from '../../utils/TableUtil';
 
 
+/** Application-level configuration for a table, injected at store creation so
+ * the table package does not depend on any client config or page event bus.
+ * Defaults match the Gen-EpiX standard configuration. */
+export type TableConfig = {
+  readonly condensedWidthPx: number;
+  readonly defaultOverscanMain: number;
+  readonly defaultOverscanReverse: number;
+  readonly filterFactory: FilterFactory;
+  readonly mainContentId: string;
+  readonly onPageEvent: (event: TablePageEvent) => void;
+  readonly sidebarMenuWidth: number;
+};
+
+export type TablePageEvent = {
+  readonly label: string;
+  readonly type: 'table-row-index' | 'table-row';
+};
+
+export const DEFAULT_TABLE_CONFIG: TableConfig = {
+  condensedWidthPx: 150,
+  defaultOverscanMain: 30,
+  defaultOverscanReverse: 30,
+  filterFactory: new DefaultFilterFactory(),
+  mainContentId: 'main-content',
+  onPageEvent: () => undefined,
+  sidebarMenuWidth: 4,
+};
+
 export interface CreateTableStoreInitialStateKwArgs<TData, TDataContext = null> {
-  condensedWidthPx?: number;
+  config?: Partial<TableConfig>;
   defaultSortByField?: string;
   defaultSortDirection?: TableSortDirection;
   idSelectorCallback: (row: TData) => string;
@@ -91,7 +121,7 @@ export interface TableStoreState<TData, TDataContext = null> {
   columns: TableColumn<TData, TDataContext>[];
   columnVisualSettingsCondensed: TableColumnVisualSettings[];
   columnVisualSettingsUncondensed: TableColumnVisualSettings[];
-  condensedWidthPx: number;
+  config: TableConfig;
   dataContext: TDataContext;
   dataError: Error;
   defaultSortByField: string;
@@ -125,7 +155,7 @@ type Get<TData, TDataContext = null> = () => TableStore<TData, TDataContext>;
 type Set<TData, TDataContext = null> = (partial: ((state: TableStore<TData, TDataContext>) => Partial<TableStore<TData, TDataContext>> | TableStore<TData, TDataContext>) | Partial<TableStore<TData, TDataContext>> | TableStore<TData, TDataContext>, replace?: false) => void;
 
 export const createTableStoreInitialState = <TData, TDataContext = null>(kwArgs: CreateTableStoreInitialStateKwArgs<TData, TDataContext>): TableStoreState<TData, TDataContext> => {
-  const { condensedWidthPx, defaultSortByField, defaultSortDirection, idSelectorCallback, isRowEnabledCallback, navigatorFunction, showMissingValuesFilter } = kwArgs;
+  const { config, defaultSortByField, defaultSortDirection, idSelectorCallback, isRowEnabledCallback, navigatorFunction, showMissingValuesFilter } = kwArgs;
   const url = new URL(document.location.href);
   const searchParams = url.searchParams;
 
@@ -149,7 +179,7 @@ export const createTableStoreInitialState = <TData, TDataContext = null>(kwArgs:
     columns: [],
     columnVisualSettingsCondensed: null,
     columnVisualSettingsUncondensed: [],
-    condensedWidthPx: condensedWidthPx ?? 150,
+    config: { ...DEFAULT_TABLE_CONFIG, ...config },
     dataContext: null,
     dataError: null,
     defaultSortByField,
@@ -191,14 +221,14 @@ export const updateSearchParams = (key: string, value: string, givenSearchParams
   return searchParams;
 };
 
-type ColumnVisualSettingsState<TData, TDataContext> = { condensedWidthPx?: number } & Pick<TableStore<TData, TDataContext>, 'columns' | 'columnVisualSettingsCondensed' | 'columnVisualSettingsUncondensed' | 'isCondensed'>;
+type ColumnVisualSettingsState<TData, TDataContext> = Pick<TableStore<TData, TDataContext>, 'columns' | 'columnVisualSettingsCondensed' | 'columnVisualSettingsUncondensed' | 'config' | 'isCondensed'>;
 
 // Stored settings can be restored before or after the live columns are set, so this is applied on hydration, on setColumns and on initialize
-const reconcileColumnVisualSettingsState = <TData, TDataContext>({ columns, columnVisualSettingsCondensed, columnVisualSettingsUncondensed, condensedWidthPx, isCondensed }: ColumnVisualSettingsState<TData, TDataContext>): Pick<TableStore<TData, TDataContext>, 'columnVisualSettingsCondensed' | 'columnVisualSettingsUncondensed'> => {
+const reconcileColumnVisualSettingsState = <TData, TDataContext>({ columns, columnVisualSettingsCondensed, columnVisualSettingsUncondensed, config, isCondensed }: ColumnVisualSettingsState<TData, TDataContext>): Pick<TableStore<TData, TDataContext>, 'columnVisualSettingsCondensed' | 'columnVisualSettingsUncondensed'> => {
   const reconciledColumnVisualSettingsUncondensed = TableUtil.reconcileColumnVisualSettings(columns, columnVisualSettingsUncondensed);
   let reconciledColumnVisualSettingsCondensed = columnVisualSettingsCondensed ? TableUtil.reconcileColumnVisualSettings(columns, columnVisualSettingsCondensed) : null;
   if (isCondensed && !reconciledColumnVisualSettingsCondensed && columns?.length) {
-    reconciledColumnVisualSettingsCondensed = TableUtil.createCondensedVisualColumnSettingsFromColumnSettings(columns, reconciledColumnVisualSettingsUncondensed, condensedWidthPx);
+    reconciledColumnVisualSettingsCondensed = TableUtil.createCondensedVisualColumnSettingsFromColumnSettings(columns, reconciledColumnVisualSettingsUncondensed, config.condensedWidthPx);
   }
   return {
     columnVisualSettingsCondensed: reconciledColumnVisualSettingsCondensed,
@@ -376,7 +406,7 @@ export const createTableStoreActions = <TData, TDataContext = null>(kwArgs: {
     resetColumns: () => {
       const { columns, isCondensed, setColumnVisualSettingsCondensed, setColumnVisualSettingsUncondensed } = get();
       setColumnVisualSettingsUncondensed(TableUtil.createInitialVisualColumnSettings(columns));
-      setColumnVisualSettingsCondensed(isCondensed ? TableUtil.createCondensedVisualColumnSettingsFromColumnSettings(columns, get().columnVisualSettingsUncondensed, get().condensedWidthPx) : null);
+      setColumnVisualSettingsCondensed(isCondensed ? TableUtil.createCondensedVisualColumnSettingsFromColumnSettings(columns, get().columnVisualSettingsUncondensed, get().config.condensedWidthPx) : null);
     },
     resetFilters: async () => {
       const { filters, setFilterValues, showMissingValuesFilter } = get();
@@ -404,8 +434,8 @@ export const createTableStoreActions = <TData, TDataContext = null>(kwArgs: {
       set({ columnDimensions });
     },
     setColumns: (columns: TableColumn<TData, TDataContext>[]) => {
-      const { columnVisualSettingsCondensed, columnVisualSettingsUncondensed, isCondensed } = get();
-      set({ columns, ...reconcileColumnVisualSettingsState({ columns, columnVisualSettingsCondensed, columnVisualSettingsUncondensed, isCondensed }) });
+      const { columnVisualSettingsCondensed, columnVisualSettingsUncondensed, config, isCondensed } = get();
+      set({ columns, ...reconcileColumnVisualSettingsState({ columns, columnVisualSettingsCondensed, columnVisualSettingsUncondensed, config, isCondensed }) });
     },
     setColumnVisualSettingsCondensed: (columnVisualSettingsCondensed: TableColumnVisualSettings[]) => {
       set({ columnVisualSettingsCondensed: columnVisualSettingsCondensed && TableUtil.removeDuplicateColumnVisualSettings(columnVisualSettingsCondensed) });
@@ -568,7 +598,7 @@ export const createTableStoreActions = <TData, TDataContext = null>(kwArgs: {
       set((state) => {
         return {
           ...state,
-          columnVisualSettingsCondensed: isCondensed ? state.columnVisualSettingsCondensed ?? TableUtil.createCondensedVisualColumnSettingsFromColumnSettings(columns, state.columnVisualSettingsUncondensed, state.condensedWidthPx) : state.columnVisualSettingsCondensed,
+          columnVisualSettingsCondensed: isCondensed ? state.columnVisualSettingsCondensed ?? TableUtil.createCondensedVisualColumnSettingsFromColumnSettings(columns, state.columnVisualSettingsUncondensed, state.config.condensedWidthPx) : state.columnVisualSettingsCondensed,
           isCondensed,
         };
       });

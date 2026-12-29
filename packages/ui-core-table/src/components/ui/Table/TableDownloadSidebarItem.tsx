@@ -3,7 +3,7 @@ import DownloadIcon from '@mui/icons-material/Download';
 import { SidebarItem } from '@gen-epix/ui-core-components/components/Sidebar';
 import type { SidebarItemSharedProps } from '@gen-epix/ui-core-components/components/Sidebar';
 
-import { useTableConfigContext } from '../../../context/tableConfig';
+import { useTableConfig } from '../../../stores/tableStore';
 
 import { TableDownloadSidebarItemContent } from './TableDownloadSidebarItemContent';
 import type { TableDownloadSidebarItemContentProps } from './TableDownloadSidebarItemContent';
@@ -18,7 +18,7 @@ export { TableDownloadSidebarItemContent };
 
 export const TableDownloadSidebarItem = ({ downloadAsFileName, onClose, open }: TableDownloadSidebarItemProps) => {
   const { t } = useTranslation();
-  const { mainContentId } = useTableConfigContext();
+  const { mainContentId } = useTableConfig();
 
   return (
     <SidebarItem

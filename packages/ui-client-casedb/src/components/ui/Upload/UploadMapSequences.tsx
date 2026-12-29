@@ -31,6 +31,8 @@ import {
 } from '@gen-epix/ui-core-table/stores/tableStore';
 import { Table } from '@gen-epix/ui-core-table/components/ui/Table';
 import { TableUtil } from '@gen-epix/ui-core-table/utils/TableUtil';
+import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
+import { TableConfigUtil } from '@gen-epix/ui-client-common/utils/TableConfigUtil';
 import { useInitializeTableStore } from '@gen-epix/ui-core-table/hooks/useInitializeTableStore';
 
 import { CaseUtil } from '../../../utils/CaseUtil';
@@ -97,9 +99,11 @@ export const UploadMapSequences = () => {
     updateAlert();
   }, [updateAlert]);
 
+  const config = useConfig();
   const tableStore = useMemo(() => createTableStore<CaseDbCaseUploadResult>({
+    config: TableConfigUtil.createTableConfig(config),
     idSelectorCallback: (row) => row.id,
-  }), []);
+  }), [config]);
 
   const caseHasColumnContent = useCallback((rows: CaseDbCaseUploadResult[], col: CaseDbCol): boolean => {
     return rows.some((row) => {

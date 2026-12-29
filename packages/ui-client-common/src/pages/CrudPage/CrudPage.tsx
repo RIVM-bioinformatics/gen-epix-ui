@@ -65,6 +65,7 @@ import { LoadableUtil } from '../../utils/LoadableUtil';
 import { QueryClientService } from '../../classes/services/QueryClientService';
 import type { COMMON_QUERY_KEY } from '../../constants/query.constants';
 import { useConfig } from '../../hooks/useConfig';
+import { TableConfigUtil } from '../../utils/TableConfigUtil';
 
 import type { CrudPageEditDialogRefMethods } from './CrudPageEditDialog';
 import { CrudPageEditDialog } from './CrudPageEditDialog';
@@ -205,13 +206,14 @@ export const CrudPage = <
   const authorizationService = useMemo(() => container.resolve(AuthorizationService), []);
   const resourceQueryKey = useMemo(() => [resourceQueryKeyBase], [resourceQueryKeyBase]);
   const tableStore = useMemo(() => createTableStore<TTableData, null>({
+    config: TableConfigUtil.createTableConfig(config),
     defaultSortByField: defaultSortByField as string,
     defaultSortDirection,
     idSelectorCallback: (item) => item.id,
     navigatorFunction: container.resolve(RouterService).router.navigate,
     storageNamePostFix: tableStoreStorageNamePostFix ? `CRUDPage-${resourceQueryKeyBase}-${tableStoreStorageNamePostFix}` : `CRUDPage-${resourceQueryKeyBase}`,
     storageVersion: tableStoreStorageVersion ?? 2,
-  }), [defaultSortByField, defaultSortDirection, resourceQueryKeyBase, tableStoreStorageNamePostFix, tableStoreStorageVersion]);
+  }), [config, defaultSortByField, defaultSortDirection, resourceQueryKeyBase, tableStoreStorageNamePostFix, tableStoreStorageVersion]);
 
   const isLoadablesLoading = useMemo(() => {
     if (Array.isArray(loadables)) {

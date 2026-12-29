@@ -6,7 +6,7 @@ import type {
   TableColumnReadableIndex,
   TableRowParams,
 } from '../../../models/table.models';
-import { useTableConfigContext } from '../../../context/tableConfig';
+import { useTableConfig } from '../../../stores/tableStore';
 
 export type TableReadableIndexCellProps<TRowData, TDataContext> = {
   readonly cell: TableRowParams<TRowData, TDataContext>;
@@ -21,7 +21,7 @@ export const TableReadableIndexCell = <TRowData, TDataContext>({
   onReadableIndexClick,
   tableColumn,
 }: TableReadableIndexCellProps<TRowData, TDataContext>) => {
-  const tableConfig = useTableConfigContext();
+  const tableConfig = useTableConfig();
   const onClick = useCallback((event: ReactMouseEvent) => {
     /* v8 ignore next -- onClick is only attached to the button rendered when onReadableIndexClick is set */
     if (onReadableIndexClick) {

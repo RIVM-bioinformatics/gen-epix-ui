@@ -96,10 +96,6 @@
       "types": "./src/components/ui/Table/index.ts",
       "import": "./src/components/ui/Table/index.ts"
     },
-    "./context/tableConfig": {
-      "types": "./src/context/tableConfig/index.ts",
-      "import": "./src/context/tableConfig/index.ts"
-    },
     "./hooks/useInitializeTableStore": {
       "types": "./src/hooks/useInitializeTableStore/index.ts",
       "import": "./src/hooks/useInitializeTableStore/index.ts"
@@ -134,10 +130,6 @@
       "./components/ui/Table": {
         "types": "./dist/components/ui/Table/index.d.ts",
         "import": "./dist/components/ui/Table/index.js"
-      },
-      "./context/tableConfig": {
-        "types": "./dist/context/tableConfig/index.d.ts",
-        "import": "./dist/context/tableConfig/index.js"
       },
       "./hooks/useInitializeTableStore": {
         "types": "./dist/hooks/useInitializeTableStore/index.d.ts",

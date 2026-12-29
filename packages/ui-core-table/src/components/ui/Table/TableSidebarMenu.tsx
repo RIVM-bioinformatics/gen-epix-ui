@@ -10,8 +10,10 @@ import {
   SidebarMenuItem,
 } from '@gen-epix/ui-core-components/components/Sidebar';
 
-import { useTableConfigContext } from '../../../context/tableConfig';
-import { useTableStoreContext } from '../../../stores/tableStore';
+import {
+  useTableConfig,
+  useTableStoreContext,
+} from '../../../stores/tableStore';
 
 import {
   TableDownloadSidebarItem,
@@ -30,7 +32,7 @@ export type TableSidebarMenuProps = {
 
 export const TableSidebarMenu = <TRowData, TDataContext = null>({ downloadAsFileName, extraSidebarMenuItems }: TableSidebarMenuProps) => {
   const tableStore = useTableStoreContext<TRowData, TDataContext>();
-  const { sidebarMenuWidth } = useTableConfigContext();
+  const { sidebarMenuWidth } = useTableConfig();
 
   const activeFiltersCount = useStore(tableStore, (state) => state.filters.filter(filter => filter.isFilterActive()).length);
 

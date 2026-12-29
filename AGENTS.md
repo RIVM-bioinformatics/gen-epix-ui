@@ -11,7 +11,7 @@ Gen-EpiX UI is a pnpm/Lerna monorepo for the frontend libraries and demo clients
 of the Gen-EpiX genomic epidemiology platform.
 
 - `packages/ui-client-common`: core React component library shared by all Gen-EpiX frontends.
-- `packages/ui-core-table`: reusable data table components, store and utilities; application config and page events are injected through `TableConfigContextProvider`. Must not depend on `ui-client-common` or any `api-*` package.
+- `packages/ui-core-table`: reusable data table components, store and utilities; application config and page events are injected as `config` at table store creation (`createTableStore`). Must not depend on `ui-client-common` or any `api-*` package.
 - `packages/ui-core-filters`: reusable filter classes, models and filter field components; backend filter shapes are injected through a `FilterFactory` (see `CommonDbFilterFactory` in ui-client-common). Must not depend on `ui-client-common` or any `api-*` package.
 - `packages/ui-client-casedb`: Case DB UI built on top of `@gen-epix/ui-client-common`.
 - `packages/ui-client-omopdb`: OMOP DB UI built on top of `@gen-epix/ui-client-common`.

@@ -17,6 +17,7 @@ import type {
 import { CaseDbCaseApi } from '@gen-epix/api-casedb';
 import type { CommonDbFiltersInner } from '@gen-epix/api-commondb';
 import { AxiosUtil } from '@gen-epix/ui-client-common/utils/AxiosUtil';
+import { TableConfigUtil } from '@gen-epix/ui-client-common/utils/TableConfigUtil';
 import {
   createTableStoreActions,
   createTableStoreInitialState,
@@ -61,7 +62,7 @@ import { StratificationUtil } from '../../utils/StratificationUtil';
 import { TreeWidgetUtil } from '../../utils/TreeWidgetUtil';
 import { DASHBOARD_COMPONENT_NAME } from '../../constants/dashboard.constants';
 
-export interface CreateDashboardStoreInitialStateKwArgs extends CreateTableStoreInitialStateKwArgs<CaseDbCase, CaseDbCompleteCaseType> {
+export interface CreateDashboardStoreInitialStateKwArgs extends Omit<CreateTableStoreInitialStateKwArgs<CaseDbCase, CaseDbCompleteCaseType>, 'config'> {
   caseSetId: string;
   completeCaseType: CaseDbCompleteCaseType;
   config: CaseDbConfig;
@@ -71,7 +72,7 @@ export type CreateDashboardStoreKwArgs = {
   caseSetId: string;
   completeCaseType: CaseDbCompleteCaseType;
   config: CaseDbConfig;
-} & CreateTableStoreKwArgs<CaseDbCase, CaseDbCompleteCaseType>;
+} & Omit<CreateTableStoreKwArgs<CaseDbCase, CaseDbCompleteCaseType>, 'config'>;
 
 export type DashboardStore = DashboardStoreActions & DashboardStoreState;
 interface DashboardStoreActions extends TableStoreActions<CaseDbCase, CaseDbCompleteCaseType> {
@@ -130,7 +131,7 @@ const createDashboardStoreInitialState = (kwArgs: CreateDashboardStoreInitialSta
   const { caseSetId, completeCaseType, config, ...createTableStoreInitialStateKwArgs } = kwArgs;
 
   return {
-    ...createTableStoreInitialState<CaseDbCase, CaseDbCompleteCaseType>(createTableStoreInitialStateKwArgs),
+    ...createTableStoreInitialState<CaseDbCase, CaseDbCompleteCaseType>({ ...createTableStoreInitialStateKwArgs, config: TableConfigUtil.createTableConfig(config) }),
     caseSetId,
     completeCaseType,
     dataContext: completeCaseType,

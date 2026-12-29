@@ -3,7 +3,6 @@ import type { StoreApi } from 'zustand';
 import { useEffect } from 'react';
 import { DEFAULT_FILTER_GROUP } from '@gen-epix/ui-core-filters/classes/abstracts/FilterAbstract';
 
-import { useTableConfigContext } from '../../context/tableConfig';
 import type { TableColumn } from '../../models/table.models';
 import type { TableStore } from '../../stores/tableStore';
 import { TableUtil } from '../../utils/TableUtil';
@@ -22,7 +21,7 @@ export const useInitializeTableStore = <TData, TDataContext = null>({ columns, c
   const setBaseData = useStore(store, (state) => state.setBaseData);
   const setFilters = useStore(store, (state) => state.setFilters);
   const initialize = useStore(store, (state) => state.initialize);
-  const { filterFactory } = useTableConfigContext();
+  const filterFactory = useStore(store, (state) => state.config.filterFactory);
 
   useEffect(() => {
     if (!columns || !rows) {

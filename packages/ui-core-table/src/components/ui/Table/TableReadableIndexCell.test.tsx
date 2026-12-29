@@ -15,6 +15,11 @@ import {
   TABLE_COLUMN_FROZEN,
 } from '../../../models/table.models';
 import { renderComponent } from '../../../test/lib';
+import type { TableConfig } from '../../../stores/tableStore';
+import {
+  createTableStore,
+  TableStoreContextProvider,
+} from '../../../stores/tableStore';
 
 import type { TableReadableIndexCellProps } from './TableReadableIndexCell';
 import { TableReadableIndexCell } from './TableReadableIndexCell';
@@ -48,6 +53,15 @@ const createTableColumn = (): TableColumnReadableIndex<TestRow> => ({
   type: 'readableIndex',
 });
 
+const renderCell = async (props: TableReadableIndexCellProps<TestRow, null>, config?: Partial<TableConfig>) => {
+  const store = createTableStore<TestRow>({ config, idSelectorCallback: (row) => row.id });
+  return renderComponent(
+    <TableStoreContextProvider store={store}>
+      <TableReadableIndexCell<TestRow, null> {...props} />
+    </TableStoreContextProvider>,
+  );
+};
+
 // Returns the element directly below the document body, which is the React root that receives click events.
 const getReactRootElement = (element: Element) => {
   let rootElement = element;
@@ -64,23 +78,19 @@ describe('TableReadableIndexCell', () => {
       cell: createCell(1),
       tableColumn: createTableColumn(),
     } as TableReadableIndexCellProps<TestRow, null>;
-    const screen = await renderComponent(
-      <TableReadableIndexCell<TestRow, null> {...plainTextProps} />,
-    );
+    const screen = await renderCell(plainTextProps);
 
     await expect.element(screen.getByText('2', { exact: true })).toBeInTheDocument();
     expect(page.getByRole('button').query()).toBeNull();
   });
 
   it('should render a button labelled with the column aria label and showing the one-based row index', async () => {
-    const screen = await renderComponent(
-      <TableReadableIndexCell<TestRow, null>
-        cell={createCell(4)}
-        getRowName={getRowName}
-        onReadableIndexClick={vi.fn()}
-        tableColumn={createTableColumn()}
-      />,
-    );
+    const screen = await renderCell({
+      cell: createCell(4),
+      getRowName,
+      onReadableIndexClick: vi.fn(),
+      tableColumn: createTableColumn(),
+    });
 
     const button = screen.getByRole('button', { exact: true, name: 'Open Name 1' });
     await expect.element(button).toBeVisible();
@@ -89,14 +99,12 @@ describe('TableReadableIndexCell', () => {
 
   it('should call onReadableIndexClick with the row when the button is clicked', async () => {
     const onReadableIndexClick = vi.fn();
-    const screen = await renderComponent(
-      <TableReadableIndexCell<TestRow, null>
-        cell={createCell(1)}
-        getRowName={getRowName}
-        onReadableIndexClick={onReadableIndexClick}
-        tableColumn={createTableColumn()}
-      />,
-    );
+    const screen = await renderCell({
+      cell: createCell(1),
+      getRowName,
+      onReadableIndexClick,
+      tableColumn: createTableColumn(),
+    });
 
     await screen.getByRole('button', { exact: true, name: 'Open Name 1' }).click();
 
@@ -107,14 +115,12 @@ describe('TableReadableIndexCell', () => {
   it('should prevent the default action and stop propagation of the click', async () => {
     const onDocumentBodyClick = vi.fn();
     const onReadableIndexClick = vi.fn();
-    const screen = await renderComponent(
-      <TableReadableIndexCell<TestRow, null>
-        cell={createCell(1)}
-        getRowName={getRowName}
-        onReadableIndexClick={onReadableIndexClick}
-        tableColumn={createTableColumn()}
-      />,
-    );
+    const screen = await renderCell({
+      cell: createCell(1),
+      getRowName,
+      onReadableIndexClick,
+      tableColumn: createTableColumn(),
+    });
 
     const button = screen.getByRole('button', { exact: true, name: 'Open Name 1' });
     const reactRootElement = getReactRootElement(button.element());
@@ -136,13 +142,11 @@ describe('TableReadableIndexCell', () => {
 
   it('should report an error when a click callback is provided without getRowName', async () => {
     const onReadableIndexClick = vi.fn();
-    const screen = await renderComponent(
-      <TableReadableIndexCell<TestRow, null>
-        cell={createCell(1)}
-        onReadableIndexClick={onReadableIndexClick}
-        tableColumn={createTableColumn()}
-      />,
-    );
+    const screen = await renderCell({
+      cell: createCell(1),
+      onReadableIndexClick,
+      tableColumn: createTableColumn(),
+    });
 
     // The handler throws inside a React event listener, so the error surfaces as an uncaught window error.
     const errorEvents: ErrorEvent[] = [];
@@ -162,15 +166,12 @@ describe('TableReadableIndexCell', () => {
 
   it('should emit a table row index page click event through the table config', async () => {
     const onClickEvent = vi.fn();
-    const screen = await renderComponent(
-      <TableReadableIndexCell<TestRow, null>
-        cell={createCell(1)}
-        getRowName={getRowName}
-        onReadableIndexClick={vi.fn()}
-        tableColumn={createTableColumn()}
-      />,
-      { tableConfig: { onPageEvent: onClickEvent } },
-    );
+    const screen = await renderCell({
+      cell: createCell(1),
+      getRowName,
+      onReadableIndexClick: vi.fn(),
+      tableColumn: createTableColumn(),
+    }, { onPageEvent: onClickEvent });
 
     await screen.getByRole('button', { exact: true, name: 'Open Name 1' }).click();
 
@@ -181,15 +182,12 @@ describe('TableReadableIndexCell', () => {
   it('should not emit a page click event without a configured handler', async () => {
     const onClickEvent = vi.fn();
     const onReadableIndexClick = vi.fn();
-    const screen = await renderComponent(
-      <TableReadableIndexCell<TestRow, null>
-        cell={createCell(1)}
-        getRowName={getRowName}
-        onReadableIndexClick={onReadableIndexClick}
-        tableColumn={createTableColumn()}
-      />,
-      {},
-    );
+    const screen = await renderCell({
+      cell: createCell(1),
+      getRowName,
+      onReadableIndexClick,
+      tableColumn: createTableColumn(),
+    });
 
     await screen.getByRole('button', { exact: true, name: 'Open Name 1' }).click();
 

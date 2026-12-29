@@ -47,6 +47,7 @@ import { TableUtil } from '@gen-epix/ui-core-table/utils/TableUtil';
 import { useInitializeTableStore } from '@gen-epix/ui-core-table/hooks/useInitializeTableStore';
 import { useQueryMemo } from '@gen-epix/ui-client-common/hooks/useQueryMemo';
 import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
+import { TableConfigUtil } from '@gen-epix/ui-client-common/utils/TableConfigUtil';
 import { DataUtil } from '@gen-epix/ui-core/utils/DataUtil';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
@@ -281,6 +282,7 @@ export const CasesPage = () => {
   }, [caseTypeSetCategoriesQuery.data, caseTypeSetCategoryOptions, error, isLoading, onDownloadExcelTemplateButtonClick, onShowCaseTypeInformationClick, onShowItemClick, t]);
 
   const tableStore = useMemo(() => createTableStore<Row>({
+    config: TableConfigUtil.createTableConfig(config),
     defaultSortByField: 'name',
     defaultSortDirection: 'asc',
     idSelectorCallback: (row) => row.id,
@@ -288,7 +290,7 @@ export const CasesPage = () => {
     navigatorFunction: container.resolve(RouterService).router.navigate,
     storageNamePostFix: 'cases',
     storageVersion: 2,
-  }), []);
+  }), [config]);
 
   useInitializeTableStore({ columns, createFiltersFromColumns: true, rows: data, store: tableStore });
 

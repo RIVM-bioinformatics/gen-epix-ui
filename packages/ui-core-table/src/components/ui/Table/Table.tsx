@@ -43,7 +43,10 @@ import type { Subject } from '@gen-epix/ui-core/classes/Subject';
 import { useScrollbarSize } from '@gen-epix/ui-core/hooks/useScrollbarSize';
 import { WindowService } from '@gen-epix/ui-core/classes/services/WindowService';
 
-import { useTableConfigContext } from '../../../context/tableConfig';
+import {
+  useTableConfig,
+  useTableStoreContext,
+} from '../../../stores/tableStore';
 import type {
   HasCellDataFn,
   TableColumn,
@@ -54,7 +57,6 @@ import type {
   TableDragEvent,
   TableRowParams,
 } from '../../../models/table.models';
-import { useTableStoreContext } from '../../../stores/tableStore';
 import { TableUtil } from '../../../utils/TableUtil';
 
 import { TableCellAsyncContent } from './TableCellAsyncContent';
@@ -152,7 +154,7 @@ export const Table = <TRowData, TDataContext = null>({
   const rowHeightCss = theme.spacing(rowHeight);
   const rowHeightPx = +rowHeightCss.replace('px', '');
   const { t } = useTranslation();
-  const tableConfig = useTableConfigContext();
+  const tableConfig = useTableConfig();
   const windowService = WindowService.getInstance();
   const tableStore = useTableStoreContext<TRowData, TDataContext>();
 

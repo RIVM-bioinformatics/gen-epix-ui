@@ -36,6 +36,7 @@ import { TableUtil } from '@gen-epix/ui-core-table/utils/TableUtil';
 import { useInitializeTableStore } from '@gen-epix/ui-core-table/hooks/useInitializeTableStore';
 import { useItemQuery } from '@gen-epix/ui-client-common/hooks/useItemQuery';
 import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
+import { TableConfigUtil } from '@gen-epix/ui-client-common/utils/TableConfigUtil';
 import { UserUtil } from '@gen-epix/ui-client-common/utils/UserUtil';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 import { useArray } from '@gen-epix/ui-core/hooks/useArray';
@@ -111,13 +112,14 @@ export const UserEffectiveRightsAdminPage = () => {
   ]);
 
   const tableStore = useMemo(() => createTableStore<UserEffectiveRight>({
+    config: TableConfigUtil.createTableConfig(config),
     defaultSortByField: 'data_collection_id',
     defaultSortDirection: 'asc',
     idSelectorCallback: (entry) => entry.data_collection_id,
     navigatorFunction: container.resolve(RouterService).router.navigate,
     storageNamePostFix: 'UsersEffectiveRightsAdminPage-Table',
     storageVersion: 2,
-  }), []);
+  }), [config]);
 
   const effectiveRights = useMemo<UserEffectiveRight[]>(() => {
     const { data: organizationAccessCasePolicies } = organizationAccessCasePoliciesQuery;

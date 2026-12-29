@@ -20,6 +20,7 @@ import {
   FIXED_COLUMN_ID,
   TABLE_COLUMN_FROZEN,
 } from '../../../models/table.models';
+import type { TableConfig } from '../../../stores/tableStore/tableStore';
 import { createTableStore } from '../../../stores/tableStore/tableStore';
 import { TableStoreContextProvider } from '../../../stores/tableStore/TableStoreContextProvider';
 import { renderComponent } from '../../../test/lib';
@@ -179,8 +180,10 @@ const createCustomColumns = (): TableColumn<TestRow>[] => [
 const createTestStore = async (
   columns: TableColumn<TestRow>[],
   rows: TestRow[],
+  config?: Partial<TableConfig>,
 ) => {
   const store = createTableStore<TestRow>({
+    config,
     defaultSortByField: 'count',
     idSelectorCallback: (row) => row.id,
     isRowEnabledCallback: (row) => row.count !== DISABLED_COUNT,
@@ -272,14 +275,14 @@ describe('Table', () => {
   });
 
   it('calls onRowClick with the clicked row and emits a page click event through the table config', async () => {
-    const store = await createTestStore(createColumns(), createRows(ROW_COUNT));
     const onRowClick = vi.fn<NonNullable<TableProps<TestRow>['onRowClick']>>();
     const onClickEvent = vi.fn();
+    const store = await createTestStore(createColumns(), createRows(ROW_COUNT), { onPageEvent: onClickEvent });
 
     const screen = await renderTable(store, {
       getRowName: (row) => row.name,
       onRowClick,
-    }, { tableConfig: { onPageEvent: onClickEvent } });
+    });
 
     await userEvent.click(screen.getByText('Name 3', { exact: true }));
 
@@ -305,10 +308,10 @@ describe('Table', () => {
   });
 
   it('does nothing on row click when no onRowClick is provided', async () => {
-    const store = await createTestStore(createColumns(), createRows(ROW_COUNT));
     const onClickEvent = vi.fn();
+    const store = await createTestStore(createColumns(), createRows(ROW_COUNT), { onPageEvent: onClickEvent });
 
-    const screen = await renderTable(store, {}, { tableConfig: { onPageEvent: onClickEvent } });
+    const screen = await renderTable(store, {});
 
     await userEvent.click(screen.getByText('Name 2', { exact: true }));
 

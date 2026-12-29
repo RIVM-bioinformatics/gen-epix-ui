@@ -16,6 +16,8 @@ import {
   TableStoreContextProvider,
 } from '@gen-epix/ui-core-table/stores/tableStore';
 import { ResponseHandler } from '@gen-epix/ui-client-common/components/ui/ResponseHandler';
+import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
+import { TableConfigUtil } from '@gen-epix/ui-client-common/utils/TableConfigUtil';
 import {
   Table,
   TableHeader,
@@ -67,13 +69,15 @@ export const UserRightsDialogCaseAccessPolicy = ({ user }: UserRightsDialogCaseA
     dataCollectionOptionsQuery,
   ]);
 
+  const config = useConfig();
   const tableStore = useMemo(() => createTableStore<AccessCasePolity>({
+    config: TableConfigUtil.createTableConfig(config),
     defaultSortByField: 'data_collection_id',
     defaultSortDirection: 'asc',
     idSelectorCallback: (entry) => entry.data_collection_id,
     storageNamePostFix: 'UserRightsDialogCaseAccessPolicy-Table',
     storageVersion: 2,
-  }), []);
+  }), [config]);
 
   const effectiveAccessCasePolicies = useMemo<AccessCasePolity[]>(() => {
     const { data: organizationAccessCasePolicies } = organizationAccessCasePoliciesQuery;

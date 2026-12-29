@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { SidebarItem } from '@gen-epix/ui-core-components/components/Sidebar';
 import type { SidebarItemSharedProps } from '@gen-epix/ui-core-components/components/Sidebar';
 
-import { useTableConfigContext } from '../../../context/tableConfig';
+import { useTableConfig } from '../../../stores/tableStore';
 
 import { TableFiltersSidebarItemContent } from './TableFiltersSidebarItemContent';
 
@@ -15,7 +15,7 @@ export { TableFiltersSidebarItemContent };
 
 export const TableFiltersSidebarItem = ({ onClose, open }: TableFiltersSidebarItemProps) => {
   const { t } = useTranslation();
-  const { mainContentId } = useTableConfigContext();
+  const { mainContentId } = useTableConfig();
 
   return (
     <SidebarItem

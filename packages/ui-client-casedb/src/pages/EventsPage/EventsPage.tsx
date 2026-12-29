@@ -43,6 +43,7 @@ import { TableUtil } from '@gen-epix/ui-core-table/utils/TableUtil';
 import { useInitializeTableStore } from '@gen-epix/ui-core-table/hooks/useInitializeTableStore';
 import { useQueryMemo } from '@gen-epix/ui-client-common/hooks/useQueryMemo';
 import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
+import { TableConfigUtil } from '@gen-epix/ui-client-common/utils/TableConfigUtil';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 import { useArray } from '@gen-epix/ui-core/hooks/useArray';
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
@@ -171,13 +172,14 @@ export const EventsPage = () => {
   }, [caseSetCategoryOptionsQuery.options, caseSetStatusOptionsQuery.options, caseTypeOptionsQuery.options, onRowClick, showEventInformation, t]);
 
   const tableStore = useMemo(() => createTableStore<Row>({
+    config: TableConfigUtil.createTableConfig(config),
     defaultSortByField: 'case_set_date',
     defaultSortDirection: 'desc',
     idSelectorCallback: (row) => row.id,
     navigatorFunction: container.resolve(RouterService).router.navigate,
     storageNamePostFix: 'caseSets',
     storageVersion: 4,
-  }), []);
+  }), [config]);
 
   useInitializeTableStore({ columns, createFiltersFromColumns: true, rows: data, store: tableStore });
 

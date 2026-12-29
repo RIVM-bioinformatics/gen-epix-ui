@@ -1,5 +1,5 @@
 import { container } from 'tsyringe';
-import type { TableConfig } from '@gen-epix/ui-core-table/context/tableConfig';
+import type { TableConfig } from '@gen-epix/ui-core-table/stores/tableStore';
 
 import { CommonDbFilterFactory } from '../../classes/services/CommonDbFilterFactory';
 import { PageEventBusService } from '../../classes/services/PageEventBusService';
