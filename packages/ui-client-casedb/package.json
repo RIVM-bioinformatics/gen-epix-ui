@@ -346,6 +346,10 @@
       "types": "./src/dataHooks/useRegionSetsQuery/index.ts",
       "import": "./src/dataHooks/useRegionSetsQuery/index.ts"
     },
+    "./dataHooks/useSeqDistanceTypeQuery": {
+      "types": "./src/dataHooks/useSeqDistanceTypeQuery/index.ts",
+      "import": "./src/dataHooks/useSeqDistanceTypeQuery/index.ts"
+    },
     "./dataHooks/useSequencingProtocolsQuery": {
       "types": "./src/dataHooks/useSequencingProtocolsQuery/index.ts",
       "import": "./src/dataHooks/useSequencingProtocolsQuery/index.ts"
@@ -489,6 +493,10 @@
     "./pages/EventsPage": {
       "types": "./src/pages/EventsPage/index.ts",
       "import": "./src/pages/EventsPage/index.ts"
+    },
+    "./pages/GeneticDistanceProtocolsAdminPage": {
+      "types": "./src/pages/GeneticDistanceProtocolsAdminPage/index.ts",
+      "import": "./src/pages/GeneticDistanceProtocolsAdminPage/index.ts"
     },
     "./pages/HomePage": {
       "types": "./src/pages/HomePage/index.ts",
@@ -1127,6 +1135,10 @@
         "types": "./dist/dataHooks/useRegionSetsQuery/index.d.ts",
         "import": "./dist/dataHooks/useRegionSetsQuery/index.js"
       },
+      "./dataHooks/useSeqDistanceTypeQuery": {
+        "types": "./dist/dataHooks/useSeqDistanceTypeQuery/index.d.ts",
+        "import": "./dist/dataHooks/useSeqDistanceTypeQuery/index.js"
+      },
       "./dataHooks/useSequencingProtocolsQuery": {
         "types": "./dist/dataHooks/useSequencingProtocolsQuery/index.d.ts",
         "import": "./dist/dataHooks/useSequencingProtocolsQuery/index.js"
@@ -1270,6 +1282,10 @@
       "./pages/EventsPage": {
         "types": "./dist/pages/EventsPage/index.d.ts",
         "import": "./dist/pages/EventsPage/index.js"
+      },
+      "./pages/GeneticDistanceProtocolsAdminPage": {
+        "types": "./dist/pages/GeneticDistanceProtocolsAdminPage/index.d.ts",
+        "import": "./dist/pages/GeneticDistanceProtocolsAdminPage/index.js"
       },
       "./pages/HomePage": {
         "types": "./dist/pages/HomePage/index.d.ts",
