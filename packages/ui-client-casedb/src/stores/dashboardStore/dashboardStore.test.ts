@@ -26,8 +26,8 @@ import type {
 import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
 import { NotificationService } from '@gen-epix/ui-client-common/classes/services/NotificationService';
 import { AxiosUtil } from '@gen-epix/ui-client-common/utils/AxiosUtil';
-import { FILTER_MODE } from '@gen-epix/ui-client-common/classes/abstracts/FilterAbstract';
-import { TextFilter } from '@gen-epix/ui-client-common/classes/filters';
+import { CommonDbFilterFactory } from '@gen-epix/ui-client-common/classes/services/CommonDbFilterFactory';
+import { FILTER_MODE } from '@gen-epix/ui-core-filters/classes/abstracts/FilterAbstract';
 import { TreeService } from '@gen-epix/ui-phylogenetic-tree/classes/services/TreeService';
 import { NewickUtil } from '@gen-epix/ui-phylogenetic-tree/utils/NewickUtil';
 import type { TreeNode } from '@gen-epix/ui-phylogenetic-tree/models/tree.models';
@@ -989,7 +989,7 @@ describe('dashboard data and filters', () => {
 
   it('passes backend filters to the case-ID query', async () => {
     const { retrieveCaseIdsByQuery, store } = createDashboardHarness();
-    const textFilter = new TextFilter({
+    const textFilter = new CommonDbFilterFactory().createTextFilter({
       filterMode: FILTER_MODE.BACKEND,
       filterPriority: 'backend',
       id: 'text-filter',
@@ -1012,7 +1012,7 @@ describe('dashboard data and filters', () => {
 
   it('sends an inverted Exists filter when Missing is the only backend filter selection', async () => {
     const { retrieveCaseIdsByQuery, store } = createDashboardHarness();
-    const textFilter = new TextFilter({
+    const textFilter = new CommonDbFilterFactory().createTextFilter({
       filterMode: FILTER_MODE.BACKEND,
       filterPriority: 'backend',
       id: 'text-filter',
@@ -1040,7 +1040,7 @@ describe('dashboard data and filters', () => {
 
   it('keeps missing-value OR composites nested alongside other backend filters', async () => {
     const { retrieveCaseIdsByQuery, store } = createDashboardHarness();
-    const textFilter = new TextFilter({
+    const textFilter = new CommonDbFilterFactory().createTextFilter({
       filterMode: FILTER_MODE.BACKEND,
       filterPriority: 'backend',
       id: 'text-filter',
@@ -1048,7 +1048,7 @@ describe('dashboard data and filters', () => {
     });
     textFilter.filterValue = 'word';
     textFilter.setIncludeMissingValues(true);
-    const secondFilter = new TextFilter({
+    const secondFilter = new CommonDbFilterFactory().createTextFilter({
       filterMode: FILTER_MODE.BACKEND,
       filterPriority: 'backend',
       id: 'second-filter',

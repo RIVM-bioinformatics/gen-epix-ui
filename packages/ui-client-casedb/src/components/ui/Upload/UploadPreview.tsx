@@ -29,16 +29,18 @@ import {
   CaseDbUploadAction,
 } from '@gen-epix/api-casedb';
 import type { ConfirmationRefMethods } from '@gen-epix/ui-core-components/components/Confirmation';
-import type { TableRowAndColumnParams } from '@gen-epix/ui-client-common/models/table.models';
+import type { TableRowAndColumnParams } from '@gen-epix/ui-core-table/models/table.models';
 import { BackdropSpinner } from '@gen-epix/ui-core-components/components/BackdropSpinner';
 import { Confirmation } from '@gen-epix/ui-core-components/components/Confirmation';
 import {
   createTableStore,
   TableStoreContextProvider,
-} from '@gen-epix/ui-client-common/stores/tableStore';
+} from '@gen-epix/ui-core-table/stores/tableStore';
 import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
 import { ResponseHandler } from '@gen-epix/ui-client-common/components/ui/ResponseHandler';
+import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
 import { useQueryMemo } from '@gen-epix/ui-client-common/hooks/useQueryMemo';
+import { TableConfigUtil } from '@gen-epix/ui-client-common/utils/TableConfigUtil';
 import { ObjectUtil } from '@gen-epix/ui-core/utils/ObjectUtil';
 import { useArray } from '@gen-epix/ui-core/hooks/useArray';
 
@@ -104,9 +106,11 @@ export const UploadPreview = withEpiCompleteCaseTypeLoader<UploadPreviewProps>((
     caseUploadValidationResultQuery,
   ]);
 
+  const config = useConfig();
   const tableStore = useMemo(() => createTableStore<CaseDbCaseUploadResult>({
+    config: TableConfigUtil.createTableConfig(config),
     idSelectorCallback: (row) => row.id,
-  }), []);
+  }), [config]);
   const setSelectedIds = useStore(tableStore, useShallow((state) => state.setSelectedIds));
 
   const revalidateCases = useCallback(async (casesToValidate: Array<{ content: CaseDbCase['content']; row: CaseDbCaseUploadResult }>) => {

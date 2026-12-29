@@ -33,7 +33,7 @@ import type { CommonDbOrganizationContacts } from '@gen-epix/api-commondb';
 import { FeatureFlagsService } from '@gen-epix/ui-client-common/classes/services/FeatureFlagsService';
 import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
 import { mockApiRequest } from '@gen-epix/ui-client-common/test/lib';
-import { TableStoreContextProvider } from '@gen-epix/ui-client-common/stores/tableStore';
+import { TableStoreContextProvider } from '@gen-epix/ui-core-table/stores/tableStore';
 
 import { renderComponent } from '../../../test/lib';
 import {

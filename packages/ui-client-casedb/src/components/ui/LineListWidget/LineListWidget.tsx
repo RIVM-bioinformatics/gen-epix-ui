@@ -35,16 +35,16 @@ import type {
   TableColumnText,
   TableRowAndColumnParams,
   TableRowParams,
-} from '@gen-epix/ui-client-common/models/table.models';
+} from '@gen-epix/ui-core-table/models/table.models';
 import type {
   TableColumnsEditorDialogItem,
   TableRef,
-} from '@gen-epix/ui-client-common/components/ui/Table';
+} from '@gen-epix/ui-core-table/components/ui/Table';
 import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
 import { FeatureFlagsService } from '@gen-epix/ui-client-common/classes/services/FeatureFlagsService';
-import { Table } from '@gen-epix/ui-client-common/components/ui/Table';
-import { TABLE_COLUMN_FROZEN } from '@gen-epix/ui-client-common/models/table.models';
-import { TableUtil } from '@gen-epix/ui-client-common/utils/TableUtil';
+import { Table } from '@gen-epix/ui-core-table/components/ui/Table';
+import { TABLE_COLUMN_FROZEN } from '@gen-epix/ui-core-table/models/table.models';
+import { TableUtil } from '@gen-epix/ui-core-table/utils/TableUtil';
 import EditIcon from '@mui/icons-material/Edit';
 import ShareIcon from '@mui/icons-material/Share';
 import { Subject } from '@gen-epix/ui-core/classes/Subject';

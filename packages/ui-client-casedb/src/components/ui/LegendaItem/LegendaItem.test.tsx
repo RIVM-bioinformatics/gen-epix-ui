@@ -9,7 +9,7 @@ import {
 import { userEvent } from 'vitest/browser';
 import type { CaseDbCase } from '@gen-epix/api-casedb';
 import { Subject } from '@gen-epix/ui-core/classes/Subject';
-import type { TableColumnDimension } from '@gen-epix/ui-client-common/models/table.models';
+import type { TableColumnDimension } from '@gen-epix/ui-core-table/models/table.models';
 import { mockApiRequest } from '@gen-epix/ui-client-common/test/lib';
 import { DependencyContainerUtil } from '@gen-epix/ui-client-common/utils/DependencyContainerUtil';
 import { FeatureFlagsService } from '@gen-epix/ui-client-common/classes/services/FeatureFlagsService';

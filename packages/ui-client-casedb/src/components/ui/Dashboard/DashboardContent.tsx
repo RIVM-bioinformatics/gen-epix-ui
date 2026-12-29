@@ -24,11 +24,11 @@ import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
 import {
   SidebarMenu,
   SidebarMenuItem,
-} from '@gen-epix/ui-client-common/components/ui/Sidebar';
+} from '@gen-epix/ui-core-components/components/Sidebar';
 import {
   TableFiltersSidebarItem,
   TableFiltersSidebarItemIcon,
-} from '@gen-epix/ui-client-common/components/ui/Table';
+} from '@gen-epix/ui-core-table/components/ui/Table';
 import { KeyboardShortcutService } from '@gen-epix/ui-core/classes/services/KeyboardShortcutService';
 
 import CollectionIcon from '../../../assets/icons/CollectionIcon.svg?react';
@@ -197,7 +197,7 @@ export const DashboardContent = ({ caseSet }: DashboardProps) => {
   return (
     <>
       {/* Sidebar */}
-      <SidebarMenu>
+      <SidebarMenu width={config.layout.SIDEBAR_MENU_WIDTH}>
         <SidebarMenuItem
           badgeColor={'secondary'}
           badgeContent={activeFiltersCount}

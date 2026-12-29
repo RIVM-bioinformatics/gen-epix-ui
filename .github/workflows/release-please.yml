@@ -31,6 +31,10 @@ jobs:
       ui-phylogenetic-tree-tag-name: ${{ steps.release.outputs['packages/ui-phylogenetic-tree--tag_name'] }}
       ui-core-form-release-created: ${{ steps.release.outputs['packages/ui-core-form--release_created'] }}
       ui-core-form-tag-name: ${{ steps.release.outputs['packages/ui-core-form--tag_name'] }}
+      ui-core-table-release-created: ${{ steps.release.outputs['packages/ui-core-table--release_created'] }}
+      ui-core-table-tag-name: ${{ steps.release.outputs['packages/ui-core-table--tag_name'] }}
+      ui-core-filters-release-created: ${{ steps.release.outputs['packages/ui-core-filters--release_created'] }}
+      ui-core-filters-tag-name: ${{ steps.release.outputs['packages/ui-core-filters--tag_name'] }}
       api-casedb-release-created: ${{ steps.release.outputs['packages/api-casedb--release_created'] }}
       api-casedb-tag-name: ${{ steps.release.outputs['packages/api-casedb--tag_name'] }}
       api-commondb-release-created: ${{ steps.release.outputs['packages/api-commondb--release_created'] }}
@@ -106,6 +110,14 @@ jobs:
             path: packages/ui-core-form
             release-created: ui-core-form-release-created
             tag-name: ui-core-form-tag-name
+          - package: ui-core-table
+            path: packages/ui-core-table
+            release-created: ui-core-table-release-created
+            tag-name: ui-core-table-tag-name
+          - package: ui-core-filters
+            path: packages/ui-core-filters
+            release-created: ui-core-filters-release-created
+            tag-name: ui-core-filters-tag-name
           - package: api-casedb
             path: packages/api-casedb
             release-created: api-casedb-release-created

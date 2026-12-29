@@ -36,14 +36,14 @@ import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.m
 import { SchemaUtil } from '@gen-epix/ui-core-form/utils/SchemaUtil';
 import type { ConfirmationRefMethods } from '@gen-epix/ui-core-components/components/Confirmation';
 import { Confirmation } from '@gen-epix/ui-core-components/components/Confirmation';
-
-import { API_ORGANIZATION_TOKEN } from '../../constants/api.constants';
-import { useOrganizationOptionsQuery } from '../../dataHooks/useOrganizationsQuery';
 import type {
   TableColumn,
   TableRowParams,
-} from '../../models/table.models';
-import { TableUtil } from '../../utils/TableUtil';
+} from '@gen-epix/ui-core-table/models/table.models';
+import { TableUtil } from '@gen-epix/ui-core-table/utils/TableUtil';
+
+import { API_ORGANIZATION_TOKEN } from '../../constants/api.constants';
+import { useOrganizationOptionsQuery } from '../../dataHooks/useOrganizationsQuery';
 import type { CrudPageProps } from '../CrudPage';
 import { CrudPage } from '../CrudPage';
 import { AuthorizationService } from '../../classes/services/AuthorizationService';

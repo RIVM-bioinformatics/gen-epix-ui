@@ -28,11 +28,11 @@ import {
 import type {
   TableColumn,
   TableRowParams,
-} from '@gen-epix/ui-client-common/models/table.models';
+} from '@gen-epix/ui-core-table/models/table.models';
 import {
   createTableStore,
   TableStoreContextProvider,
-} from '@gen-epix/ui-client-common/stores/tableStore';
+} from '@gen-epix/ui-core-table/stores/tableStore';
 import { PageContainer } from '@gen-epix/ui-client-common/components/ui/PageContainer';
 import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
 import { ResponseHandler } from '@gen-epix/ui-client-common/components/ui/ResponseHandler';
@@ -42,11 +42,12 @@ import {
   TableCaption,
   TableMenu,
   TableSidebarMenu,
-} from '@gen-epix/ui-client-common/components/ui/Table';
-import { TableUtil } from '@gen-epix/ui-client-common/utils/TableUtil';
-import { useInitializeTableStore } from '@gen-epix/ui-client-common/hooks/useInitializeTableStore';
+} from '@gen-epix/ui-core-table/components/ui/Table';
+import { TableUtil } from '@gen-epix/ui-core-table/utils/TableUtil';
+import { useInitializeTableStore } from '@gen-epix/ui-core-table/hooks/useInitializeTableStore';
 import { useQueryMemo } from '@gen-epix/ui-client-common/hooks/useQueryMemo';
 import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
+import { TableConfigUtil } from '@gen-epix/ui-client-common/utils/TableConfigUtil';
 import { DataUtil } from '@gen-epix/ui-core/utils/DataUtil';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
@@ -281,6 +282,7 @@ export const CasesPage = () => {
   }, [caseTypeSetCategoriesQuery.data, caseTypeSetCategoryOptions, error, isLoading, onDownloadExcelTemplateButtonClick, onShowCaseTypeInformationClick, onShowItemClick, t]);
 
   const tableStore = useMemo(() => createTableStore<Row>({
+    config: TableConfigUtil.createTableConfig(config),
     defaultSortByField: 'name',
     defaultSortDirection: 'asc',
     idSelectorCallback: (row) => row.id,
@@ -288,7 +290,7 @@ export const CasesPage = () => {
     navigatorFunction: container.resolve(RouterService).router.navigate,
     storageNamePostFix: 'cases',
     storageVersion: 2,
-  }), []);
+  }), [config]);
 
   useInitializeTableStore({ columns, createFiltersFromColumns: true, rows: data, store: tableStore });
 

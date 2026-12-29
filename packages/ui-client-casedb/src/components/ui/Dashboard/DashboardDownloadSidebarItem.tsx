@@ -13,9 +13,9 @@ import {
   useEffect,
   useState,
 } from 'react';
-import type { SidebarItemSharedProps } from '@gen-epix/ui-client-common/components/ui/Sidebar';
+import type { SidebarItemSharedProps } from '@gen-epix/ui-core-components/components/Sidebar';
 import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
-import { SidebarItem } from '@gen-epix/ui-client-common/components/ui/Sidebar';
+import { SidebarItem } from '@gen-epix/ui-core-components/components/Sidebar';
 
 import type {
   DownloadConfig,
@@ -147,11 +147,13 @@ const DashboardDownloadSidebarItemContent = () => {
 // eslint-disable-next-line @eslint-react/kit/no-multi-comp
 export const DashboardDownloadSidebarItem = ({ onClose, open }: DashboardDownloadSidebarItemProps) => {
   const { t } = useTranslation();
+  const config = useConfig<CaseDbConfig>();
 
   return (
     <SidebarItem
       closeIcon={<DashboardDownloadSidebarItemIcon />}
       closeIconTooltipText={t`Close download`}
+      mainContentId={config.layout.MAIN_CONTENT_ID}
       onClose={onClose}
       open={open}
       testIdAttributes={{ name: 'DashboardDownloadSidebarItem' }}

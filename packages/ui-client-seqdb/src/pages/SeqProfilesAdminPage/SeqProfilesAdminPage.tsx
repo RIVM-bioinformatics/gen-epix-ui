@@ -20,9 +20,9 @@ import {
   SeqDbSeqProfileType as SeqDbSeqProfileTypeValues,
 } from '@gen-epix/api-seqdb';
 import type { OmitWithMetaData } from '@gen-epix/ui-client-common/models/data.models';
-import type { TableColumn } from '@gen-epix/ui-client-common/models/table.models';
+import type { TableColumn } from '@gen-epix/ui-core-table/models/table.models';
 import { CrudPage } from '@gen-epix/ui-client-common/pages/CrudPage';
-import { TableUtil } from '@gen-epix/ui-client-common/utils/TableUtil';
+import { TableUtil } from '@gen-epix/ui-core-table/utils/TableUtil';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 import { useArray } from '@gen-epix/ui-core/hooks/useArray';
 import type { FormFieldDefinition } from '@gen-epix/ui-core-form/models/form.models';

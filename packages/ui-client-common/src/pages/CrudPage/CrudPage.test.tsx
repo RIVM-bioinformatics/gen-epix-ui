@@ -21,6 +21,7 @@ import type { DialogAction } from '@gen-epix/ui-core-components/components/Dialo
 import type { FormFieldDefinition } from '@gen-epix/ui-core-form/models/form.models';
 import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.models';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
+import type { TableColumn } from '@gen-epix/ui-core-table/models/table.models';
 
 import { AuthorizationService } from '../../classes/services/AuthorizationService';
 import { NotificationService } from '../../classes/services/NotificationService';
@@ -34,7 +35,6 @@ import { DependencyContainerUtil } from '../../utils/DependencyContainerUtil';
 import type { ConfigBase } from '../../models/config.models';
 import type { GenericData } from '../../models/data.models';
 import type { Loadable } from '../../models/data-hooks.models';
-import type { TableColumn } from '../../models/table.models';
 import { renderComponent } from '../../test/lib';
 
 import { CrudPage } from './CrudPage';

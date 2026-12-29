@@ -30,15 +30,15 @@ import type {
   TableColumnParams,
   TableRowAndColumnParams,
   TableRowParams,
-} from '@gen-epix/ui-client-common/models/table.models';
-import type { TableStore } from '@gen-epix/ui-client-common/stores/tableStore';
+} from '@gen-epix/ui-core-table/models/table.models';
+import type { TableStore } from '@gen-epix/ui-core-table/stores/tableStore';
 import {
   Table,
   TableMenu,
-} from '@gen-epix/ui-client-common/components/ui/Table';
-import { TABLE_COLUMN_FROZEN } from '@gen-epix/ui-client-common/models/table.models';
-import { TableUtil } from '@gen-epix/ui-client-common/utils/TableUtil';
-import { useInitializeTableStore } from '@gen-epix/ui-client-common/hooks/useInitializeTableStore';
+} from '@gen-epix/ui-core-table/components/ui/Table';
+import { TABLE_COLUMN_FROZEN } from '@gen-epix/ui-core-table/models/table.models';
+import { TableUtil } from '@gen-epix/ui-core-table/utils/TableUtil';
+import { useInitializeTableStore } from '@gen-epix/ui-core-table/hooks/useInitializeTableStore';
 
 import { CaseUtil } from '../../../utils/CaseUtil';
 import type { CaseContentFormDialogRefMethods } from '../CaseContentFormDialog';

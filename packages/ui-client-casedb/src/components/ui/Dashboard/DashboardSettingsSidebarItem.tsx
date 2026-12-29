@@ -7,9 +7,9 @@ import {
 import { useTranslation } from 'react-i18next';
 import SettingsIcon from '@mui/icons-material/Settings';
 import { useMemo } from 'react';
-import type { SidebarItemSharedProps } from '@gen-epix/ui-client-common/components/ui/Sidebar';
+import type { SidebarItemSharedProps } from '@gen-epix/ui-core-components/components/Sidebar';
 import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
-import { SidebarItem } from '@gen-epix/ui-client-common/components/ui/Sidebar';
+import { SidebarItem } from '@gen-epix/ui-core-components/components/Sidebar';
 
 import type { CaseDbConfig } from '../../../models/config.models';
 
@@ -100,11 +100,13 @@ const DashboardSettingsSidebarItemContent = ({ onReset }: DashboardSettingsSideb
 // eslint-disable-next-line @eslint-react/kit/no-multi-comp
 export const DashboardSettingsSidebarItem = ({ onClose, onReset, open }: DashboardSettingsSidebarItemProps) => {
   const { t } = useTranslation();
+  const config = useConfig<CaseDbConfig>();
 
   return (
     <SidebarItem
       closeIcon={<DashboardSettingsSidebarItemIcon />}
       closeIconTooltipText={t`Close settings`}
+      mainContentId={config.layout.MAIN_CONTENT_ID}
       onClose={onClose}
       open={open}
       testIdAttributes={{ name: 'DashboardSettingsSidebarItem' }}

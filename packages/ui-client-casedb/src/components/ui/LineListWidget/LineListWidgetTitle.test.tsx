@@ -6,7 +6,7 @@ import {
   it,
 } from 'vitest';
 import type { CaseDbCase } from '@gen-epix/api-casedb';
-import type { TableColumnDimension } from '@gen-epix/ui-client-common/models/table.models';
+import type { TableColumnDimension } from '@gen-epix/ui-core-table/models/table.models';
 import { mockApiRequest } from '@gen-epix/ui-client-common/test/lib';
 import { DependencyContainerUtil } from '@gen-epix/ui-client-common/utils/DependencyContainerUtil';
 import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';

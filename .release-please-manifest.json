@@ -10,5 +10,7 @@
   "packages/api-casedb": "4.12.0",
   "packages/api-commondb": "4.11.0",
   "packages/api-seqdb": "4.12.0",
-  "packages/api-omopdb": "4.12.0"
+  "packages/api-omopdb": "4.12.0",
+  "packages/ui-core-filters": "1.0.0",
+  "packages/ui-core-table": "1.0.0"
 }

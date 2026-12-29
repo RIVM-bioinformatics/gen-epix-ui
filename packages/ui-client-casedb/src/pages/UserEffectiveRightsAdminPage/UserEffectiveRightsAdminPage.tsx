@@ -17,12 +17,12 @@ import { CaseDbOrganizationApi } from '@gen-epix/api-casedb';
 import type {
   TableColumn,
   TableRowParams,
-} from '@gen-epix/ui-client-common/models/table.models';
+} from '@gen-epix/ui-core-table/models/table.models';
 import { COMMON_QUERY_KEY } from '@gen-epix/ui-client-common/constants/query.constants';
 import {
   createTableStore,
   TableStoreContextProvider,
-} from '@gen-epix/ui-client-common/stores/tableStore';
+} from '@gen-epix/ui-core-table/stores/tableStore';
 import { PageContainer } from '@gen-epix/ui-client-common/components/ui/PageContainer';
 import { ResponseHandler } from '@gen-epix/ui-client-common/components/ui/ResponseHandler';
 import { RouterService } from '@gen-epix/ui-client-common/classes/services/RouterService';
@@ -31,11 +31,12 @@ import {
   TableCaption,
   TableMenu,
   TableSidebarMenu,
-} from '@gen-epix/ui-client-common/components/ui/Table';
-import { TableUtil } from '@gen-epix/ui-client-common/utils/TableUtil';
-import { useInitializeTableStore } from '@gen-epix/ui-client-common/hooks/useInitializeTableStore';
+} from '@gen-epix/ui-core-table/components/ui/Table';
+import { TableUtil } from '@gen-epix/ui-core-table/utils/TableUtil';
+import { useInitializeTableStore } from '@gen-epix/ui-core-table/hooks/useInitializeTableStore';
 import { useItemQuery } from '@gen-epix/ui-client-common/hooks/useItemQuery';
 import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
+import { TableConfigUtil } from '@gen-epix/ui-client-common/utils/TableConfigUtil';
 import { UserUtil } from '@gen-epix/ui-client-common/utils/UserUtil';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 import { useArray } from '@gen-epix/ui-core/hooks/useArray';
@@ -111,13 +112,14 @@ export const UserEffectiveRightsAdminPage = () => {
   ]);
 
   const tableStore = useMemo(() => createTableStore<UserEffectiveRight>({
+    config: TableConfigUtil.createTableConfig(config),
     defaultSortByField: 'data_collection_id',
     defaultSortDirection: 'asc',
     idSelectorCallback: (entry) => entry.data_collection_id,
     navigatorFunction: container.resolve(RouterService).router.navigate,
     storageNamePostFix: 'UsersEffectiveRightsAdminPage-Table',
     storageVersion: 2,
-  }), []);
+  }), [config]);
 
   const effectiveRights = useMemo<UserEffectiveRight[]>(() => {
     const { data: organizationAccessCasePolicies } = organizationAccessCasePoliciesQuery;

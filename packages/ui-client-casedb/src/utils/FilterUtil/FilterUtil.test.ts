@@ -25,7 +25,7 @@ import {
   MultiSelectFilter,
   NumberRangeFilter,
   TextFilter,
-} from '@gen-epix/ui-client-common/classes/filters';
+} from '@gen-epix/ui-core-filters/classes/filters';
 
 import { DataService } from '../../classes/services/DataService';
 import { SelectionFilter } from '../../classes/filters/SelectionFilter';

@@ -23,11 +23,11 @@ import { CaseDbCaseApi } from '@gen-epix/api-casedb';
 import type {
   TableColumn,
   TableRowParams,
-} from '@gen-epix/ui-client-common/models/table.models';
+} from '@gen-epix/ui-core-table/models/table.models';
 import {
   createTableStore,
   TableStoreContextProvider,
-} from '@gen-epix/ui-client-common/stores/tableStore';
+} from '@gen-epix/ui-core-table/stores/tableStore';
 import { LoadableUtil } from '@gen-epix/ui-client-common/utils/LoadableUtil';
 import { PageContainer } from '@gen-epix/ui-client-common/components/ui/PageContainer';
 import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
@@ -38,11 +38,12 @@ import {
   TableCaption,
   TableMenu,
   TableSidebarMenu,
-} from '@gen-epix/ui-client-common/components/ui/Table';
-import { TableUtil } from '@gen-epix/ui-client-common/utils/TableUtil';
-import { useInitializeTableStore } from '@gen-epix/ui-client-common/hooks/useInitializeTableStore';
+} from '@gen-epix/ui-core-table/components/ui/Table';
+import { TableUtil } from '@gen-epix/ui-core-table/utils/TableUtil';
+import { useInitializeTableStore } from '@gen-epix/ui-core-table/hooks/useInitializeTableStore';
 import { useQueryMemo } from '@gen-epix/ui-client-common/hooks/useQueryMemo';
 import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
+import { TableConfigUtil } from '@gen-epix/ui-client-common/utils/TableConfigUtil';
 import { TestIdUtil } from '@gen-epix/ui-core/utils/TestIdUtil';
 import { useArray } from '@gen-epix/ui-core/hooks/useArray';
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
@@ -171,13 +172,14 @@ export const EventsPage = () => {
   }, [caseSetCategoryOptionsQuery.options, caseSetStatusOptionsQuery.options, caseTypeOptionsQuery.options, onRowClick, showEventInformation, t]);
 
   const tableStore = useMemo(() => createTableStore<Row>({
+    config: TableConfigUtil.createTableConfig(config),
     defaultSortByField: 'case_set_date',
     defaultSortDirection: 'desc',
     idSelectorCallback: (row) => row.id,
     navigatorFunction: container.resolve(RouterService).router.navigate,
     storageNamePostFix: 'caseSets',
     storageVersion: 4,
-  }), []);
+  }), [config]);
 
   useInitializeTableStore({ columns, createFiltersFromColumns: true, rows: data, store: tableStore });
 

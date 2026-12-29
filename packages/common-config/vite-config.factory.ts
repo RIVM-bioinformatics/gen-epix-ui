@@ -301,7 +301,7 @@ export const createUiLibraryViteConfig = (options: UiLibraryViteConfigOptions) =
           },
         },
         {
-          plugins: [react()],
+          ...(!useReactPlugin && { plugins: [react()] }),
           test: {
             browser: {
               enabled: true,
@@ -341,6 +341,8 @@ export const createUiClientViteConfig = (
     '@gen-epix/ui-client-common',
     '@gen-epix/ui-phylogenetic-tree',
     '@gen-epix/ui-core',
+    '@gen-epix/ui-core-filters',
+    '@gen-epix/ui-core-table',
     ...(clientType === 'domain' ? ['@gen-epix/ui-core-form'] : []),
     'vitest-browser-react',
   ],
@@ -390,7 +392,9 @@ export const createDemoClientViteConfig = (options: DemoClientViteConfigOptions)
     './src/locale',
     ...[
       'ui-core-components',
+      'ui-core-filters',
       'ui-core-form',
+      'ui-core-table',
       'ui-client-common',
       `ui-client-${domain}`,
     ].map((packageName) => normalizePath(resolve(gitRootPath, 'packages', packageName, 'src', 'locale'))),

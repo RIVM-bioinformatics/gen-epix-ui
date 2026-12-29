@@ -16,18 +16,17 @@ import {
 import type {
   FilterDimension,
   Filters,
-} from '@gen-epix/ui-client-common/models/filter.models';
-import {
-  DateFilter,
-  GeoFilter,
+} from '@gen-epix/ui-core-filters/models/filter.models';
+import type {
   MultiSelectFilter,
-  NumberRangeFilter,
   TextFilter,
-} from '@gen-epix/ui-client-common/classes/filters';
+} from '@gen-epix/ui-core-filters/classes/filters';
+import type { CommonDbFiltersInner } from '@gen-epix/api-commondb';
+import { CommonDbFilterFactory } from '@gen-epix/ui-client-common/classes/services/CommonDbFilterFactory';
 import {
   DEFAULT_FILTER_GROUP,
   FILTER_MODE,
-} from '@gen-epix/ui-client-common/classes/abstracts/FilterAbstract';
+} from '@gen-epix/ui-core-filters/classes/abstracts/FilterAbstract';
 import type { AutoCompleteOption } from '@gen-epix/ui-core-form/models/form.models';
 import { DATE_FORMAT } from '@gen-epix/ui-core/constants/date.constants';
 
@@ -43,14 +42,14 @@ import { TreeFilter } from '../../classes/filters/TreeFilter';
 export class FilterUtil {
   private static readonly colTypeBlackList = new Set<CaseDbColType>([CaseDbColType.GENETIC_DISTANCE, CaseDbColType.GENETIC_READS, CaseDbColType.GENETIC_SEQUENCE]);
 
-  public static createCategoricalFilter(col: CaseDbCol, dimId: string, completeCaseType: CaseDbCompleteCaseType): MultiSelectFilter | TextFilter {
+  public static createCategoricalFilter(col: CaseDbCol, dimId: string, completeCaseType: CaseDbCompleteCaseType): MultiSelectFilter<CommonDbFiltersInner> | TextFilter<CommonDbFiltersInner> {
     const refCol = completeCaseType.ref_cols[col.ref_col_id];
     if ((refCol.col_type === CaseDbColType.NOMINAL || refCol.col_type === CaseDbColType.ORDINAL || refCol.col_type === CaseDbColType.INTERVAL) && container.resolve(DataService).data.conceptsBySetId[refCol.concept_set_id]) {
       const options = container.resolve(DataService).data.conceptsBySetId[refCol.concept_set_id].map<AutoCompleteOption>(concept => ({
         label: `${concept.code} (${concept.name})`,
         value: concept.id,
       }));
-      return new MultiSelectFilter({
+      return container.resolve(CommonDbFilterFactory).createMultiSelectFilter({
         filterDimensionId: dimId,
         filterMode: FILTER_MODE.BACKEND,
         filterPriority: DEFAULT_FILTER_GROUP,
@@ -122,8 +121,8 @@ export class FilterUtil {
     return filterDimensions;
   }
 
-  public static createFilters(completeCaseType: CaseDbCompleteCaseType): Filters {
-    const filters: Filters<SelectionFilter | TreeFilter> = [];
+  public static createFilters(completeCaseType: CaseDbCompleteCaseType): Filters<SelectionFilter | TreeFilter, CommonDbFiltersInner> {
+    const filters: Filters<SelectionFilter | TreeFilter, CommonDbFiltersInner> = [];
     filters.push(
       new SelectionFilter({
         filterMode: FILTER_MODE.FRONTEND,
@@ -152,7 +151,7 @@ export class FilterUtil {
         if (refDim.dim_type === CaseDbDimType.TIME) {
           const minDate = new Date(1900, 0, 1);
           filters.push(
-            new DateFilter({
+            container.resolve(CommonDbFilterFactory).createDateFilter({
               backendFilterType: refCol.col_type === CaseDbColType.TIME_DAY ? 'DATE_RANGE' : 'PARTIAL_DATE_RANGE',
               dateParser: FilterUtil.getDateParser(refCol),
               filterDimensionId: dimId,
@@ -172,7 +171,7 @@ export class FilterUtil {
               value: region.id,
             };
           }) ?? []).sort((a, b) => a.label.localeCompare(b.label));
-          filters.push(new GeoFilter({
+          filters.push(container.resolve(CommonDbFilterFactory).createGeoFilter({
             filterDimensionId: dimId,
             filterMode: FILTER_MODE.BACKEND,
             filterPriority: DEFAULT_FILTER_GROUP,
@@ -184,7 +183,7 @@ export class FilterUtil {
           filters.push(FilterUtil.createCategoricalFilter(col, dimId, completeCaseType));
         } else if (refDim.dim_type === CaseDbDimType.NUMBER) {
           if (([CaseDbColType.DECIMAL_0, CaseDbColType.DECIMAL_1, CaseDbColType.DECIMAL_2, CaseDbColType.DECIMAL_3, CaseDbColType.DECIMAL_4, CaseDbColType.DECIMAL_5, CaseDbColType.DECIMAL_6] as CaseDbColType[]).includes(refCol.col_type)) {
-            filters.push(new NumberRangeFilter({
+            filters.push(container.resolve(CommonDbFilterFactory).createNumberRangeFilter({
               filterDimensionId: dimId,
               filterMode: FILTER_MODE.BACKEND,
               filterPriority: DEFAULT_FILTER_GROUP,
@@ -204,7 +203,7 @@ export class FilterUtil {
               value: organization.id,
             };
           });
-          filters.push(new MultiSelectFilter({
+          filters.push(container.resolve(CommonDbFilterFactory).createMultiSelectFilter({
             filterDimensionId: dimId,
             filterMode: FILTER_MODE.BACKEND,
             filterPriority: DEFAULT_FILTER_GROUP,
@@ -213,7 +212,7 @@ export class FilterUtil {
             options,
           }));
         } else {
-          filters.push(new TextFilter({
+          filters.push(container.resolve(CommonDbFilterFactory).createTextFilter({
             filterDimensionId: dimId,
             filterMode: FILTER_MODE.BACKEND,
             filterPriority: DEFAULT_FILTER_GROUP,
@@ -226,8 +225,8 @@ export class FilterUtil {
     return filters;
   }
 
-  public static createTextFilter(col: CaseDbCol, dimId: string): TextFilter {
-    return new TextFilter({
+  public static createTextFilter(col: CaseDbCol, dimId: string): TextFilter<CommonDbFiltersInner> {
+    return container.resolve(CommonDbFilterFactory).createTextFilter({
       filterDimensionId: dimId,
       filterMode: FILTER_MODE.BACKEND,
       filterPriority: DEFAULT_FILTER_GROUP,

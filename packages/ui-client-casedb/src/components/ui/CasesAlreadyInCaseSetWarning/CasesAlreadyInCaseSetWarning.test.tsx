@@ -24,10 +24,10 @@ import {
   it,
 } from 'vitest';
 import { mockApiRequest } from '@gen-epix/ui-client-common/test/lib';
-import type { TableColumn } from '@gen-epix/ui-client-common/models/table.models';
+import type { TableColumn } from '@gen-epix/ui-core-table/models/table.models';
 import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
-import { TableStoreContextProvider } from '@gen-epix/ui-client-common/stores/tableStore';
-import { TableUtil } from '@gen-epix/ui-client-common/utils/TableUtil';
+import { TableStoreContextProvider } from '@gen-epix/ui-core-table/stores/tableStore';
+import { TableUtil } from '@gen-epix/ui-core-table/utils/TableUtil';
 
 import { renderComponent } from '../../../test/lib';
 import { CaseDbStandardConfigUtil } from '../../../utils/CaseDbStandardConfigUtil';

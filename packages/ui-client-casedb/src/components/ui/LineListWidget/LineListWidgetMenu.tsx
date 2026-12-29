@@ -18,10 +18,10 @@ import {
   CaseDbPermissionType,
 } from '@gen-epix/api-casedb';
 import type { MenuItemData } from '@gen-epix/ui-core-components/models/nested-menu.models';
-import type { TableColumn } from '@gen-epix/ui-client-common/models/table.models';
+import type { TableColumn } from '@gen-epix/ui-core-table/models/table.models';
 import { AuthorizationService } from '@gen-epix/ui-client-common/classes/services/AuthorizationService';
 import { FeatureFlagsService } from '@gen-epix/ui-client-common/classes/services/FeatureFlagsService';
-import { useTableColumnsMenu } from '@gen-epix/ui-client-common/components/ui/Table';
+import { useTableColumnsMenu } from '@gen-epix/ui-core-table/components/ui/Table';
 import last from 'lodash/last';
 
 import { EventBusService } from '../../../classes/services/EventBusService';

@@ -13,7 +13,7 @@ import type {
 import { Subject } from '@gen-epix/ui-core/classes/Subject';
 import { mockApiRequest } from '@gen-epix/ui-client-common/test/lib';
 import { DependencyContainerUtil } from '@gen-epix/ui-client-common/utils/DependencyContainerUtil';
-import { TableUtil } from '@gen-epix/ui-client-common/utils/TableUtil';
+import { TableUtil } from '@gen-epix/ui-core-table/utils/TableUtil';
 import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
 import { container } from 'tsyringe';
 import { ErrorBoundary } from 'react-error-boundary';

@@ -27,16 +27,16 @@ import type {
 } from '@gen-epix/ui-core-form/models/form.models';
 import { FORM_FIELD_DEFINITION_TYPE } from '@gen-epix/ui-core-form/models/form.models';
 import { SchemaUtil } from '@gen-epix/ui-core-form/utils/SchemaUtil';
+import type {
+  TableColumn,
+  TableRowParams,
+} from '@gen-epix/ui-core-table/models/table.models';
+import { TableUtil } from '@gen-epix/ui-core-table/utils/TableUtil';
 
 import { API_ORGANIZATION_TOKEN } from '../../constants/api.constants';
 import { useOrganizationAdminPolicyMapQuery } from '../../dataHooks/useOrganizationAdminPoliciesQuery';
 import { useOrganizationOptionsQuery } from '../../dataHooks/useOrganizationsQuery';
 import { useUserOptionsQuery } from '../../dataHooks/useUsersQuery';
-import type {
-  TableColumn,
-  TableRowParams,
-} from '../../models/table.models';
-import { TableUtil } from '../../utils/TableUtil';
 import { CrudPage } from '../CrudPage';
 import { useInviteUserConstraintsQuery } from '../../dataHooks/useInviteUserConstraintsQuery';
 import type { OmitWithMetaData } from '../../models/data.models';

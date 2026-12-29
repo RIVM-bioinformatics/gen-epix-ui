@@ -15,13 +15,15 @@ import type {
   CaseDbPhylogeneticTree,
 } from '@gen-epix/api-casedb';
 import { CaseDbCaseApi } from '@gen-epix/api-casedb';
+import type { CommonDbFiltersInner } from '@gen-epix/api-commondb';
 import { AxiosUtil } from '@gen-epix/ui-client-common/utils/AxiosUtil';
+import { TableConfigUtil } from '@gen-epix/ui-client-common/utils/TableConfigUtil';
 import {
   createTableStoreActions,
   createTableStoreInitialState,
   createTableStorePersistConfiguration,
-} from '@gen-epix/ui-client-common/stores/tableStore';
-import { FILTER_MODE } from '@gen-epix/ui-client-common/classes/abstracts/FilterAbstract';
+} from '@gen-epix/ui-core-table/stores/tableStore';
+import { FILTER_MODE } from '@gen-epix/ui-core-filters/classes/abstracts/FilterAbstract';
 import { NotificationService } from '@gen-epix/ui-client-common/classes/services/NotificationService';
 import { QueryClientService } from '@gen-epix/ui-client-common/classes/services/QueryClientService';
 import type {
@@ -29,8 +31,11 @@ import type {
   CreateTableStoreKwArgs,
   TableStoreActions,
   TableStoreState,
-} from '@gen-epix/ui-client-common/stores/tableStore';
-import type { FilterValues } from '@gen-epix/ui-client-common/models/filter.models';
+} from '@gen-epix/ui-core-table/stores/tableStore';
+import type {
+  Filters,
+  FilterValues,
+} from '@gen-epix/ui-core-filters/models/filter.models';
 import cloneDeep from 'lodash/cloneDeep';
 import { ObjectUtil } from '@gen-epix/ui-core/utils/ObjectUtil';
 import type { TreeNode } from '@gen-epix/ui-phylogenetic-tree/models/tree.models';
@@ -57,7 +62,7 @@ import { StratificationUtil } from '../../utils/StratificationUtil';
 import { TreeWidgetUtil } from '../../utils/TreeWidgetUtil';
 import { DASHBOARD_COMPONENT_NAME } from '../../constants/dashboard.constants';
 
-export interface CreateDashboardStoreInitialStateKwArgs extends CreateTableStoreInitialStateKwArgs<CaseDbCase, CaseDbCompleteCaseType> {
+export interface CreateDashboardStoreInitialStateKwArgs extends Omit<CreateTableStoreInitialStateKwArgs<CaseDbCase, CaseDbCompleteCaseType>, 'config'> {
   caseSetId: string;
   completeCaseType: CaseDbCompleteCaseType;
   config: CaseDbConfig;
@@ -67,7 +72,7 @@ export type CreateDashboardStoreKwArgs = {
   caseSetId: string;
   completeCaseType: CaseDbCompleteCaseType;
   config: CaseDbConfig;
-} & CreateTableStoreKwArgs<CaseDbCase, CaseDbCompleteCaseType>;
+} & Omit<CreateTableStoreKwArgs<CaseDbCase, CaseDbCompleteCaseType>, 'config'>;
 
 export type DashboardStore = DashboardStoreActions & DashboardStoreState;
 interface DashboardStoreActions extends TableStoreActions<CaseDbCase, CaseDbCompleteCaseType> {
@@ -126,7 +131,7 @@ const createDashboardStoreInitialState = (kwArgs: CreateDashboardStoreInitialSta
   const { caseSetId, completeCaseType, config, ...createTableStoreInitialStateKwArgs } = kwArgs;
 
   return {
-    ...createTableStoreInitialState<CaseDbCase, CaseDbCompleteCaseType>(createTableStoreInitialStateKwArgs),
+    ...createTableStoreInitialState<CaseDbCase, CaseDbCompleteCaseType>({ ...createTableStoreInitialStateKwArgs, config: TableConfigUtil.createTableConfig(config) }),
     caseSetId,
     completeCaseType,
     dataContext: completeCaseType,
@@ -244,7 +249,8 @@ export const createDashboardStore = (kwArgs: CreateDashboardStoreKwArgs) => {
 
             set({ fetchAbortController });
             set({ isDataLoading: true });
-            const { filters, setBaseData } = get();
+            const { setBaseData } = get();
+            const filters = get().filters as Filters<SelectionFilter | TreeFilter, CommonDbFiltersInner>;
             const activeFilters = filters
               .filter(filter => filter.filterMode === FILTER_MODE.BACKEND && filter.isFilterActive())
               .map(activeFilter => {
@@ -253,7 +259,7 @@ export const createDashboardStore = (kwArgs: CreateDashboardStoreKwArgs) => {
                   : activeFilter.toBackendFilter();
                 return activeFilter.toBackendFilterWithMissingValues(valueFilter);
               })
-              .filter(x => !!x);
+              .filter((backendFilter): backendFilter is CommonDbFiltersInner => !!backendFilter);
             const compositeFilter: CaseDbCompositeFilter = activeFilters.length
               ? {
                 filters: activeFilters,

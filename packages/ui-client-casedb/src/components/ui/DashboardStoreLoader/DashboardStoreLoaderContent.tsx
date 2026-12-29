@@ -9,8 +9,8 @@ import type {
   CaseDbCaseSet,
   CaseDbCompleteCaseType,
 } from '@gen-epix/api-casedb';
-import type { TableColumnDimension } from '@gen-epix/ui-client-common/models/table.models';
-import { TableStoreContextProvider } from '@gen-epix/ui-client-common/stores/tableStore';
+import type { TableColumnDimension } from '@gen-epix/ui-core-table/models/table.models';
+import { TableStoreContextProvider } from '@gen-epix/ui-core-table/stores/tableStore';
 import { StringUtil } from '@gen-epix/ui-core/utils/StringUtil';
 import { useConfig } from '@gen-epix/ui-client-common/hooks/useConfig';
 

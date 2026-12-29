@@ -52,6 +52,14 @@
     "packages/api-omopdb": {
       "package-name": "@gen-epix/api-omopdb",
       "component": "api-omopdb"
+    },
+    "packages/ui-core-filters": {
+      "package-name": "@gen-epix/ui-core-filters",
+      "component": "ui-core-filters"
+    },
+    "packages/ui-core-table": {
+      "package-name": "@gen-epix/ui-core-table",
+      "component": "ui-core-table"
     }
   }
 }
