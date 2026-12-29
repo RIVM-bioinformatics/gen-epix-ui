@@ -111,6 +111,9 @@
       "import": "./src/test/lib/index.ts"
     }
   },
+  "files": [
+    "dist"
+  ],
   "publishConfig": {
     "exports": {
       "./types": {
