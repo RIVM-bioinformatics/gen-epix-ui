@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.0.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-core-v3.15.0...ui-core-v4.0.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* TypeScript consumers may need to handle null or undefined values in callbacks, subscriptions, filters, and tree lookups, and provide required option values.
+
+### Features
+
+* expose strict nullability in public UI APIs ([132c9e7](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/132c9e79824c835b64f0d44960b0a0a9987ae8b1))
+
 ## [3.15.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-core-v3.14.1...ui-core-v3.15.0) (2026-12-14)
 
 

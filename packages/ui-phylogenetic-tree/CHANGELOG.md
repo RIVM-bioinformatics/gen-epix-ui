@@ -1,5 +1,22 @@
 # Changelog
 
+## [4.0.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-phylogenetic-tree-v3.15.0...ui-phylogenetic-tree-v4.0.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* TypeScript consumers may need to handle null or undefined values in callbacks, subscriptions, filters, and tree lookups, and provide required option values.
+
+### Features
+
+* expose strict nullability in public UI APIs ([132c9e7](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/132c9e79824c835b64f0d44960b0a0a9987ae8b1))
+* tree cut off ([#232](https://github.com/RIVM-bioinformatics/gen-epix-ui/issues/232)) ([ff65f1b](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/ff65f1bc9e555ebdccc47c17ccee15c9d19c58e1))
+
+
+### Bug Fixes
+
+* exclude singletons from clusters when applying tree cut-off ([82abc39](https://github.com/RIVM-bioinformatics/gen-epix-ui/commit/82abc3941469ecbc5e969d4cc387ccc52088ca30))
+
 ## [3.15.0](https://github.com/RIVM-bioinformatics/gen-epix-ui/compare/ui-phylogenetic-tree-v3.14.0...ui-phylogenetic-tree-v3.15.0) (2026-12-14)
 
 
