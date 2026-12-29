@@ -11,6 +11,6 @@
   "packages/api-commondb": "5.0.0",
   "packages/api-seqdb": "5.0.0",
   "packages/api-omopdb": "5.0.0",
-  "packages/ui-core-filters": "1.0.0",
-  "packages/ui-core-table": "1.0.0"
+  "packages/ui-core-filters": "1.0.1",
+  "packages/ui-core-table": "1.0.1"
 }
